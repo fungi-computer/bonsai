@@ -54,6 +54,8 @@ import {
 import {
   activityPage,
   appBuildView,
+  appBuildObservation,
+  appBuildObservationInput,
   appBuildWorkflowInput,
   appBuildStatusInput,
   appRegistrationInput,
@@ -133,6 +135,9 @@ export type BonsaiAppsBinding = Readonly<{
   }): Promise<AppsBindingReply>;
   buildStatus(
     input: z.infer<typeof appBuildStatusInput>,
+  ): Promise<AppsBindingReply>;
+  buildObservation(
+    input: z.infer<typeof appBuildObservationInput>,
   ): Promise<AppsBindingReply>;
   select(input: {
     jobId: string;
@@ -352,6 +357,26 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         const reply = await context.env.APPS.build(request);
         if (reply.status >= 400) refuseBindingReply(reply);
         return appBuildView.parse(reply.body);
+      },
+    }),
+    "apps.buildObservation": defineAppMethod({
+      description:
+        "Read an App build's state, result and up to 128 KiB of its saved log. Pass the returned run.log.cursor to read on. Owner only; starts nothing.",
+      effect: "read",
+      requires: ["git.repository", "computer.execute"],
+      input: appBuildObservationInput,
+      output: appBuildObservation,
+      handler: async (input, context: BonsaiMethodContext, caller) => {
+        if (caller.actor.kind !== "member" || caller.role !== "owner")
+          throw new AppMethodRefusal("forbidden", "Owner only");
+        if (!context.env?.APPS)
+          throw new AppMethodRefusal(
+            "unavailable",
+            "Build observation is unavailable",
+          );
+        const reply = await context.env.APPS.buildObservation(input);
+        if (reply.status >= 400) refuseBindingReply(reply);
+        return appBuildObservation.parse(reply.body);
       },
     }),
     "apps.buildStatus": defineAppMethod({

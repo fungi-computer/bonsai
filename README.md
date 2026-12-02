@@ -202,15 +202,41 @@ and a key, and the same methods reach agents through Oyster's MCP endpoint; see
 [Git, keys and MCP](https://github.com/fungi-computer/oyster#git-keys-and-mcp).
 Bonsai's own UI uses the same API.
 
-| Area         | Methods                                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repositories | `repos.list`, `repos.get`, `repos.create`, `repos.fork`, `repos.delete`, `branches.options`                                                                                      |
-| Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `issues.read`                                                                             |
-| History      | `commits.list`, `commits.get`, `graph.get`, `activity.list`, `actors.list`                                                                                                       |
-| Changes      | `changes.list`, `changes.get`, `changes.open`, `changes.approve`, `changes.merge`, `changes.close`, `sync`                                                                       |
-| Checks       | `checks.request`, `checks.report`                                                                                                                                                |
-| Insights     | `insights.code`, `insights.layout.get`, `insights.layout.save`                                                                                                                   |
-| Apps (owner) | `apps.register`, `apps.fork`, `apps.startBuildWorkflow`, `apps.buildWorkflowRuns`, `apps.buildWorkflowRun`, `apps.build`, `apps.buildStatus`, `apps.verifyBuild`, `apps.install` |
+| Area         | Methods                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repositories | `repos.list`, `repos.get`, `repos.create`, `repos.fork`, `repos.delete`, `branches.options`                                                                                                               |
+| Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `issues.read`                                                                                                      |
+| History      | `commits.list`, `commits.get`, `graph.get`, `activity.list`, `actors.list`                                                                                                                                |
+| Changes      | `changes.list`, `changes.get`, `changes.open`, `changes.approve`, `changes.merge`, `changes.close`, `sync`                                                                                                |
+| Checks       | `checks.request`, `checks.report`                                                                                                                                                                         |
+| Insights     | `insights.code`, `insights.layout.get`, `insights.layout.save`                                                                                                                                            |
+| Apps (owner) | `apps.register`, `apps.fork`, `apps.startBuildWorkflow`, `apps.buildWorkflowRuns`, `apps.buildWorkflowRun`, `apps.build`, `apps.buildStatus`, `apps.buildObservation`, `apps.verifyBuild`, `apps.install` |
+
+### Observe a build
+
+In Oyster, owners can call `apps.buildObservation({ jobId, cursor: 0 })` to read
+a build without waiting for it to finish. The reply contains `run` (Agar's
+`RunObservation`), `result` (the build status, diagnostic, Release and
+installation outcome), and `log` (a base64url byte slice, or null). Pass
+`run.log.cursor` back to read the next slice, up to 128 KiB per call, until
+`run.log.eof` is true. Cursors and size address the retained log;
+`log.droppedBytes` reports bytes removed between its head and tail by the
+existing retention bound. Decode bytes after joining slices so a split UTF-8
+character is preserved.
+
+The host saves the redacted log when its Computer command returns. Until then,
+or after the log is pruned, both log fields are null. A null log is not an empty
+log. Re-reading by job ID recovers the recorded state after reconnecting; reads
+never start or install a build. Unknown or other-installation job IDs are
+refused.
+
+Successful builds with a stored Release need review; a recorded automatic
+installation is `verified`. Failed installations are
+`failed/installation_failed`, interrupted builds are `failed/interrupted`, and
+revoked builds are `cancelled`. Cost is null, and execution start/end timestamps
+are omitted because the build owner does not record them. Team-key and
+external-key admission is deferred to S6/S7, when repository scope and change
+ownership exist; S5b is owner-only.
 
 ### How it is built
 

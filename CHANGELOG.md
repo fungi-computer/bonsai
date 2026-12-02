@@ -1,5 +1,25 @@
 # @fungi.computer/bonsai
 
+## 0.13.0
+
+### Minor Changes
+
+- Changes since 0.12.71:
+
+  - feat(bonsai): expose owner build observations
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.66.0
+  - @fungi.computer/puffball@0.19.0
+  - @fungi.computer/trellis@0.30.15
+  - @fungi.computer/agar@0.31.2
+  - @fungi.computer/braid@0.6.33
+  - @fungi.computer/nacre@0.10.2
+  - @fungi.computer/workflows-wire@0.7.34
+
 ## 0.12.71
 
 ### Patch Changes

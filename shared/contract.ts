@@ -4,6 +4,7 @@
  * Cloudflare, Fungi or React.
  */
 import * as z from "zod";
+import { runObservationSchema } from "@fungi.computer/agar/run-observation";
 import {
   gitRepositoryNameSchema as repoName,
   gitSha1Schema as hash,
@@ -445,3 +446,20 @@ export const appRegistration = appBuildView.pick({
 });
 
 export const errorBody = z.strictObject({ error: z.string() });
+
+/** Cursor addresses retained log bytes, with at most 128 KiB returned per read. */
+export const appBuildObservationInput = z.strictObject({
+  jobId: z.string().min(1).max(256),
+  cursor: z.number().int().nonnegative().default(0),
+});
+export const appBuildObservation = z.strictObject({
+  run: runObservationSchema,
+  log: z
+    .strictObject({
+      encoding: z.literal("base64url"),
+      output: z.string().max(Math.ceil((128 * 1024) / 3) * 4),
+      droppedBytes: z.number().int().nonnegative(),
+    })
+    .nullable(),
+  result: appBuildView,
+});
