@@ -438,8 +438,7 @@ export async function forkFor(
   // Two members can land on the same pond word; the next word is theirs.
   for (
     let attempt = 1;
-    bonsai.state.repo(forkName) !== null &&
-    bonsai.state.repo(forkName)?.owner !== actor.name;
+    !bonsai.state.forkNameAvailableTo(forkName, actor);
     attempt += 1
   )
     forkName = `${source.name}--${forkOwnerSlug(actor.name, attempt)}`;
@@ -480,6 +479,7 @@ export async function forkFor(
         description: null,
         parent: source.name,
         owner: actor.name,
+        ownerKind: actor.kind,
       });
       bonsai.state.seeActor(actor.name, actor.kind);
       bonsai.state.publishRepositoryRefs(
@@ -598,7 +598,7 @@ function pushActor(writer: AppGitPushFact["writer"]): BonsaiActor {
     case "agent":
       return { name: actor.agentId, kind: "agent" };
     case "team-key":
-      return { name: actor.keyId, kind: "agent" };
+      return { name: actor.keyId, kind: "key" };
   }
 }
 

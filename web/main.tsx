@@ -1,13 +1,11 @@
 import { HomePage } from "./home-page.js";
 import { ChangePage } from "./change-page.js";
-import {
-  mountApp,
-  useAppContext,
-  useWindowStatus,
-} from "@fungi.computer/agar/react";
+import { useAppContext, useWindowStatus } from "@fungi.computer/agar/react";
+import { mountApp } from "@fungi.computer/agar-browser/react";
 import type { AppRoot } from "@fungi.computer/agar";
 import { QueryClient } from "@tanstack/react-query";
 import { StrictMode } from "react";
+import { Toaster } from "@fungi.computer/caps/components/toaster";
 import "@fungi.computer/caps/fonts.css";
 import "./bonsai.css";
 import { productName } from "../shared/contract.js";
@@ -35,6 +33,7 @@ function Shell({ app }: { app: AppRoot | null }) {
   return (
     <HostGitAccess permissions={permissions}>
       <div className="caps-app-canvas bonsai-shell">
+        <Toaster />
         <main className="bonsai-page">
           {route.page === "home" ? (
             <HomePage live={live} />

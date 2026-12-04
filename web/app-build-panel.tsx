@@ -25,6 +25,7 @@ import { Input } from "@fungi.computer/caps/components/input";
 import { pendingSchema } from "@fungi.computer/agar";
 import { appBuildView, appRegistration } from "../shared/contract.js";
 import { callMethod } from "./transport.js";
+import { Failure, reportCaughtError } from "./parts.js";
 
 const buildStatus = z.union([pendingSchema, appBuildView]).nullable();
 const definition = S.decodeUnknownSync(workflowDefinitionSchema)(
@@ -44,7 +45,7 @@ export function AppBuildPanel({ repo }: { repo: string }) {
   const status = useQuery({
     queryKey: statusKey,
     queryFn: () => callMethod("apps.buildStatus", { repo }, buildStatus),
-    refetchInterval: 5000,
+    refetchInterval: (query) => (query.state.status === "error" ? false : 5000),
   });
   const settled =
     status.data == null || "kind" in status.data ? null : status.data;
@@ -59,9 +60,10 @@ export function AppBuildPanel({ repo }: { repo: string }) {
       return callMethod("apps.buildWorkflowRun", { runId }, runStatusSchema);
     },
     refetchInterval: (query) =>
-      query.state.data !== undefined &&
-      (query.state.data.outcome !== "active" ||
-        terminal(query.state.data.status))
+      query.state.status === "error" ||
+      (query.state.data !== undefined &&
+        (query.state.data.outcome !== "active" ||
+          terminal(query.state.data.status)))
         ? false
         : 2000,
   });
@@ -84,12 +86,14 @@ export function AppBuildPanel({ repo }: { repo: string }) {
         throw new Error("Build Workflow refused: " + JSON.stringify(started));
       return started;
     },
+    onError: reportCaughtError,
     onSuccess: (started) => {
       setRunId(started.runId);
     },
   });
   const registration = useMutation({
     mutationFn: () => callMethod("apps.register", { repo }, appRegistration),
+    onError: reportCaughtError,
     onSuccess: (registered) => {
       setAppId(registered.appId);
       setSourceRevision(registered.sourceRevision);
@@ -122,9 +126,6 @@ export function AppBuildPanel({ repo }: { repo: string }) {
             {registration.isPending ? "Registering…" : "Make this an App"}
           </Button>
         </div>
-        {registration.isError ? (
-          <p role="alert">{registration.error.message}</p>
-        ) : null}
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -174,7 +175,6 @@ export function AppBuildPanel({ repo }: { repo: string }) {
               disabled={busy}
             />
           </label>
-          {build.isError ? <p role="alert">{build.error.message}</p> : null}
           <div>
             <Button
               type="submit"
@@ -195,7 +195,14 @@ export function AppBuildPanel({ repo }: { repo: string }) {
             {run.isPending ? (
               <p role="status">Loading Workflow steps…</p>
             ) : null}
-            {run.isError ? <p role="alert">{run.error.message}</p> : null}
+            {run.isError ? (
+              <Failure
+                error={run.error}
+                retry={() => {
+                  void run.refetch();
+                }}
+              />
+            ) : null}
             {run.data === undefined ? null : (
               <>
                 <p role="status">
@@ -223,6 +230,12 @@ export function AppBuildPanel({ repo }: { repo: string }) {
             aria-label="Latest repository build"
             className="flex flex-col gap-2"
           >
+            {status.isPending ? (
+              <p role="status">Loading latest build…</p>
+            ) : null}
+            {status.isSuccess && status.data === null ? (
+              <p role="status">No build status available yet.</p>
+            ) : null}
             {status.data != null && "kind" in status.data ? (
               <p role="status">
                 Build or automatic installation is still running.
@@ -241,7 +254,14 @@ export function AppBuildPanel({ repo }: { repo: string }) {
                 Build interrupted. Start a new build to retry.
               </p>
             ) : null}
-            {status.isError ? <p role="alert">{status.error.message}</p> : null}
+            {status.isError ? (
+              <Failure
+                error={status.error}
+                retry={() => {
+                  void status.refetch();
+                }}
+              />
+            ) : null}
             {settled?.installation?.kind === "needs_consent" ? (
               <p role="status">
                 Needs owner consent. Automatic installation left any previous

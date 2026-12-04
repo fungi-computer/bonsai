@@ -1,5 +1,50 @@
 # @fungi.computer/bonsai
 
+## 0.14.0
+
+### Minor Changes
+
+- Changes since 0.13.3:
+
+  - fix(bonsai): migrate retained conflict blobs to optional fields
+  - fix(apps): give agent connector results schema headroom
+  - fix(bonsai): pause failed build reads until retry
+  - fix(bonsai): keep touch controls inside compact review rows
+  - fix(bonsai): surface refused review actions in toasts
+  - fix(bonsai): keep repeated read failures quiet during polling
+  - fix(bonsai): report build request failures in toasts
+  - fix(bonsai): keep read states typed and report caught causes
+  - fix(bonsai): describe missing build status without assuming history
+  - fix(bonsai): distinguish loading and empty build status
+  - fix(oyster): refuse old scoped releases before mcp approvals
+  - fix(composer): refuse scoped keys on unsupported bonsai releases
+  - fix(composer): correct scoped lint and git journal fixture
+  - fix(bonsai): keep review context visible and report request failures
+  - fix(bonsai): regenerate presentation after scoping methods
+  - fix(bonsai): keep scoped changes within owned source forks
+  - feat(oyster): restrict keys to their repositories and changes
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.0.1
+  - @fungi.computer/agar@0.33.0
+  - @fungi.computer/caps@0.15.1
+  - @fungi.computer/issues@0.3.0
+  - @fungi.computer/nacre@0.11.0
+  - @fungi.computer/oyster@0.69.0
+  - @fungi.computer/puffball@0.21.0
+  - @fungi.computer/trellis@0.30.19
+  - @fungi.computer/braid@0.6.36
+  - @fungi.computer/workflows-wire@0.7.37
+
 ## 0.13.3
 
 ### Patch Changes

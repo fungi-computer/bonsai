@@ -176,6 +176,10 @@ local-only Computer is not a build backend, so the build is refused with a "no
 backend" error. This flow does not deploy a host or implement a separate consent
 ledger.
 
+If a build-status or Workflow read fails, the panel reports the cause in a toast
+and pauses automatic refresh until **Retry** succeeds. The Workflow continues
+independently of the panel.
+
 The retained Trellis **Build on merge** template is requested through the
 Workflows capability by Bonsai's host-attested accepted-main lifecycle, with the
 registered App identity and the exact accepted head. Its verification step is

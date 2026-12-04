@@ -31,7 +31,7 @@ export type Connection = Readonly<{
 
 let connection: Connection | null = null;
 
-/** Remember the host connection mountApp handed over (null outside a host). */
+/** Remember the host connection Agar Browser's mountApp handed over (null outside a host). */
 export function connect(app: Connection | null): void {
   connection = app;
 }

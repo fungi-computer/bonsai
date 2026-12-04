@@ -155,6 +155,51 @@ export function callerActor(caller: AppMethodCallContext): BonsaiActor {
     case "agent":
       return { name: caller.actor.agentId, kind: "agent" };
     case "team-key":
-      return { name: caller.actor.keyId, kind: "agent" };
+      return { name: caller.actor.keyId, kind: "key" };
   }
+}
+
+/** The host's repository ceiling, projected to this Bonsai installation. */
+export type KeyRepositoryScope = Readonly<{
+  keyId: string;
+  repositories: readonly string[] | "all";
+}>;
+
+/** A missing installation pin grants no repository, never a global fallback. */
+export function callerRepositoryScope(
+  caller: AppMethodCallContext,
+): KeyRepositoryScope | undefined {
+  if (caller.actor.kind !== "team-key" || caller.repositoryScope === undefined)
+    return undefined;
+  const prefix = `${caller.repositoryInstallationId ?? ""}/`;
+  return {
+    keyId: caller.actor.keyId,
+    repositories:
+      caller.repositoryInstallationId === undefined
+        ? []
+        : caller.repositoryScope.kind === "all"
+          ? "all"
+          : caller.repositoryScope.ids
+              .filter((id) => id.startsWith(prefix))
+              .map((id) => id.slice(prefix.length)),
+  };
+}
+
+/** Scope only narrows reach; mayPush still owns permission to write. */
+export function keyRepositoryReach(
+  scope: KeyRepositoryScope,
+  repository: Readonly<{
+    name: string;
+    parent: string | null;
+    owner: string | null;
+    ownerKind: string | null;
+  }> | null,
+): boolean {
+  if (repository === null) return false;
+  const canonical = repository.parent ?? repository.name;
+  return (
+    (scope.repositories === "all" || scope.repositories.includes(canonical)) &&
+    (repository.parent === null ||
+      (repository.owner === scope.keyId && repository.ownerKind === "key"))
+  );
 }

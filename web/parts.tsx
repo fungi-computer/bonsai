@@ -7,7 +7,8 @@ import { useListMotion } from "@fungi.computer/caps/lib/reorder-motion";
 import { curveMonotoneX } from "@visx/curve";
 import { scaleLinear } from "@visx/scale";
 import { AreaClosed, LinePath } from "@visx/shape";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { toast } from "@fungi.computer/caps/components/toaster";
 import type { Activity, Agent } from "../shared/contract.js";
 import { ApiError } from "./api.js";
 import { actorLabel, agentColor, relativeTime, shortHash } from "./format.js";
@@ -338,6 +339,10 @@ export function Loading({ label }: { label: string }) {
   );
 }
 
+export function reportCaughtError(error: Error) {
+  toast.error(error.message, { id: error.message });
+}
+
 export function Failure({
   error,
   retry,
@@ -345,19 +350,20 @@ export function Failure({
   error: unknown;
   retry?: () => void;
 }) {
+  const message =
+    error instanceof Error ? error.message : "Internal error, ref bonsai-read";
+  useEffect(() => {
+    toast.error(message, { id: message });
+  }, [message]);
   return (
     <EmptyState
       variant="quiet"
       headingLevel={3}
+      description={null}
       title={
         error instanceof ApiError && error.status === 404
           ? "Not found"
-          : retry
-            ? "Taking longer than usual"
-            : "Couldn't load this"
-      }
-      description={
-        error instanceof Error ? error.message : "Try again in a moment."
+          : "Couldn't load this"
       }
       actions={
         retry ? (
