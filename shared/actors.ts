@@ -53,10 +53,11 @@ function hashOf(text: string): number {
  * The name a fork carries after `--`. A member id is never part of a repository
  * name: it becomes a short pond word picked from a hash of the id, so the same
  * member always gets the same word. `attempt` picks the next word when two
- * members land on the same one. A readable name is used as it is.
+ * members land on the same one. Readable names use a numbered suffix on collision.
  */
 export function forkOwnerSlug(name: string, attempt = 0): string {
-  if (!isMemberId(name)) return name;
+  if (!isMemberId(name))
+    return attempt === 0 ? name : `${name}-${String(attempt + 1)}`;
   const start = hashOf(name);
   const word = pondWords[(start + attempt) % pondWords.length] ?? "member";
   return attempt >= pondWords.length

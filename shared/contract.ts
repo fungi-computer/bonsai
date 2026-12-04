@@ -243,7 +243,7 @@ export const changeRecord = z.strictObject({
   title: z.string().min(1).max(200),
   body: z.string().max(20_000),
   openedBy: z.string(),
-  openedKind: z.enum(["human", "agent"]),
+  openedKind: z.enum(["human", "agent", "key"]),
   createdAt: z.number(),
   updatedAt: z.number(),
   state: z.enum(["open", "merging", "merged", "closed"]),

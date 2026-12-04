@@ -315,15 +315,24 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
       (item) => item.state === "open" || item.state === "merging",
     ).length ?? 0;
   const colors = useColors();
-  if (detail.isPending) return <Loading label="Loading repository" />;
-  if (detail.isError)
+  if (detail.isPending || detail.isError)
     return (
-      <Failure
-        error={detail.error}
-        retry={() => {
-          void detail.refetch();
-        }}
-      />
+      <div className="space-y-3">
+        <Link to="/">Back to repositories</Link>
+        <Card variant="outline" className="space-y-3 p-3">
+          <h1 className="caps-card-title">{route.repo}</h1>
+          {detail.isPending ? (
+            <Loading label="Loading repository" />
+          ) : (
+            <Failure
+              error={detail.error}
+              retry={() => {
+                void detail.refetch();
+              }}
+            />
+          )}
+        </Card>
+      </div>
     );
   const tab = route.tab;
   return (
@@ -379,6 +388,47 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
   );
 }
 
+function CommitReadState({
+  repo,
+  hash,
+  pending,
+  error,
+  retry,
+}: {
+  repo: string;
+  hash: string;
+  pending: boolean;
+  error: unknown;
+  retry: () => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <Link
+        to={href({
+          page: "repo",
+          repo,
+          tab: "commits",
+          ref: null,
+          path: "",
+          file: null,
+        })}
+      >
+        Back to History
+      </Link>
+      <Card variant="outline" className="space-y-3 p-3">
+        <h1 className="caps-card-title">
+          {repo} · Commit {shortHash(hash)}
+        </h1>
+        {pending ? (
+          <Loading label="Loading commit" />
+        ) : (
+          <Failure error={error} retry={retry} />
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
   const detail = useCommit(repo, hash);
   const changes = useChanges(repo.split("--")[0] ?? repo);
@@ -389,10 +439,12 @@ export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
       change.state === "open",
   );
   const colors = useColors();
-  if (detail.isPending) return <Loading label="Loading commit" />;
-  if (detail.isError)
+  if (detail.isPending || detail.isError)
     return (
-      <Failure
+      <CommitReadState
+        repo={repo}
+        hash={hash}
+        pending={detail.isPending}
         error={detail.error}
         retry={() => {
           void detail.refetch();

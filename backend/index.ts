@@ -5,13 +5,16 @@
  */
 import {
   gitPushQuestionSchema,
+  gitRepositoryQuestionSchema,
+  type GitRepositoryQuestion,
   type GitPushQuestion,
   type GitPushVerdict,
   type AppGitPushFact,
 } from "@fungi.computer/agar/git";
 import { DurableObject } from "cloudflare:workers";
 import { gitStore, type GitBinding } from "./git.js";
-import { appBackend, type BonsaiAppsBinding } from "./methods.js";
+import type { BonsaiAppsBinding } from "./methods.js";
+import { scopedAppBackend } from "./scoped-backend.js";
 import {
   observePush,
   type EventSink,
@@ -64,6 +67,13 @@ class BonsaiFacet extends DurableObject<BonsaiEnv> {
     await startBuildWorkflow(this.env, fact);
   }
 
+  authorizeGitRepository(raw: GitRepositoryQuestion): Promise<boolean> {
+    return Promise.resolve().then(() => {
+      const question = gitRepositoryQuestionSchema.parse(raw);
+      return this.bonsai.state.keyMayReach(question, question.repository);
+    });
+  }
+
   authorizeGitPush(raw: GitPushQuestion): Promise<GitPushVerdict> {
     return Promise.resolve().then(() => {
       const question = gitPushQuestionSchema.parse(raw);
@@ -73,7 +83,7 @@ class BonsaiFacet extends DurableObject<BonsaiEnv> {
           ? { name: actor.memberId, kind: "human" }
           : {
               name: actor.kind === "team-key" ? actor.keyId : actor.agentId,
-              kind: "agent",
+              kind: actor.kind === "team-key" ? "key" : "agent",
             },
         this.bonsai.state.repo(question.repository),
       );
@@ -90,4 +100,4 @@ class BonsaiFacet extends DurableObject<BonsaiEnv> {
   }
 }
 
-export const BonsaiApp = appBackend.implement(BonsaiFacet);
+export const BonsaiApp = scopedAppBackend.implement(BonsaiFacet);

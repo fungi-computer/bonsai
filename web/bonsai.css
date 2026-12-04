@@ -732,3 +732,17 @@ body {
     font-size: var(--text-sm);
   }
 }
+
+/* Review rows keep one line; check details open in the Caps disclosure panel. */
+.list.list-sm > .bonsai-review-row {
+  height: 2rem;
+  padding-block: 0;
+  min-width: 0;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.bonsai-review-row > .caps-button {
+  min-height: 0;
+  height: 100%;
+}

@@ -88,6 +88,30 @@ export class FileEdits {
     owner.sql.exec(
       "CREATE INDEX IF NOT EXISTS file_edits_lane ON file_edits(lane)",
     );
+    owner.sql.exec(`CREATE TABLE IF NOT EXISTS file_edit_migrations (
+      name TEXT PRIMARY KEY) STRICT`);
+    // Deployed Oysters retain saved edits and in-flight step receipts across releases.
+    owner.transactionSync(() => {
+      if (
+        owner.sql
+          .exec(
+            "SELECT name FROM file_edit_migrations WHERE name=?",
+            "optional-conflict-blob",
+          )
+          .toArray().length !== 0
+      )
+        return;
+      owner.sql.exec(
+        "UPDATE file_edits SET body=json_remove(body,'$.theirs.blob') WHERE json_type(body,'$.theirs.blob')='null'",
+      );
+      owner.sql.exec(
+        "UPDATE receipts SET result=json_remove(result,'$.result.theirs.blob') WHERE key GLOB 'file-edit-step:*' AND json_type(result,'$.result.theirs.blob')='null'",
+      );
+      owner.sql.exec(
+        "INSERT INTO file_edit_migrations (name) VALUES (?)",
+        "optional-conflict-blob",
+      );
+    });
   }
 
   private row(lane: string, key: EditKey) {
@@ -614,7 +638,7 @@ export async function executeQueuedFileEdit(
             result: {
               kind: "conflict",
               revision: edit.revision,
-              theirs: { blob, commit: head },
+              theirs: blob === null ? { commit: head } : { blob, commit: head },
             },
           };
         const author = actor(caller);

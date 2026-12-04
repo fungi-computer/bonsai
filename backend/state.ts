@@ -8,7 +8,12 @@
 import * as z from "zod";
 import { FileEdits } from "./file-edits.js";
 import { createReadCopies } from "@fungi.computer/agar/read-copy";
-import { mayPush, type PolicyFacts } from "./policy.js";
+import {
+  mayPush,
+  keyRepositoryReach,
+  type KeyRepositoryScope,
+  type PolicyFacts,
+} from "./policy.js";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend";
 import type { EventSink } from "@fungi.computer/oyster/git";
 import { insightLayout, type InsightLayout } from "../shared/insights.js";
@@ -49,14 +54,14 @@ export type CommitOrigin = Readonly<{
   repo: string;
 }>;
 
-export type ActorKind = "agent" | "human";
+export type ActorKind = "agent" | "human" | "key";
 
 const PALETTE_SIZE = 8;
 const HOUR = 3_600_000;
 const actorRow = z.object({
   name: z.string(),
   color: z.string(),
-  kind: z.enum(["human", "agent"]),
+  kind: z.enum(["human", "agent", "key"]),
   first_seen: z.number(),
 });
 const repoRow = z.object({
@@ -177,6 +182,12 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
       PRIMARY KEY (hash, repo)) STRICT;
     CREATE INDEX IF NOT EXISTS commits_hash ON commits(hash);
   `);
+  const columns = sql
+    .exec("PRAGMA table_info(repos)")
+    .toArray()
+    .map((row) => z.object({ name: z.string() }).parse(row).name);
+  if (!columns.includes("owner_kind"))
+    sql.exec("ALTER TABLE repos ADD COLUMN owner_kind TEXT");
 }
 
 export class BonsaiState {
@@ -189,6 +200,7 @@ export class BonsaiState {
   constructor(
     private readonly sql: WatchdogSqliteOwner["sql"],
     private readonly commit: <T>(body: () => T) => T,
+    private readonly keyScope?: KeyRepositoryScope,
   ) {
     this.backgroundOwner = { sql, transactionSync: commit };
     this.fileEdits = new FileEdits(this.backgroundOwner);
@@ -204,6 +216,84 @@ export class BonsaiState {
       repoDetail.omit({ repo: true }),
     );
     this.changeCopies = this.copies.open("bonsai-change", changeCopySchema);
+  }
+
+  /** Request-local view over the same store; never rewrites another caller's scope. */
+  forKey(scope: KeyRepositoryScope): BonsaiState {
+    return new BonsaiState(this.sql, this.commit, scope);
+  }
+
+  /** Fork naming can inspect occupied names without exposing their records. */
+  forkNameAvailableTo(
+    name: string,
+    actor: { name: string; kind: ActorKind },
+  ): boolean {
+    const row = this.rows(
+      z.object({
+        owner: z.string().nullable(),
+        ownerKind: z.string().nullable(),
+      }),
+      "SELECT owner, owner_kind AS ownerKind FROM repos WHERE name = ?",
+      name,
+    )[0];
+    return (
+      row === undefined ||
+      (row.owner === actor.name &&
+        (this.keyScope === undefined || row.ownerKind === "key"))
+    );
+  }
+
+  /** Saved ownership, independent of names and display actor rows. */
+  keyMayReach(scope: KeyRepositoryScope, name: string): boolean {
+    const row =
+      this.rows(
+        z.object({
+          name: z.string(),
+          parent: z.string().nullable(),
+          owner: z.string().nullable(),
+          ownerKind: z.string().nullable(),
+        }),
+        "SELECT name, parent, owner, owner_kind AS ownerKind FROM repos WHERE name = ?",
+        name,
+      )[0] ?? null;
+    return keyRepositoryReach(scope, row);
+  }
+
+  private visibleRepository(name: string): boolean {
+    return this.keyScope === undefined || this.keyMayReach(this.keyScope, name);
+  }
+
+  private visibleChange(
+    row: Pick<ChangeRecord, "repo" | "sourceRepo" | "openedBy" | "openedKind">,
+  ): boolean {
+    return (
+      this.keyScope === undefined ||
+      (row.openedKind === "key" &&
+        row.openedBy === this.keyScope.keyId &&
+        this.visibleRepository(row.repo) &&
+        this.visibleRepository(row.sourceRepo))
+    );
+  }
+
+  /** Refuse before reading Git or saved content, including for a nonexistent ID. */
+  assertKeyChange(repo: string, number: number): void {
+    if (this.keyScope === undefined) return;
+    const row = this.rows(
+      changeRecord.pick({
+        repo: true,
+        sourceRepo: true,
+        openedBy: true,
+        openedKind: true,
+      }),
+      "SELECT repo, source_repo AS sourceRepo, opened_by AS openedBy, opened_kind AS openedKind FROM changes WHERE repo = ? AND number = ?",
+      repo,
+      number,
+    )[0];
+    if (row === undefined || !this.visibleChange(row))
+      throw new AppMethodRefusal(
+        "forbidden",
+        "this change wasn't made by this key",
+      );
   }
 
   repositoryRefStatus(repo: string) {
@@ -301,7 +391,13 @@ export class BonsaiState {
     return this.rows(
       actorRow,
       "SELECT name, color, kind, first_seen FROM actors ORDER BY first_seen",
-    ).map(toActor);
+    )
+      .filter(
+        (row) =>
+          this.keyScope === undefined ||
+          (row.name === this.keyScope.keyId && row.kind === "key"),
+      )
+      .map(toActor);
   }
 
   registerRepo(input: {
@@ -309,6 +405,7 @@ export class BonsaiState {
     description: string | null;
     parent: string | null;
     owner: string | null;
+    ownerKind?: ActorKind;
   }): void {
     this.commit(() => {
       const present =
@@ -323,12 +420,13 @@ export class BonsaiState {
           input.name,
         );
       this.sql.exec(
-        "INSERT OR IGNORE INTO repos (name, description, parent, owner, created_at) VALUES (?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO repos (name, description, parent, owner, created_at, owner_kind) VALUES (?, ?, ?, ?, ?, ?)",
         input.name,
         input.description,
         input.parent,
         input.owner,
         Date.now(),
+        input.ownerKind ?? null,
       );
     });
   }
@@ -426,49 +524,59 @@ export class BonsaiState {
       ...args,
     );
     const since = Date.now() - 24 * HOUR;
-    return rows.map((row) => {
-      const forks = this.rows(
-        z.object({ name: z.string() }),
-        "SELECT name FROM repos WHERE parent = ? ORDER BY created_at",
-        row.name,
-      ).map((fork) => fork.name);
-      const family = [row.name, ...forks];
-      const marks = family.map(() => "?").join(",");
-      const pushes = this.rows(
-        z.object({ at: z.number() }),
-        `SELECT at FROM events WHERE type = 'push' AND repo IN (${marks}) AND at >= ?`,
-        ...family,
-        since,
-      );
-      const activity = Array.from({ length: 24 }, () => 0);
-      for (const push of pushes) {
-        const bucket = Math.min(23, Math.floor((push.at - since) / HOUR));
-        activity[bucket] = (activity[bucket] ?? 0) + 1;
-      }
-      const last =
-        this.rows(
-          z.object({ at: z.number().nullable() }),
-          `SELECT MAX(at) AS at FROM events WHERE type = 'push' AND repo IN (${marks})`,
+    return rows
+      .filter((row) => this.visibleRepository(row.name))
+      .map((row) => {
+        const forks = this.rows(
+          z.object({ name: z.string() }),
+          "SELECT name FROM repos WHERE parent = ? ORDER BY created_at",
+          row.name,
+        )
+          .map((fork) => fork.name)
+          .filter((name) => this.visibleRepository(name));
+        const family = [row.name, ...forks];
+        const marks = family.map(() => "?").join(",");
+        const pushes = this.rows(
+          z.object({ at: z.number() }),
+          `SELECT at FROM events WHERE type = 'push' AND repo IN (${marks}) AND at >= ?`,
           ...family,
-        )[0]?.at ?? null;
-      return {
-        name: row.name,
-        description: row.description,
-        parent: row.parent,
-        owner: row.owner,
-        createdAt: row.created_at,
-        lastPushAt: last,
-        forks,
-        openChanges:
+          since,
+        );
+        const activity = Array.from({ length: 24 }, () => 0);
+        for (const push of pushes) {
+          const bucket = Math.min(23, Math.floor((push.at - since) / HOUR));
+          activity[bucket] = (activity[bucket] ?? 0) + 1;
+        }
+        const last =
           this.rows(
-            z.object({ n: z.number() }),
-            "SELECT COUNT(*) AS n FROM changes WHERE (repo = ? OR source_repo = ?) AND state IN ('open', 'merging')",
-            row.name,
-            row.name,
-          )[0]?.n ?? 0,
-        activity,
-      };
-    });
+            z.object({ at: z.number().nullable() }),
+            `SELECT MAX(at) AS at FROM events WHERE type = 'push' AND repo IN (${marks})`,
+            ...family,
+          )[0]?.at ?? null;
+        return {
+          name: row.name,
+          description: row.description,
+          parent: row.parent,
+          owner: row.owner,
+          createdAt: row.created_at,
+          lastPushAt: last,
+          forks,
+          openChanges:
+            this.rows(
+              z.object({ n: z.number() }),
+              `SELECT COUNT(*) AS n FROM changes WHERE (repo = ? OR source_repo = ?) AND state IN ('open', 'merging')
+                AND (? IS NULL OR (opened_kind = 'key' AND opened_by = ?
+                  AND EXISTS (SELECT 1 FROM repos s WHERE s.name = changes.source_repo
+                    AND (s.name = changes.repo OR (s.parent = changes.repo AND s.owner = ? AND s.owner_kind = 'key')))))`,
+              row.name,
+              row.name,
+              this.keyScope?.keyId ?? null,
+              this.keyScope?.keyId ?? null,
+              this.keyScope?.keyId ?? null,
+            )[0]?.n ?? 0,
+          activity,
+        };
+      });
   }
 
   repos(): RepoSummary[] {
@@ -480,7 +588,7 @@ export class BonsaiState {
     return this.rows(
       repoRow.pick({ name: true, description: true }),
       "SELECT name, description FROM repos WHERE parent IS NULL ORDER BY name",
-    );
+    ).filter((row) => this.visibleRepository(row.name));
   }
 
   repo(name: string): RepoSummary | null {
@@ -498,6 +606,7 @@ export class BonsaiState {
   }
 
   change(repo: string, number: number): ChangeRecord | null {
+    this.assertKeyChange(repo, number);
     const row =
       this.rows(
         storedChange,
@@ -550,7 +659,9 @@ export class BonsaiState {
       `SELECT ${changeColumns} FROM changes WHERE (? IS NULL OR repo = ?) ORDER BY updated_at DESC, number DESC`,
       repo,
       repo,
-    ).map((row) => this.mergeStatus(row));
+    )
+      .filter((row) => this.visibleChange(row))
+      .map((row) => this.mergeStatus(row));
   }
 
   insertChange(input: Omit<ChangeRecord, "number" | "revision">): ChangeRecord {
@@ -845,6 +956,37 @@ export class BonsaiState {
   /** Activity for a repository family (the repo and its forks), newest first. */
   events(repo: string | null, limit: number, after = 0): Activity[] {
     const bounded = Math.max(1, Math.min(200, limit));
+    if (this.keyScope !== undefined) {
+      const scope = this.keyScope;
+      return this.rows(
+        eventRow,
+        `SELECT events.* FROM events
+        WHERE id > ? AND (? IS NULL OR repo = ? OR repo IN (SELECT name FROM repos WHERE parent = ?))
+        AND EXISTS (SELECT 1 FROM repos r WHERE r.name = events.repo
+          AND (r.parent IS NULL OR (r.owner = ? AND r.owner_kind = 'key'))
+          AND (? = 'all' OR COALESCE(r.parent, r.name) IN (SELECT value FROM json_each(?))))
+        AND (json_type(data, '$.change') IS NULL OR EXISTS (
+          SELECT 1 FROM changes c WHERE c.repo = json_extract(events.data, '$.change.repo')
+            AND c.number = json_extract(events.data, '$.change.number')
+            AND c.opened_kind = 'key' AND c.opened_by = ?
+            AND EXISTS (SELECT 1 FROM repos s WHERE s.name = c.source_repo
+              AND (s.name = c.repo OR (s.parent = c.repo AND s.owner = ? AND s.owner_kind = 'key')))))
+        AND (type != 'fork' OR EXISTS (SELECT 1 FROM repos f
+          WHERE f.name = json_extract(events.data, '$.fork') AND f.owner = ? AND f.owner_kind = 'key'))
+        ORDER BY id DESC LIMIT ?`,
+        after,
+        repo,
+        repo,
+        repo,
+        scope.keyId,
+        scope.repositories === "all" ? "all" : "selected",
+        JSON.stringify(scope.repositories),
+        scope.keyId,
+        scope.keyId,
+        scope.keyId,
+        bounded,
+      ).map(toActivity);
+    }
     if (repo === null)
       return this.rows(
         eventRow,
@@ -873,7 +1015,7 @@ export class BonsaiState {
         `SELECT hash, agent, repo FROM commits WHERE hash IN (${marks}) ORDER BY at, rowid`,
         ...chunk,
       ))
-        if (!result.has(row.hash))
+        if (!result.has(row.hash) && this.visibleRepository(row.repo))
           result.set(row.hash, {
             hash: row.hash,
             agent: row.agent,
