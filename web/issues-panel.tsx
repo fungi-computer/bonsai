@@ -1,46 +1,31 @@
 import { FileText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fungi.computer/caps/components/button";
-import { FailureLine } from "@fungi.computer/caps/components/failure-line";
 import { editInFilesEditor } from "./transport.js";
-import { BonsaiBoard } from "./board.js";
-import { CardTitle } from "@fungi.computer/caps/components/card";
 /**
  * Issues as files: Markdown tickets under issues/ in the repository, checked
  * by the shared issue validator, with the unblocked frontier first.
  */
-import { Badge } from "@fungi.computer/caps/components/badge";
 import {
   DataList,
   DataListHeading,
   DataRow,
 } from "@fungi.computer/caps/components/data-list";
-import {
-  Status,
-  type StatusTone,
-} from "@fungi.computer/caps/components/status";
+import { Status } from "@fungi.computer/caps/components/status";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import {
   inspectIssueTree,
+  type IssueFrontmatter,
   type IssueIndexRecord,
   type IssueStatus,
 } from "@fungi.computer/issues";
 import { useMemo, useState } from "react";
 import { firstIssuePath, writeFirstIssue } from "./first-issue.js";
 import { useFile, useFilesEditor, useIssueFiles } from "./api.js";
-import { Failure, Loading } from "./parts.js";
+import { Failure, Loading, reportCaughtError } from "./parts.js";
+import "./issues-panel.css";
 import { href, Link } from "./router.js";
-import { Markdown } from "./views.js";
-
-const statusTone = {
-  "needs-triage": "neutral",
-  "needs-info": "warning",
-  "ready-for-agent": "info",
-  "ready-for-human": "info",
-  "in-progress": "primary",
-  resolved: "success",
-  wontfix: "neutral",
-} satisfies Record<IssueStatus, StatusTone>;
+import { Markdown } from "@fungi.computer/caps/components/markdown";
 
 const statusLabel = {
   "needs-triage": "triage",
@@ -52,90 +37,69 @@ const statusLabel = {
   wontfix: "won't fix",
 } satisfies Record<IssueStatus, string>;
 
+const priorityLabel = {
+  p0: "urgent",
+  p1: "high",
+  p2: "normal",
+  p3: "low",
+} satisfies Record<IssueFrontmatter["priority"], string>;
+
+function done(issue: IssueIndexRecord): boolean {
+  return issue.status === "resolved" || issue.status === "wontfix";
+}
+
+/** Only unsettled prerequisites block work; keep missing IDs readable. */
+function openBlockers(
+  issue: IssueIndexRecord,
+  records: readonly IssueIndexRecord[],
+): string[] {
+  return issue.blocked_by.flatMap((id) => {
+    const blocker = records.find((record) => record.id === id);
+    return blocker && done(blocker) ? [] : [blocker?.title ?? id];
+  });
+}
+
 function IssueRow({
   repo,
   refName,
   issue,
   records,
+  selected,
 }: {
   repo: string;
   refName: string;
   issue: IssueIndexRecord;
   records: readonly IssueIndexRecord[];
+  selected: boolean;
 }) {
+  const blockers = openBlockers(issue, records);
   return (
-    <DataRow className="grid-cols-[minmax(0,1fr)_auto]">
-      <div className="bonsai-commit-text">
-        <Link
-          to={href({
-            page: "repo",
-            repo,
-            tab: "issues",
-            ref: refName,
-            path: "",
-            file: issue.path,
-          })}
-        >
-          {issue.title}
-        </Link>
-        <p className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-          <code>{issue.id}</code>
-          {issue.assignee === null ? "" : ` · ${issue.assignee}`}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Status
-          size="compact"
-          tone={issue.blocked ? "warning" : statusTone[issue.status]}
-          glyph={
-            issue.status === "in-progress" && !issue.blocked ? "arc" : "dot"
-          }
-          label={
-            issue.blocked ? (
-              <>
-                blocked by{" "}
-                {issue.blocked_by.map((id, index) => {
-                  const dependency = records.find((record) => record.id === id);
-                  return (
-                    <span key={id}>
-                      {index > 0 ? ", " : ""}
-                      {dependency ? (
-                        <Link
-                          to={href({
-                            page: "repo",
-                            repo,
-                            tab: "issues",
-                            ref: refName,
-                            path: "",
-                            file: dependency.path,
-                          })}
-                        >
-                          {id}
-                        </Link>
-                      ) : (
-                        id
-                      )}
-                    </span>
-                  );
-                })}
-              </>
-            ) : (
-              statusLabel[issue.status]
-            )
-          }
-        />
-        <Badge
-          size="sm"
-          variant="quiet"
-          tone={
-            issue.priority === "p0" || issue.priority === "p1"
-              ? "warning"
-              : "neutral"
-          }
-        >
-          {issue.priority}
-        </Badge>
-      </div>
+    <DataRow
+      className="bonsai-issue-row"
+      data-selected={selected}
+      data-done={done(issue)}
+    >
+      <Link
+        to={href({
+          page: "repo",
+          repo,
+          tab: "issues",
+          ref: refName,
+          path: "",
+          file: issue.path,
+        })}
+        aria-current={selected ? "page" : undefined}
+        title={issue.title}
+      >
+        <span className="bonsai-issue-title">{issue.title}</span>
+        {done(issue) ? null : (
+          <span className="bonsai-issue-row-fact" title={blockers.join(", ")}>
+            {issue.blocked
+              ? `blocked by ${blockers.join(", ")}`
+              : priorityLabel[issue.priority]}
+          </span>
+        )}
+      </Link>
     </DataRow>
   );
 }
@@ -152,7 +116,6 @@ export function IssuesPanel({
   const client = useQueryClient();
   const editor = useFilesEditor();
   const [creating, setCreating] = useState(false);
-  const [creationError, setCreationError] = useState<string | null>(null);
   const files = useIssueFiles(repo, refName);
   const firstPath = firstIssuePath.slice("issues/".length);
   const first = useFile(repo, refName, firstIssuePath);
@@ -170,24 +133,14 @@ export function IssuesPanel({
   }, [files.data, firstPath, saved]);
   const report = useMemo(() => inspectIssueTree(visibleFiles), [visibleFiles]);
   const openEditor = () => {
-    setCreationError(null);
     void editInFilesEditor(repo, refName, firstIssuePath).catch(
-      (error: unknown) => {
-        setCreationError(
-          error instanceof Error ? error.message : "The editor could not open",
-        );
-      },
+      reportCaughtError,
     );
   };
   const createIssue = () => {
     setCreating(true);
-    setCreationError(null);
     void writeFirstIssue(repo, refName)
-      .catch((error: unknown) => {
-        setCreationError(
-          error instanceof Error ? error.message : "The editor could not open",
-        );
-      })
+      .catch(reportCaughtError)
       .finally(() => {
         setCreating(false);
         void client.invalidateQueries({
@@ -214,30 +167,37 @@ export function IssuesPanel({
           Open saved issue in {editor.data.displayName ?? "editor"}
         </Button>
       ) : null}
-      {creationError ? (
-        <FailureLine
-          message={creationError}
-          onRetry={openEditor}
-          onDismiss={() => {
-            setCreationError(null);
-          }}
-        />
-      ) : null}
     </div>
   ) : null;
-  if (files.isPending) return <Loading label="Loading issues" />;
+  if (files.isPending)
+    return (
+      <section aria-label="Issues" className="bonsai-issues-state">
+        <Loading label="Loading issues" />
+      </section>
+    );
   if (files.isError)
     return (
-      <Failure
-        error={files.error}
-        retry={() => {
-          void files.refetch();
-        }}
-      />
+      <section aria-label="Issues" className="bonsai-issues-state">
+        <Failure
+          error={files.error}
+          retry={() => {
+            void files.refetch();
+          }}
+        />
+      </section>
     );
   if (first.isError)
-    return <Failure error={first.error} retry={() => void first.refetch()} />;
-  if (first.isPending) return <Loading label="Checking saved issues" />;
+    return (
+      <section aria-label="Issues" className="bonsai-issues-state">
+        <Failure error={first.error} retry={() => void first.refetch()} />
+      </section>
+    );
+  if (first.isPending)
+    return (
+      <section aria-label="Issues" className="bonsai-issues-state">
+        <Loading label="Checking saved issues" />
+      </section>
+    );
   if (Object.keys(visibleFiles).length === 0)
     return (
       <div className="mx-auto w-full max-w-[26rem]">
@@ -257,30 +217,8 @@ export function IssuesPanel({
               }
             : {})}
         />
-        {creationError === null ? null : (
-          <FailureLine
-            message={creationError}
-            onRetry={createIssue}
-            onDismiss={() => {
-              setCreationError(null);
-            }}
-          />
-        )}
       </div>
     );
-  const opened = open === null ? undefined : visibleFiles[open];
-  if (open !== null && opened !== undefined)
-    return (
-      <div className="bonsai-issue">
-        {pendingNotice}
-
-        <div className="caps-card caps-card-surface bonsai-file">
-          <Markdown text={opened} />
-        </div>
-      </div>
-    );
-  const done = (issue: IssueIndexRecord) =>
-    issue.status === "resolved" || issue.status === "wontfix";
   const groups = [
     {
       title: "Unblocked",
@@ -292,105 +230,135 @@ export function IssuesPanel({
     },
     { title: "Done", records: report.records.filter(done) },
   ];
+  const selectedPath =
+    open ??
+    groups.flatMap((group) => group.records)[0]?.path ??
+    Object.keys(visibleFiles)[0];
+  const selected = report.records.find((issue) => issue.path === selectedPath);
+  const opened =
+    selectedPath === undefined ? undefined : visibleFiles[selectedPath];
+  const dependents = selected
+    ? report.records.filter(
+        (issue) => !done(issue) && issue.blocked_by.includes(selected.id),
+      )
+    : [];
+  const facts = selected ? (
+    <p className="bonsai-issue-facts">
+      {priorityLabel[selected.priority]} · {statusLabel[selected.status]}
+      {selected.assignee ? ` · ${selected.assignee}` : ""}
+      {selected.blocked
+        ? ` · blocked by ${openBlockers(selected, report.records).join(", ")}`
+        : ""}
+      {dependents.length > 0
+        ? ` · blocks ${dependents.map((issue) => issue.title).join(", ")}`
+        : ""}
+    </p>
+  ) : null;
   return (
-    <>
-      {pendingNotice}
-      <BonsaiBoard
-        rowHeight={0}
-        placements={[
-          { id: "issues", col: 0, row: 0, w: 3, h: 1 },
-          { id: "issue-help", col: 3, row: 0, w: 1, h: 1 },
-        ]}
-        phoneOrder={["issues", "issue-help"]}
-        tiles={[
-          {
-            id: "issues",
-            title: "Issues",
-            autoHeight: true,
-            body: (
-              <div className="space-y-4">
-                {report.status === "fail" ? (
-                  <section
-                    className="caps-card caps-card-surface p-4 bonsai-issue-problems"
-                    aria-labelledby="issue-problems"
-                  >
-                    <header className="bonsai-section-head">
-                      <CardTitle level={2} id="issue-problems">
-                        Issue files need fixing
-                      </CardTitle>
-                      <Badge size="sm" tone="error" variant="quiet">
-                        {report.diagnostics.length}
-                      </Badge>
-                    </header>
-                    <ul>
-                      {report.diagnostics
-                        .slice(0, 12)
-                        .map((diagnostic, index) => (
-                          <li key={`${diagnostic.path}:${String(index)}`}>
-                            <code>{diagnostic.path}</code>{" "}
-                            <span className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-                              {diagnostic.detail}
-                            </span>
-                          </li>
-                        ))}
-                    </ul>
-                  </section>
-                ) : null}
-                {report.records.length === 0 ? (
-                  <DataList className="bonsai-change-list" density="compact">
-                    {Object.keys(visibleFiles).map((path) => (
-                      <DataRow key={path}>
-                        <Link
-                          to={href({
-                            page: "repo",
-                            repo,
-                            tab: "issues",
-                            ref: refName,
-                            path: "",
-                            file: path,
-                          })}
-                        >
-                          {path}
-                        </Link>
-                      </DataRow>
-                    ))}
-                  </DataList>
-                ) : null}
-                {groups
-                  .filter((group) => group.records.length > 0)
-                  .map((group) => (
-                    <section key={group.title}>
-                      <DataListHeading level={3}>{group.title}</DataListHeading>
-                      <DataList>
-                        {group.records.map((issue) => (
-                          <IssueRow
-                            key={issue.id}
-                            repo={repo}
-                            refName={refName}
-                            issue={issue}
-                            records={report.records}
-                          />
-                        ))}
-                      </DataList>
-                    </section>
-                  ))}
-              </div>
-            ),
-          },
-          {
-            id: "issue-help",
-            title: "How issues work",
-            autoHeight: true,
-            body: (
-              <p>
-                Issues are Markdown files under <code>issues/</code>. Agents and
-                people edit them with git. Dependencies link each issue to the
-                work that must finish first.
+    <section aria-label="Issues" className="bonsai-issues">
+      <nav aria-label="Issue list" className="bonsai-issues-list">
+        {groups
+          .filter((group) => group.records.length > 0)
+          .map((group) => (
+            <section key={group.title}>
+              <DataListHeading level={3}>
+                {group.title}{" "}
+                <span className="bonsai-issue-group-count">
+                  {group.records.length}
+                </span>
+              </DataListHeading>
+              <DataList density="compact">
+                {group.records.map((issue) => (
+                  <IssueRow
+                    key={issue.id}
+                    repo={repo}
+                    refName={refName}
+                    issue={issue}
+                    records={report.records}
+                    selected={issue.path === selectedPath}
+                  />
+                ))}
+              </DataList>
+            </section>
+          ))}
+        {report.records.length === 0 ? (
+          <DataList density="compact">
+            {Object.keys(visibleFiles).map((path) => (
+              <DataRow className="bonsai-issue-row" key={path}>
+                <Link
+                  to={href({
+                    page: "repo",
+                    repo,
+                    tab: "issues",
+                    ref: refName,
+                    path: "",
+                    file: path,
+                  })}
+                  aria-current={path === selectedPath ? "page" : undefined}
+                >
+                  {path}
+                </Link>
+              </DataRow>
+            ))}
+          </DataList>
+        ) : null}
+      </nav>
+      <article aria-label="Selected issue" className="bonsai-issue-detail">
+        {pendingNotice}
+        {selectedPath ? (
+          <div className="bonsai-issue-toolbar">
+            <code title={`issues/${selectedPath}`}>issues/{selectedPath}</code>
+            <Button asChild size="sm" variant="outline">
+              <Link
+                to={href({
+                  page: "repo",
+                  repo,
+                  tab: "code",
+                  ref: refName,
+                  path: "",
+                  file: `issues/${selectedPath}`,
+                })}
+              >
+                Open in Code
+              </Link>
+            </Button>
+          </div>
+        ) : null}
+        {opened === undefined ? (
+          <EmptyState
+            variant="quiet"
+            title="Issue file not found"
+            description="Choose an issue from the list."
+          />
+        ) : (
+          <Markdown
+            className="bonsai-markdown"
+            components={{
+              h1: ({ children, ...props }) => (
+                <>
+                  <h1 {...props}>{children}</h1>
+                  {facts}
+                </>
+              ),
+            }}
+          >
+            {opened}
+          </Markdown>
+        )}
+        {report.status === "fail" ? (
+          <section
+            className="bonsai-issue-diagnostics"
+            aria-label="Issue file diagnostics"
+          >
+            <DataListHeading level={3}>Issue files need fixing</DataListHeading>
+            {report.diagnostics.slice(0, 12).map((diagnostic, index) => (
+              <p key={`${diagnostic.path}:${String(index)}`}>
+                <code>{diagnostic.path}</code> {diagnostic.detail}
               </p>
-            ),
-          },
-        ]}
-      />
-    </>
+            ))}
+          </section>
+        ) : null}
+      </article>
+    </section>
   );
 }

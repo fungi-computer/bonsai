@@ -1,5 +1,20 @@
 # @fungi.computer/bonsai
 
+## 0.16.0
+
+### Minor Changes
+
+- Changes since 0.15.0:
+
+  - fix(bonsai): keep issue blockers and reading layout consistent
+  - fix(bonsai): keep issue reading controls and headings compact
+  - feat(bonsai): keep issues beside the selected ticket
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.71.1
+
 ## 0.15.0
 
 ### Minor Changes

@@ -417,20 +417,6 @@ body {
   gap: var(--spacing-md);
   margin-top: var(--spacing-md);
 }
-/* Issues */
-.bonsai-issues,
-.bonsai-issue {
-  display: grid;
-  gap: var(--spacing-lg);
-}
-.bonsai-issue-problems ul {
-  display: grid;
-  gap: var(--spacing-2xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 /* Home */
 .bonsai-home {
   display: grid;

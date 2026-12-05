@@ -1,0 +1,148 @@
+/* Let the list divider fill the available App height, with or without a host header. */
+.caps-app-canvas:has(.bonsai-issues),
+.bonsai-page:has(.bonsai-issues),
+.bonsai-repo:has(.bonsai-issues) > div:last-child,
+.bonsai-main:has(.bonsai-issues) {
+  display: flex;
+  flex-direction: column;
+}
+.bonsai-page:has(.bonsai-issues),
+.bonsai-repo:has(.bonsai-issues),
+.bonsai-main:has(.bonsai-issues),
+.bonsai-issues {
+  flex: 1;
+}
+.bonsai-page:has(.bonsai-issues) {
+  width: 100%;
+  padding-bottom: 0;
+}
+.bonsai-repo:has(.bonsai-issues) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+/* The issue list remains available while reading a ticket. */
+.bonsai-issues {
+  display: grid;
+  grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+  min-height: 480px;
+  gap: 0;
+}
+.bonsai-issues-list {
+  min-width: 0;
+  padding: 8px 16px 16px 0;
+  border-right: 1px solid var(--stipe-linework);
+}
+.bonsai-issues-list section + section {
+  margin-top: 20px;
+}
+.bonsai-issue-row {
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+.bonsai-issue-row a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.bonsai-issue-row[data-done="true"] {
+  color: var(--stipe-fg-muted);
+}
+.bonsai-issue-group-count {
+  margin-inline-start: 4px;
+  font-variant: normal;
+  letter-spacing: normal;
+}
+.bonsai-issue-row[data-selected="true"] {
+  background: var(--stipe-surface-selected);
+  box-shadow: inset 2px 0 var(--color-accent);
+}
+.bonsai-issue-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bonsai-issue-row-fact {
+  max-width: 52%;
+  color: var(--stipe-fg-muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonsai-issue-detail {
+  min-width: 0;
+  padding: 8px 0 24px 24px;
+}
+.bonsai-issue-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  height: 32px;
+}
+.bonsai-issue-toolbar code {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--stipe-fg-muted);
+  font-size: 12px;
+}
+.bonsai-issue-toolbar a {
+  flex-shrink: 0;
+}
+.bonsai-issue-facts {
+  margin-top: 8px;
+  color: var(--stipe-fg-muted);
+  font-size: 12px;
+}
+.bonsai-issue-detail .bonsai-markdown {
+  padding: 16px 0;
+}
+.bonsai-issue-detail .bonsai-markdown h1 {
+  font-size: 20px;
+}
+.bonsai-issue-diagnostics {
+  color: var(--stipe-fg-muted);
+  font-size: 12px;
+}
+.bonsai-issues-state {
+  min-height: 240px;
+  padding: 16px;
+}
+@media (max-width: 640px) {
+  .bonsai-issues {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bonsai-issues-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--stipe-linework);
+    padding: 0 0 16px;
+  }
+  .bonsai-issues-list section + section {
+    margin-top: 8px;
+  }
+  .bonsai-issue-detail {
+    padding: 16px 0;
+  }
+}
+
+.bonsai-issue-detail .bonsai-markdown {
+  font-size: 13px;
+}
+.bonsai-issue-detail .bonsai-markdown h2 {
+  font-size: 14px;
+  margin-block: 20px 8px;
+}
+.bonsai-issue-detail .bonsai-markdown p {
+  margin-block: 8px;
+}
