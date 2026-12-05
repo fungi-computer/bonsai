@@ -164,7 +164,7 @@ body {
 }
 .bonsai-working li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--spacing-sm);
   align-items: start;
 }
@@ -275,7 +275,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
-  height: 52px;
+  height: 32px;
   white-space: nowrap;
 }
 .bonsai-lane-swatch {
@@ -383,9 +383,7 @@ body {
   max-width: none;
   padding: var(--spacing-lg) var(--spacing-xl);
 }
-.bonsai-markdown.bonsai-markdown-tile {
-  padding: 0;
-}
+
 /* The change description starts at the meta line's edge. */
 .bonsai-change-body > .bonsai-markdown {
   padding-inline: 0;
@@ -516,9 +514,9 @@ body {
   padding: 0;
 }
 .bonsai-history-commits li {
-  height: 62px;
+  height: 32px;
   min-width: 0;
-  padding: 5px 8px;
+  padding: 0 8px;
   position: relative;
 }
 .bonsai-history-commits a {

@@ -1,6 +1,6 @@
 import { relativeTime } from "../shared/presentation.js";
 import type { Activity } from "../shared/contract.js";
-import { AgentMark, AgentName, type AgentColors } from "./parts.js";
+import { AgentName, type AgentColors } from "./parts.js";
 import { actorLabel } from "./format.js";
 
 const activityWindowMs = 15 * 60_000;
@@ -71,7 +71,6 @@ export function WorkingNow({
         const areas = [...new Set([...item.paths].map(areaOf))].slice(0, 4);
         return (
           <li key={item.agent} data-agent-slot={colors.get(item.agent)?.color}>
-            <AgentMark name={item.agent} colors={colors} />
             <div className="min-w-0">
               <p className="truncate">
                 <AgentName name={item.agent} colors={colors} />{" "}

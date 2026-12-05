@@ -152,6 +152,9 @@ function describe(event: Activity, colors: AgentColors): ReactNode {
     case "change.opened":
     case "change.updated":
     case "change.approved":
+    case "change.commented":
+    case "change.changes_requested":
+    case "change.comment_resolved":
     case "change.checks_requested":
     case "change.checked":
     case "change.closed":

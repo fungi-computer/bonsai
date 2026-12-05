@@ -21,9 +21,9 @@ import type { Graph, GraphLane, GraphNode } from "../shared/contract.js";
 import { actorLabel, agentColor, shortHash } from "./format.js";
 import type { AgentColors } from "./parts.js";
 
-const ROW = 52;
+const ROW = 32;
 const PAD_X = 32;
-const PAD_TOP = 34;
+const PAD_TOP = 24;
 const AXIS = 34;
 const LABEL_ROOM = 260;
 const NARROW = 560;
@@ -468,16 +468,16 @@ export function NetworkGraph({
               <Button
                 variant="ghost"
                 size="xs"
-                className="h-auto min-w-max py-1 max-sm:min-h-[var(--caps-touch-target)]"
+                className="min-w-0 h-8"
                 onClick={() => {
                   onLaneSelect(lane);
                 }}
               >
-                <span className="flex min-w-0 flex-col items-start">
+                <span className="flex min-w-0 items-center gap-2">
                   <span className="max-w-full truncate">
                     {laneOwner(lane)} / {lane.ref}
                   </span>
-                  <span className="text-xs text-[var(--stipe-fg-muted)]">
+                  <span className="bonsai-lane-detail text-xs text-[var(--stipe-fg-muted)]">
                     {laneDetails?.get(lane.repo)}
                   </span>
                 </span>

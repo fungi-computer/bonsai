@@ -13,6 +13,7 @@ const sectionFor = {
   "needs-approval": "needsYou",
   "checks-running": "checksRunning",
   conflict: "waitingOnAgent",
+  "changes-requested": "waitingOnAgent",
   "checks-failed": "waitingOnAgent",
   merging: "merging",
   merged: "done",

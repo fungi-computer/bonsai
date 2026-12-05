@@ -680,7 +680,9 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             <p>No checks reported for this head.</p>
           ) : null}
           {!review.approvals.some(
-            (approval) => approval.head === change.head,
+            (approval) =>
+              approval.head === change.head &&
+              approval.kind !== "changes_requested",
           ) ? (
             <p>No approvals for this head.</p>
           ) : null}
@@ -702,7 +704,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
           ) : null}
           {review.approvals.length > 0 ? (
             <section>
-              <DataListHeading level={3}>Approvals</DataListHeading>
+              <DataListHeading level={3}>Reviews</DataListHeading>
               <DataList density="compact">
                 {review.approvals.map((approval) => (
                   <DataRow
@@ -712,18 +714,24 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
                     {approval.head === change.head ? (
                       <span className="truncate">
                         <AgentName name={approval.actor} colors={colors} /> ·{" "}
-                        {approval.kind === "self" ? "self-approved · " : null}
+                        {approval.kind === "changes_requested"
+                          ? "requested changes · "
+                          : approval.kind === "self"
+                            ? "self-approved · "
+                            : null}
                         {relativeTime(approval.at)}
                       </span>
                     ) : (
                       <span
                         className="truncate text-xs text-[var(--stipe-fg-muted)]"
-                        title={`${approval.actor} approved ${shortHash(approval.head)} before the latest push`}
+                        title={`${approval.actor} ${approval.kind === "changes_requested" ? "requested changes on" : "approved"} ${shortHash(approval.head)} before the latest push`}
                       >
                         {approval.actor}{" "}
-                        {approval.kind === "self"
-                          ? "self-approved"
-                          : "approved"}{" "}
+                        {approval.kind === "changes_requested"
+                          ? "requested changes on"
+                          : approval.kind === "self"
+                            ? "self-approved"
+                            : "approved"}{" "}
                         {shortHash(approval.head)} · before the latest push
                       </span>
                     )}

@@ -16,6 +16,7 @@ import { href, Link } from "./router.js";
 
 const order = {
   conflict: 0,
+  "changes-requested": 1,
   "checks-failed": 1,
   "checks-running": 2,
   "needs-approval": 3,

@@ -6,13 +6,10 @@ import {
   type ReactNode,
 } from "react";
 import { Screen, ScreenHeader } from "@fungi.computer/caps/components/surface";
-import { Button } from "@fungi.computer/caps/components/button";
-import { Grip, Maximize2, X } from "lucide-react";
 import { Link } from "./router.js";
 import {
   arrangeBento,
-  applyBentoOps,
-  useMaosaicoBento,
+  bentoFrames,
   type BentoPlacement,
   type BentoColumns,
 } from "@fungi.computer/maosaico";
@@ -31,14 +28,12 @@ function BonsaiTile({
   title,
   status,
   children,
-  footer,
   autoHeight = false,
   to,
 }: {
   title: ReactNode;
   status?: ReactNode;
   children: ReactNode;
-  footer?: ReactNode;
   autoHeight?: boolean;
   to: string | undefined;
 }) {
@@ -52,9 +47,6 @@ function BonsaiTile({
       >
         {children}
       </div>
-      {footer ? (
-        <footer className="flex justify-between gap-2 p-3">{footer}</footer>
-      ) : null}
     </Screen>
   );
   return to ? (
@@ -66,16 +58,13 @@ function BonsaiTile({
   );
 }
 
-/** App content and order around Maosaico's measured geometry and interaction. */
+/** Static tile geometry for the remaining pages awaiting their redesign. */
 export function BonsaiBoard({
   placements,
   tiles,
   phoneOrder,
   rowHeight = 168,
   columns: fixedColumns,
-  editable = false,
-  onChange,
-  onRemove,
 }: {
   placements: readonly BentoPlacement[];
   tiles: readonly BoardTile[];
@@ -83,9 +72,6 @@ export function BonsaiBoard({
   /** Minimum row height; zero packs fixed, measured content. */
   rowHeight?: number;
   columns?: BentoColumns;
-  editable?: boolean;
-  onChange?: (placements: readonly BentoPlacement[]) => void;
-  onRemove?: (id: string) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -143,17 +129,12 @@ export function BonsaiBoard({
     }
     return rows;
   }, [shown, tiles, heights, packedRowHeight]);
-  const binding = useMaosaicoBento({
-    placements: shown,
+  const frames = bentoFrames(shown, {
     columns,
     width,
     rowHeight: packedRowHeight,
     rowHeights,
     gap: 12,
-    enabled: editable,
-    onChange: (ops) => {
-      onChange?.(applyBentoOps(shown, ops, columns));
-    },
   });
   useLayoutEffect(() => {
     const element = container.current;
@@ -188,13 +169,13 @@ export function BonsaiBoard({
   }, [tiles, width]);
   const height = Math.max(
     0,
-    ...[...binding.frames.values()].map((frame) => frame.y + frame.height),
+    ...[...frames.values()].map((frame) => frame.y + frame.height),
   );
   return (
     <div ref={container} className="relative min-w-0" style={{ height }}>
       {shown.map((placement) => {
         const tile = tiles.find((item) => item.id === placement.id);
-        const frame = binding.frames.get(placement.id);
+        const frame = frames.get(placement.id);
         if (!tile || !frame) return null;
         return (
           <div
@@ -210,48 +191,9 @@ export function BonsaiBoard({
           >
             <BonsaiTile
               title={tile.title}
-              to={editable ? undefined : tile.to}
+              to={tile.to}
               autoHeight={tile.autoHeight ?? false}
-              status={
-                editable ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    aria-label={`Remove ${tile.title}`}
-                    onClick={() => onRemove?.(tile.id)}
-                  >
-                    <X size={14} />
-                  </Button>
-                ) : (
-                  tile.status
-                )
-              }
-              footer={
-                editable ? (
-                  <>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      className="touch-none"
-                      aria-label={`Move ${tile.title}`}
-                      {...binding.bind(tile.id, "move")}
-                    >
-                      <Grip size={12} />
-                      Move
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      className="touch-none"
-                      aria-label={`Resize ${tile.title}`}
-                      {...binding.bind(tile.id, "resize")}
-                    >
-                      <Maximize2 size={12} />
-                      Resize
-                    </Button>
-                  </>
-                ) : null
-              }
+              status={tile.status}
             >
               {tile.body}
             </BonsaiTile>

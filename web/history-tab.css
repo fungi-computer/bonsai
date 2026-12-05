@@ -1,0 +1,55 @@
+.bonsai-history-tab .bonsai-history-commits a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.bonsai-history-tab .bonsai-history-commits a > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.bonsai-history-tab .bonsai-history-commits .bonsai-muted {
+  flex: 0 1 40%;
+  font-size: 11px;
+}
+
+.bonsai-history-tab [role="tab"],
+.bonsai-history-tab [role="tablist"] {
+  min-height: 0;
+  height: 32px;
+}
+
+.bonsai-history-tab [role="tab"] {
+  height: 28px;
+}
+
+.bonsai-history-tab .bonsai-commit-head {
+  padding: 12px;
+}
+
+@media (max-width: 640px) {
+  .bonsai-history-tab .bonsai-history-branch,
+  .bonsai-history-tab .bonsai-history-attribution {
+    display: none;
+  }
+  .bonsai-history-tab .bonsai-history-commits .bonsai-muted {
+    flex: none;
+  }
+}
+
+.bonsai-history-tab .caps-search-input input {
+  height: 32px;
+  min-height: 0;
+  font-size: 12px;
+}
+
+.bonsai-history-tab [role="tablist"] {
+  margin-top: 8px;
+}
+
+.bonsai-history-tab [role="tab"] {
+  padding-inline: 12px;
+  font-size: 12px;
+}

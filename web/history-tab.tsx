@@ -1,0 +1,284 @@
+import { useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
+import { SearchInput } from "@fungi.computer/caps/components/input";
+import { Button } from "@fungi.computer/caps/components/button";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@fungi.computer/caps/components/tabs";
+import { Screen } from "@fungi.computer/caps/components/surface";
+import type { RepoDetail } from "../shared/contract.js";
+import { useGraph, useAgents, useCommitPages } from "./api.js";
+import { Failure, Loading, type AgentColors } from "./parts.js";
+import { CommitTree, verticalHistory } from "./commit-tree.js";
+import { CommitContent } from "./commit-page.js";
+import { href, useRouter, type Route } from "./router.js";
+import "./history-tab.css";
+export function HistoryTab({
+  route,
+  detail,
+  colors,
+}: {
+  route: Extract<Route, { page: "repo" }>;
+  detail: RepoDetail;
+  colors: AgentColors;
+}) {
+  const graph = useGraph(detail.repo.parent ?? route.repo);
+  const actors = useAgents();
+  const { go } = useRouter();
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const [selected, setSelected] = useState<string | undefined>(route.commit);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 1024px)");
+    const update = () => {
+      setWide(media.matches);
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => {
+      media.removeEventListener("change", update);
+    };
+  }, []);
+  useEffect(() => {
+    setSelected(route.commit);
+  }, [route.commit]);
+  const selectedRef =
+    route.ref ?? (detail.repo.parent === null ? null : detail.defaultBranch);
+  const pages = useCommitPages(
+    route.repo,
+    selectedRef ?? detail.defaultBranch,
+    !detail.empty,
+  );
+  const history = useMemo(() => {
+    const lane = graph.data?.lanes.find(
+      (item) =>
+        item.repo === route.repo &&
+        item.ref === (selectedRef ?? detail.defaultBranch),
+    );
+    const combined = new Map(
+      (graph.data?.nodes ?? []).map((node) => [node.hash, node]),
+    );
+    for (const page of pages.data?.pages ?? [])
+      for (const { commit, agent } of page.commits) {
+        if (!combined.has(commit.hash))
+          combined.set(commit.hash, {
+            hash: commit.hash,
+            parents: commit.parents,
+            message: commit.message.split("\n")[0] ?? "",
+            author: commit.author.name,
+            agent,
+            origin: route.repo,
+            committedAt: commit.committedAt,
+            lanes: lane ? [lane.id] : [],
+          });
+      }
+    return verticalHistory({
+      lanes: graph.data?.lanes ?? [],
+      nodes: [...combined.values()],
+    })
+      .order.map(({ node }) => node)
+      .filter(
+        (node) =>
+          selectedRef === null ||
+          (lane !== undefined && node.lanes.includes(lane.id)),
+      );
+  }, [graph.data, pages.data, route.repo, selectedRef, detail.defaultBranch]);
+  const nodes = useMemo(
+    () =>
+      history.filter(
+        (node) =>
+          (filter === "all" ||
+            actors.data?.agents.find(
+              (actor) => actor.id === (node.agent ?? node.author),
+            )?.kind === filter) &&
+          [node.message, node.hash, node.author, node.agent ?? ""].some(
+            (value) => value.toLowerCase().includes(query),
+          ),
+      ),
+    [history, filter, actors.data, query],
+  );
+  const current = nodes.find((node) => node.hash === selected) ?? nodes[0];
+  const open = (node: (typeof nodes)[number]) => {
+    if (wide) setSelected(node.hash);
+    else
+      go(
+        href({
+          page: "commit",
+          repo: node.origin ?? route.repo,
+          hash: node.hash,
+        }),
+      );
+  };
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest(
+            "input,textarea,select,[contenteditable=true],[role=tab]",
+          ))
+      )
+        return;
+      const index = nodes.findIndex((node) => node.hash === current?.hash);
+      if (event.key === "j" || event.key === "k") {
+        const next =
+          nodes[
+            Math.max(
+              0,
+              Math.min(nodes.length - 1, index + (event.key === "j" ? 1 : -1)),
+            )
+          ];
+        if (next) {
+          event.preventDefault();
+          setSelected(next.hash);
+        }
+      } else if (
+        event.key === "Enter" &&
+        current &&
+        !(
+          event.target instanceof HTMLElement &&
+          event.target.closest("a,button")
+        )
+      ) {
+        event.preventDefault();
+        go(
+          href({
+            page: "commit",
+            repo: current.origin ?? route.repo,
+            hash: current.hash,
+          }),
+        );
+      }
+    };
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.removeEventListener("keydown", keydown);
+    };
+  }, [nodes, current, go, route.repo]);
+  if (detail.empty)
+    return (
+      <EmptyState
+        variant="quiet"
+        title="No commits yet"
+        description="Push your first commit to start this history."
+      />
+    );
+  if (graph.isPending || actors.isPending)
+    return <Loading label="Loading history" />;
+  if (graph.isError)
+    return (
+      <Failure
+        error={graph.error}
+        retry={() => {
+          void graph.refetch();
+        }}
+      />
+    );
+  if (actors.isError)
+    return (
+      <Failure
+        error={actors.error}
+        retry={() => {
+          void actors.refetch();
+        }}
+      />
+    );
+  const shown = { ...graph.data, nodes };
+  return (
+    <div className="bonsai-history-tab grid items-start gap-3 lg:grid-cols-[55fr_45fr]">
+      {/* The repository nav already says "History"; no inner title repeats it. */}
+      <Screen data-tile="history" className="min-w-0">
+        <div className="min-w-0 p-3">
+          <SearchInput
+            aria-label="Filter commits"
+            placeholder="Filter commits"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.currentTarget.value);
+            }}
+          />
+          <Tabs value={filter} onValueChange={setFilter}>
+            <TabsList variant="bordered" aria-label="Commit authors">
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="agent">Agents</TabsTrigger>
+              <TabsTrigger value="human">People</TabsTrigger>
+            </TabsList>
+            <TabsContent value={filter}>
+              <p
+                className="my-3 text-xs text-[var(--stipe-fg-muted)]"
+                title="J/K selects a commit; Enter opens it"
+              >
+                {selectedRef === null
+                  ? "main + forks"
+                  : `${route.repo}/${selectedRef}`}{" "}
+                · newest first · J K to move · Enter to open
+              </p>
+              {nodes.length === 0 ? (
+                <EmptyState
+                  variant="quiet"
+                  title="No matching commits"
+                  description="Try another search or author filter."
+                  primaryAction={{
+                    label: "Show all history",
+                    onSelect: () => {
+                      setFilter("all");
+                      setSearch("");
+                    },
+                  }}
+                />
+              ) : (
+                <CommitTree
+                  compact={!wide}
+                  graph={shown}
+                  colors={colors}
+                  selected={current?.hash}
+                  onSelect={open}
+                />
+              )}
+              {pages.isError ? (
+                <Failure
+                  error={pages.error}
+                  retry={() => {
+                    void pages.refetch();
+                  }}
+                />
+              ) : null}
+              <p className="my-2 text-xs text-[var(--stipe-fg-muted)]">
+                Showing {nodes.length} of {history.length} loaded commits
+              </p>
+              {pages.hasNextPage ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pages.isFetchingNextPage}
+                  onClick={() => {
+                    void pages.fetchNextPage();
+                  }}
+                >
+                  {pages.isFetchingNextPage ? "Loading…" : "Load older commits"}
+                </Button>
+              ) : null}
+            </TabsContent>
+          </Tabs>
+        </div>
+      </Screen>
+      {wide && current ? (
+        <div className="sticky top-3 min-w-0">
+          <CommitContent
+            repo={current.origin ?? route.repo}
+            hash={current.hash}
+            preview
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}

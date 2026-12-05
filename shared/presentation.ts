@@ -12,6 +12,7 @@ export const changeStatusTone = {
   "checks-failed": "error",
   "checks-running": "info",
   "needs-approval": "warning",
+  "changes-requested": "warning",
   ready: "success",
   merging: "info",
   merged: "success",

@@ -61,6 +61,9 @@ import {
   appRegistrationInput,
   appRegistration,
   approvalResult,
+  commentInput,
+  commentPage,
+  commentResult,
   checkRequestResult,
   checkReportResult,
   mergeResult,
@@ -93,11 +96,6 @@ import {
 import { hookEventFor } from "../shared/hooks.js";
 import { repositoryDeletion } from "../shared/repository-deletion.js";
 import { repoNamePattern } from "../shared/repo-name.js";
-import {
-  codeInsights,
-  insightLayout,
-  savedLayout,
-} from "../shared/insights.js";
 import * as changes from "./changes.js";
 import * as reviews from "./reviews.js";
 import { mergeChange, queueMergeChange } from "./merge.js";
@@ -221,6 +219,19 @@ const definition = defineAppBackend<BonsaiMethodContext>({
     "change.updated": {
       description: "The proposed source head changed.",
       payload: hookEventFor("change.updated"),
+    },
+    "change.changes_requested": {
+      description: "A person requested changes on the proposed head.",
+      payload: hookEventFor("change.changes_requested"),
+    },
+    "change.commented": {
+      description: "A person or agent posted a head-pinned review comment.",
+      payload: hookEventFor("change.commented"),
+    },
+    "change.comment_resolved": {
+      description:
+        "A thread author or person maintainer resolved a review thread.",
+      payload: hookEventFor("change.comment_resolved"),
     },
     "change.approved": {
       description: "A person approved the proposed head.",
@@ -497,45 +508,6 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         if (reply.status === 202) return pending(5000);
         if (reply.status >= 400) refuseBindingReply(reply);
         return reply.body;
-      },
-    }),
-    "insights.code": defineAppMethod({
-      description:
-        "Sample current text files and their first-parent line history (up to 40 commits, 80 files).",
-      effect: "read",
-      requires: ["git.repository"],
-      input: z.strictObject({ repo, ref }),
-      output: codeInsights,
-      handler: (input, context) =>
-        service.getCodeInsights(context.bonsai, input),
-    }),
-    "insights.layout.get": defineAppMethod({
-      description: "Read the caller's repository insight layout.",
-      effect: "read",
-      requires: [],
-      input: z.strictObject({ repo }),
-      output: savedLayout,
-      handler: (input, context, caller) => ({
-        tiles: context.bonsai.state.layout(
-          JSON.stringify(caller.actor),
-          input.repo,
-        ),
-      }),
-    }),
-    "insights.layout.save": defineAppMethod({
-      description: "Save the caller's repository insight layout.",
-      effect: "write",
-      label: "Save your insight layout",
-      requires: [],
-      input: z.strictObject({ repo, tiles: insightLayout }),
-      output: savedLayout,
-      handler: (input, context, caller) => {
-        context.bonsai.state.saveLayout(
-          JSON.stringify(caller.actor),
-          input.repo,
-          input.tiles,
-        );
-        return { tiles: input.tiles };
       },
     }),
     rebuildCopies: defineAppMethod({
@@ -892,6 +864,89 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: changeRecord,
       handler: (input, context, caller) =>
         changes.openChange(
+          context.bonsai,
+          callerActor(caller),
+          input,
+          caller.idempotencyKey,
+        ),
+    }),
+    "changes.comments": defineAppMethod({
+      description:
+        "Read comments in posting order, including older heads and resolved threads; continue with next.",
+      effect: "read",
+      requires: ["git.repository"],
+      input: z.strictObject({
+        repo,
+        number: z.number().int().positive(),
+        after: z.number().int().nonnegative().default(0),
+        limit: z.number().int().min(1).max(100).default(50),
+      }),
+      output: commentPage,
+      handler: (input, context) => {
+        const rows = context.bonsai.state.comments(
+          input.repo,
+          input.number,
+          input.after,
+          input.limit + 1,
+        );
+        const comments = rows.slice(0, input.limit);
+        return rows.length > input.limit
+          ? { comments, next: comments.at(-1)?.id }
+          : { comments };
+      },
+    }),
+    "changes.comment": defineAppMethod({
+      description:
+        "Post a comment on the exact head, optionally on a diff line or as a reply to an unresolved thread. Agents can comment.",
+      effect: "write",
+      label: "Comment on this change",
+      requires: ["git.repository"],
+      input: commentInput,
+      output: commentResult,
+      handler: (input, context, caller) =>
+        reviews.commentChange(
+          context.bonsai,
+          callerActor(caller),
+          input,
+          caller.idempotencyKey,
+        ),
+    }),
+    "changes.resolveComment": defineAppMethod({
+      description:
+        "Resolve a top-level thread as its author or a person maintainer, checking the displayed Change head.",
+      effect: "write",
+      label: "Resolve this review thread",
+      requires: ["git.repository"],
+      input: z.strictObject({
+        repo,
+        number: z.number().int().positive(),
+        head: gitSha1Schema,
+        commentId: z.number().int().positive(),
+      }),
+      output: commentResult,
+      handler: (input, context, caller) =>
+        reviews.resolveComment(
+          context.bonsai,
+          callerActor(caller),
+          input,
+          caller.idempotencyKey,
+        ),
+    }),
+    "changes.requestChanges": defineAppMethod({
+      description:
+        "Request changes on the displayed head as an eligible human reviewer. A new push clears the block; the review remains in history.",
+      effect: "write",
+      label: "Request changes",
+      requires: ["git.repository"],
+      input: z.strictObject({
+        repo,
+        number: z.number().int().positive(),
+        head: gitSha1Schema,
+        body: commentInput.shape.body,
+      }),
+      output: commentResult,
+      handler: (input, context, caller) =>
+        reviews.requestChanges(
           context.bonsai,
           callerActor(caller),
           input,

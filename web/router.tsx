@@ -21,7 +21,7 @@ export type Route =
   | {
       page: "repo";
       repo: string;
-      tab: "code" | "commits" | "changes" | "issues" | "overview" | "settings";
+      tab: "code" | "commits" | "changes" | "issues" | "activity" | "settings";
       ref: string | null;
       path: string;
       file: string | null;
@@ -60,11 +60,9 @@ function parseRoute(path: string): Route {
       tab === "changes" ||
       tab === "issues" ||
       tab === "settings" ||
-      tab === "overview"
+      tab === "activity"
         ? tab
-        : tab === "insights"
-          ? "overview"
-          : "code",
+        : "code",
     ref: location.searchParams.get("ref"),
     path: location.searchParams.get("path") ?? "",
     file: location.searchParams.get("file"),

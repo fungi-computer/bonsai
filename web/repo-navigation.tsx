@@ -23,7 +23,7 @@ const sections = [
   ["commits", "History", "h"],
   ["changes", "Changes", "x"],
   ["issues", "Issues", "i"],
-  ["overview", "Overview", "o"],
+  ["activity", "Activity", "a"],
 ] as const;
 
 function IssueCount({ repo, refName }: { repo: string; refName: string }) {
@@ -38,12 +38,10 @@ export function RepoNavigation({
   detail,
   route,
   changes,
-  controlsTarget,
 }: {
   detail: RepoDetail | undefined;
   route: Extract<Route, { page: "repo" }>;
   changes: number;
-  controlsTarget?: (element: HTMLDivElement | null) => void;
 }) {
   const { go } = useRouter();
   const navigate = (tab: Extract<Route, { page: "repo" }>["tab"]) => {
@@ -113,11 +111,6 @@ export function RepoNavigation({
           ))}
         </TabsList>
       </Tabs>
-      <div
-        className="bonsai-tab-controls"
-        ref={controlsTarget}
-        hidden={route.tab !== "overview"}
-      />
     </div>
   );
 }

@@ -9,11 +9,17 @@
 .bonsai-code-tree {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--stipe-linework);
-  border-radius: 6px;
+}
+
+.bonsai-code-description {
+  color: var(--stipe-fg-muted);
+  font-size: 13px;
 }
 
 .bonsai-code-path {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   padding: 6px 12px;
   font-size: 12px;
   overflow-wrap: anywhere;

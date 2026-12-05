@@ -27,7 +27,14 @@ export type PolicyFacts = Readonly<{
   soleMember: boolean;
 }>;
 export type Action =
-  "open" | "approve" | "merge" | "close" | "reportCheck" | "requestChecks";
+  | "open"
+  | "approve"
+  | "merge"
+  | "close"
+  | "reportCheck"
+  | "requestChecks"
+  | "comment"
+  | "requestChanges";
 
 /** Someone who neither opened the Change nor authored its head. */
 function independent(facts: PolicyFacts, actor: string): boolean {
@@ -57,9 +64,15 @@ export function decide(action: Action, facts: PolicyFacts): PolicyDecision {
       : { allowed: false, reason: "not-source-writer" };
   if (action === "merge" && facts.actor.kind !== "human")
     return { allowed: false, reason: "agents-cannot-merge" };
+  if (action === "requestChanges" && facts.actor.kind !== "human")
+    return { allowed: false, reason: "agents-cannot-request-changes" };
   if (action === "approve" && facts.actor.kind !== "human")
     return { allowed: false, reason: "agents-cannot-approve" };
-  if (action === "reportCheck" || action === "requestChecks") {
+  if (
+    action === "reportCheck" ||
+    action === "requestChecks" ||
+    action === "comment"
+  ) {
     if (facts.head !== facts.change.head)
       return { allowed: false, reason: "moved" };
     return facts.change.state === "open" || facts.change.state === "merging"
@@ -79,10 +92,18 @@ export function decide(action: Action, facts: PolicyFacts): PolicyDecision {
   if (facts.head !== facts.change.head)
     return { allowed: false, reason: "moved" };
   if (!facts.isMaintainer) return { allowed: false, reason: "not-maintainer" };
-  if (action === "approve")
+  if (action === "approve" || action === "requestChanges")
     return independent(facts, facts.actor.name) || soleSelf(facts)
       ? { allowed: true }
       : { allowed: false, reason: "self-approval" };
+  if (
+    facts.approvals.some(
+      (approval) =>
+        approval.head === facts.change.head &&
+        approval.kind === "changes_requested",
+    )
+  )
+    return { allowed: false, reason: "changes-requested" };
   const conflict = facts.change.conflict;
   if (
     conflict?.head === facts.change.head &&
@@ -125,8 +146,17 @@ export function review(facts: PolicyFacts): Review {
   const decision = decide("merge", facts);
   const state = facts.change.state;
   if (state !== "open") return { status: state, decision };
+  if (
+    facts.approvals.some(
+      (approval) =>
+        approval.head === facts.change.head &&
+        approval.kind === "changes_requested",
+    )
+  )
+    return { status: "changes-requested", decision };
   if (decision.allowed) return { status: "ready", decision };
   switch (decision.reason) {
+    case "changes-requested":
     case "conflict":
     case "checks-failed":
     case "checks-running":

@@ -7,13 +7,16 @@ import { actorLabel, agentColor, shortHash } from "./format.js";
 import { href, Link } from "./router.js";
 import type { AgentColors } from "./parts.js";
 
-export function verticalHistory(graph: Graph) {
+export function verticalHistory(graph: Graph, compact = false) {
   const layout = layoutGraph(graph, 1);
-  const step = Math.min(20, 112 / Math.max(1, layout.lanes.length));
+  const step = Math.min(
+    compact ? 8 : 20,
+    112 / Math.max(1, layout.lanes.length),
+  );
   const order = [...layout.order].reverse().map((item, row) => ({
     ...item,
     x: 12 + item.row * step,
-    y: row * 62 + 20,
+    y: row * 32 + 16,
   }));
   return {
     order,
@@ -28,8 +31,10 @@ export function CommitTree({
   colors,
   selected,
   onSelect,
+  compact = false,
 }: {
   graph: Graph;
+  compact?: boolean;
   colors: AgentColors;
   selected?: string | undefined;
   onSelect?: (node: GraphNode) => void;
@@ -41,7 +46,7 @@ export function CommitTree({
         ?.querySelector('[aria-current="true"]')
         ?.scrollIntoView({ block: "center" });
   }, [selected]);
-  const tree = useMemo(() => verticalHistory(graph), [graph]);
+  const tree = useMemo(() => verticalHistory(graph, compact), [graph, compact]);
   if (tree.order.length === 0)
     return (
       <p className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
@@ -58,7 +63,7 @@ export function CommitTree({
         <svg
           className="bonsai-history-rail"
           width={tree.width}
-          height={tree.order.length * 62}
+          height={tree.order.length * 32}
           aria-hidden="true"
         >
           {tree.order.flatMap((child) =>
@@ -67,7 +72,7 @@ export function CommitTree({
               return parent ? (
                 <path
                   key={`${child.node.hash}:${hash}`}
-                  d={`M ${String(child.x)} ${String(child.y)} C ${String(child.x)} ${String(child.y + 30)}, ${String(parent.x)} ${String(parent.y - 30)}, ${String(parent.x)} ${String(parent.y)}`}
+                  d={`M ${String(child.x)} ${String(child.y)} C ${String(child.x)} ${String(child.y + 16)}, ${String(parent.x)} ${String(parent.y - 16)}, ${String(parent.x)} ${String(parent.y)}`}
                   fill="none"
                   stroke={agentColor(colors.get(child.node.agent ?? "")?.color)}
                   strokeWidth={2}
@@ -75,7 +80,7 @@ export function CommitTree({
               ) : (
                 <path
                   key={`${child.node.hash}:${hash}`}
-                  d={`M ${String(child.x)} ${String(child.y)} v 30`}
+                  d={`M ${String(child.x)} ${String(child.y)} v 16`}
                   stroke="var(--stipe-fg-muted)"
                   strokeDasharray="3 3"
                 >
@@ -142,12 +147,16 @@ export function CommitTree({
                     </span>
                   </span>
                   <span className="block text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-                    <code>{shortHash(node.hash)}</code> ·{" "}
-                    {actorLabel(
-                      node.agent ?? node.author,
-                      colors.get(node.agent ?? node.author)?.you,
-                    )}{" "}
-                    · {relativeTime(node.committedAt * 1000)}
+                    <code>{shortHash(node.hash)}</code>
+                    <span className="bonsai-history-attribution">
+                      {" "}
+                      ·{" "}
+                      {actorLabel(
+                        node.agent ?? node.author,
+                        colors.get(node.agent ?? node.author)?.you,
+                      )}{" "}
+                      · {relativeTime(node.committedAt * 1000)}
+                    </span>
                   </span>
                 </Link>
               </li>

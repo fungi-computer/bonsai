@@ -2,7 +2,10 @@ import { relativeTime } from "../shared/presentation.js";
 import { useEffect, useState } from "react";
 import { Button } from "@fungi.computer/caps/components/button";
 import { Disclosure } from "@fungi.computer/caps/components/disclosure";
-import { fileSyncResult } from "@fungi.computer/agar/roles/files";
+import {
+  fileSyncResult,
+  type FileContent,
+} from "@fungi.computer/agar/roles/files";
 import { editInFilesEditor, callMethod } from "./transport.js";
 import type { RepoDetail } from "../shared/contract.js";
 import { useFiles, useFile, useFilesEditor } from "./api.js";
@@ -20,12 +23,16 @@ import { QuickSetup } from "./quick-setup.js";
 import { href, Link, useRouter, type Route } from "./router.js";
 import { FileView, Markdown, RepoTree } from "./views.js";
 
+type PendingFileEdit = NonNullable<FileContent["pending"]>;
+// Cached pending edits retain their identity across visits; weak entries expire with the cache.
+const notifiedSyncEdits = new WeakSet<PendingFileEdit>();
+
 const syncFailureCauses = {
   branch_missing: "The branch no longer exists",
   access_changed: "Your access to this repository has changed",
   permanent_material: "The Git data needed to sync this edit is unavailable",
   sync_failed: "Internal error, ref bonsai-file-sync",
-};
+} satisfies Record<NonNullable<PendingFileEdit["failure"]>, string>;
 
 export function CodeTab({
   route,
@@ -79,8 +86,11 @@ export function CodeTab({
       ? null
       : `${shown}: ${syncCause}. Saved text retained.`;
   useEffect(() => {
-    if (syncMessage !== null) reportCaughtError(new Error(syncMessage));
-  }, [syncMessage]);
+    if (syncMessage !== null && pending && !notifiedSyncEdits.has(pending)) {
+      notifiedSyncEdits.add(pending);
+      reportCaughtError(new Error(syncMessage));
+    }
+  }, [syncMessage, pending]);
   if (detail.empty) return <QuickSetup detail={detail} />;
   const tree = files.isPending ? (
     <Loading label="Loading files" />
@@ -118,12 +128,16 @@ export function CodeTab({
     const [name] = relative.split("/");
     if (name) entries.set(name, relative.includes("/"));
   }
+  const fileCount = [...entries.values()].filter((folder) => !folder).length;
   return (
     <div
       className={
         route.file === null ? "bonsai-code" : "bonsai-code bonsai-code-file"
       }
     >
+      {route.file === null && detail.repo.description ? (
+        <p className="bonsai-code-description">{detail.repo.description}</p>
+      ) : null}
       {route.file === null ? (
         <section
           className="bonsai-code-directory"
@@ -156,6 +170,11 @@ export function CodeTab({
               {route.repo}
             </Link>
             {route.path ? <span> / {route.path}</span> : null}
+            {files.data ? (
+              <span className="ml-auto text-[var(--stipe-fg-muted)]">
+                {fileCount} {fileCount === 1 ? "file" : "files"}
+              </span>
+            ) : null}
           </nav>
           {files.isPending ? (
             <Loading label="Loading files" />

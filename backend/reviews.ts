@@ -2,6 +2,10 @@
 import { replayKey } from "@fungi.computer/cairn";
 import {
   approvalResult,
+  commentInput,
+  commentResult,
+  type CommentInput,
+  type CommentResult,
   checkRequestResult,
   checkReportResult,
   type ChangeRecord,
@@ -58,7 +62,9 @@ export async function approveChange(
       .approvals(row.repo, row.number)
       .some(
         (approval) =>
-          approval.head === row.head && approval.actor === actor.name,
+          approval.head === row.head &&
+          approval.actor === actor.name &&
+          approval.kind !== "changes_requested",
       );
     if (exists)
       return { result: approvalResult.parse({ kind: "approved" }), events: [] };
@@ -314,4 +320,237 @@ export async function reportCheck(
     return { result: checkReportResult.parse({ kind: "recorded" }), events };
   });
   return result;
+}
+
+/** Post once, with the same stored-head check and transaction as check reports. */
+export async function commentChange(
+  bonsai: Bonsai,
+  actor: BonsaiActor,
+  raw: CommentInput,
+  requestKey: string = replayKey(),
+): Promise<CommentResult> {
+  const input = commentInput.parse(raw);
+  const key = `comment:${requestKey}`;
+  const digest = JSON.stringify({ actor, input });
+  // Recheck repository reach even when the caller replays a prior receipt.
+  const initial = bonsai.state.requireChange(input.repo, input.number);
+  const cached = bonsai.state.receipt(key, digest, commentResult);
+  if (cached !== null) return cached.result;
+  await recoverExpiredLease(bonsai, initial);
+  const cloneUrl = await bonsai.store.cloneUrl(initial.sourceRepo);
+  return bonsai.state.transition(key, digest, commentResult, () => {
+    const row = bonsai.state.requireChange(input.repo, input.number);
+    if (row.head !== input.head)
+      return {
+        result: commentResult.parse({ kind: "moved", head: row.head }),
+        events: [],
+      };
+    const decision = decide(
+      "comment",
+      bonsai.state.reviewFacts(actor, row, input.head, []),
+    );
+    if (!decision.allowed)
+      return {
+        result: commentResult.parse({
+          kind: "refused",
+          reason: decision.reason,
+        }),
+        events: [],
+      };
+    const parent =
+      input.replyTo === undefined
+        ? null
+        : bonsai.state.requireComment(row.repo, row.number, input.replyTo);
+    if (
+      parent !== null &&
+      (parent.replyTo !== null || parent.resolvedBy !== null)
+    )
+      throw new AppMethodRefusal(
+        "invalid",
+        "Reply to an unresolved top-level thread",
+      );
+    const next = bonsai.state.reviseChange(
+      { ...row, updatedAt: Date.now() },
+      row.revision,
+    );
+    const comment = bonsai.state.addComment(row.repo, row.number, {
+      head: parent?.head ?? row.head,
+      actor: actor.name,
+      actorKind: actor.kind,
+      body: input.body,
+      path: parent?.path ?? input.path ?? null,
+      line: parent?.line ?? input.line ?? null,
+      side: parent?.side ?? input.side ?? null,
+      replyTo: parent?.id ?? null,
+      resolvedBy: null,
+      at: next.updatedAt,
+    });
+    return {
+      result: commentResult.parse({ kind: "recorded", comment }),
+      events: [
+        bonsai.state.changeEvent(
+          next,
+          actor.name,
+          "change.commented",
+          cloneUrl,
+          { commentId: comment.id },
+        ),
+      ],
+    };
+  });
+}
+
+/** Only the thread author (including their identity kind) or a person maintainer resolves it. */
+export async function resolveComment(
+  bonsai: Bonsai,
+  actor: BonsaiActor,
+  input: { repo: string; number: number; head: string; commentId: number },
+  requestKey: string = replayKey(),
+): Promise<CommentResult> {
+  const key = `comment-resolve:${requestKey}`;
+  const digest = JSON.stringify({ actor, input });
+  const initial = bonsai.state.requireChange(input.repo, input.number);
+  const cached = bonsai.state.receipt(key, digest, commentResult);
+  if (cached !== null) return cached.result;
+  await recoverExpiredLease(bonsai, initial);
+  const cloneUrl = await bonsai.store.cloneUrl(initial.sourceRepo);
+  return bonsai.state.transition(key, digest, commentResult, () => {
+    const row = bonsai.state.requireChange(input.repo, input.number);
+    if (row.head !== input.head)
+      return {
+        result: commentResult.parse({ kind: "moved", head: row.head }),
+        events: [],
+      };
+    const facts = bonsai.state.reviewFacts(actor, row, input.head, []);
+    const decision = decide("comment", facts);
+    if (!decision.allowed)
+      return {
+        result: commentResult.parse({
+          kind: "refused",
+          reason: decision.reason,
+        }),
+        events: [],
+      };
+    const thread = bonsai.state.requireComment(
+      row.repo,
+      row.number,
+      input.commentId,
+    );
+    if (thread.replyTo !== null)
+      throw new AppMethodRefusal(
+        "invalid",
+        "Resolve the top-level thread, not a reply",
+      );
+    if (
+      !facts.isMaintainer &&
+      (thread.actor !== actor.name || thread.actorKind !== actor.kind)
+    )
+      return {
+        result: commentResult.parse({
+          kind: "refused",
+          reason: "not-authorized",
+        }),
+        events: [],
+      };
+    if (thread.resolvedBy !== null)
+      return {
+        result: commentResult.parse({ kind: "recorded", comment: thread }),
+        events: [],
+      };
+    const next = bonsai.state.reviseChange(
+      { ...row, updatedAt: Date.now() },
+      row.revision,
+    );
+    const comment = bonsai.state.resolveComment(
+      row.repo,
+      row.number,
+      thread.id,
+      actor.name,
+    );
+    return {
+      result: commentResult.parse({ kind: "recorded", comment }),
+      events: [
+        bonsai.state.changeEvent(
+          next,
+          actor.name,
+          "change.comment_resolved",
+          cloneUrl,
+          { commentId: comment.id },
+        ),
+      ],
+    };
+  });
+}
+
+/** A human review blocks this head; a new push leaves it as history. */
+export async function requestChanges(
+  bonsai: Bonsai,
+  actor: BonsaiActor,
+  input: { repo: string; number: number; head: string; body: string },
+  requestKey: string = replayKey(),
+): Promise<CommentResult> {
+  const key = `request-changes:${requestKey}`;
+  const digest = JSON.stringify({ actor, input });
+  const initial = bonsai.state.requireChange(input.repo, input.number);
+  const cached = bonsai.state.receipt(key, digest, commentResult);
+  if (cached !== null) return cached.result;
+  await recoverExpiredLease(bonsai, initial);
+  const [authors, cloneUrl] = await Promise.all([
+    authorsAtHead(bonsai, initial),
+    bonsai.store.cloneUrl(initial.sourceRepo),
+  ]);
+  return bonsai.state.transition(key, digest, commentResult, () => {
+    const row = bonsai.state.requireChange(input.repo, input.number);
+    if (row.head !== input.head)
+      return {
+        result: commentResult.parse({ kind: "moved", head: row.head }),
+        events: [],
+      };
+    const decision = decide(
+      "requestChanges",
+      bonsai.state.reviewFacts(actor, row, input.head, authors),
+    );
+    if (!decision.allowed)
+      return {
+        result: commentResult.parse({
+          kind: "refused",
+          reason: decision.reason,
+        }),
+        events: [],
+      };
+    const next = bonsai.state.reviseChange(
+      { ...row, updatedAt: Date.now() },
+      row.revision,
+    );
+    bonsai.state.approve(row.repo, row.number, {
+      actor: actor.name,
+      kind: "changes_requested",
+      head: row.head,
+      at: next.updatedAt,
+    });
+    const comment = bonsai.state.addComment(row.repo, row.number, {
+      head: row.head,
+      actor: actor.name,
+      actorKind: actor.kind,
+      body: input.body,
+      path: null,
+      line: null,
+      side: null,
+      replyTo: null,
+      resolvedBy: null,
+      at: next.updatedAt,
+    });
+    return {
+      result: commentResult.parse({ kind: "recorded", comment }),
+      events: [
+        bonsai.state.changeEvent(
+          next,
+          actor.name,
+          "change.changes_requested",
+          cloneUrl,
+          { commentId: comment.id },
+        ),
+      ],
+    };
+  });
 }

@@ -7,6 +7,9 @@ export function policyMessage(
   head: string,
 ): string {
   const messages = {
+    "changes-requested": "A reviewer requested changes. Push a fix for review.",
+    "agents-cannot-request-changes":
+      "A person must request changes. Agents can comment or report checks.",
     "not-open": "This Change is no longer open.",
     merging: "A merge is already in progress.",
     moved: "The proposed head moved. Review the latest commit.",
@@ -91,8 +94,18 @@ export function readiness(
               : "info",
       });
     }
+  for (const request of review.approvals.filter(
+    (item) => item.kind === "changes_requested",
+  ))
+    lines.push({
+      kind: "approval",
+      label: `${request.actor} requested changes${request.head === change.head ? " on this head" : " before the latest push"}`,
+      tone: request.head === change.head ? "error" : "neutral",
+    });
   const currentApprovals = review.approvals.filter(
-    (approval) => approval.head === change.head && approval.kind !== "agent",
+    (approval) =>
+      approval.head === change.head &&
+      (approval.kind === "human" || approval.kind === "self"),
   );
   if (currentApprovals.length > 0)
     for (const approval of currentApprovals)
@@ -118,7 +131,9 @@ export function readiness(
     lines.push(approval);
   }
   for (const approval of review.approvals.filter(
-    (approval) => approval.head !== change.head && approval.kind !== "agent",
+    (approval) =>
+      approval.head !== change.head &&
+      (approval.kind === "human" || approval.kind === "self"),
   ))
     lines.push({
       kind: "approval",
@@ -145,6 +160,7 @@ export function readiness(
     reason !== null &&
     ![
       "conflict",
+      "changes-requested",
       "checks-failed",
       "checks-running",
       "merging",

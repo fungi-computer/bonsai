@@ -1,5 +1,30 @@
 # @fungi.computer/bonsai
 
+## 0.18.0
+
+### Minor Changes
+
+- Changes since 0.17.0:
+
+  - feat(bonsai): filter history and focus its diff preview
+  - fix(bonsai): refine history sizing and keyboard subscriptions
+  - fix(bonsai): flatten code panels and retain sync notices across visits
+  - fix(bonsai): keep working activity timestamps on one line
+  - feat(bonsai): replace overview layouts with activity
+  - fix(bonsai): refresh paged history after pushes
+  - feat(bonsai): compact history with a commit preview and paging
+  - fix(bonsai): show requested changes to agent viewers
+  - fix(bonsai): order changes awaiting requested fixes
+  - feat(bonsai): block merges on requested changes
+  - feat(bonsai): add head-pinned review discussions
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.71.4
+  - @fungi.computer/trellis@0.31.3
+
 ## 0.17.0
 
 ### Minor Changes

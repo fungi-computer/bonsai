@@ -1,45 +1,18 @@
-import { relativeTime } from "../shared/presentation.js";
-import { useChrome } from "@fungi.computer/agar/react";
+import { HistoryTab } from "./history-tab.js";
 import { RepoToolbar } from "./repo-toolbar.js";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { CodeTab } from "./code-tab.js";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@fungi.computer/caps/components/tabs";
-import { BonsaiBoard } from "./board.js";
-import { Screen } from "@fungi.computer/caps/components/surface";
 import { Card } from "@fungi.computer/caps/components/card";
-import { Overview } from "./overview.js";
+import { ActivityTab } from "./activity-tab.js";
 import { ChangeGroups } from "./change-rows.js";
 import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
 import { RepoSettings } from "./repo-settings.js";
 /** Bonsai's pages: the repository list, a repository, and a commit. */
 import { GitPullRequest } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { RepoDetail } from "../shared/contract.js";
-import {
-  useAgents,
-  useCommit,
-  useGraph,
-  useRepo,
-  useChanges,
-  type LiveState,
-} from "./api.js";
-import { DiffView } from "./views.js";
-import { actorLabel, shortHash } from "./format.js";
-import { CommitTree } from "./commit-tree.js";
-import {
-  AgentMark,
-  AgentName,
-  agentColors,
-  Failure,
-  Loading,
-  type AgentColors,
-} from "./parts.js";
-import { href, Link, useRouter, type Route } from "./router.js";
+import { useMemo } from "react";
+import { useAgents, useRepo, useChanges, type LiveState } from "./api.js";
+import { agentColors, Failure, Loading, type AgentColors } from "./parts.js";
+import { type Route } from "./router.js";
 import { IssuesPanel } from "./issues-panel.js";
 
 function useColors(): AgentColors {
@@ -80,216 +53,6 @@ function ChangesTab({ repo, colors }: { repo: string; colors: AgentColors }) {
   );
 }
 
-function CommitsTab({
-  route,
-  detail,
-  colors,
-}: {
-  route: RepoRoute;
-  detail: RepoDetail;
-  colors: AgentColors;
-}) {
-  const graph = useGraph(detail.repo.parent ?? route.repo);
-  const actors = useAgents();
-  const { go } = useRouter();
-  const [filter, setFilter] = useState("all");
-  const [selected, setSelected] = useState<string | undefined>(route.commit);
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const media = matchMedia("(min-width: 1024px)");
-    const update = () => {
-      setWide(media.matches);
-    };
-    update();
-    media.addEventListener("change", update);
-    return () => {
-      media.removeEventListener("change", update);
-    };
-  }, []);
-  useEffect(() => {
-    setSelected(route.commit);
-  }, [route.commit]);
-  const selectedRef =
-    route.ref ?? (detail.repo.parent === null ? null : detail.defaultBranch);
-  const selectedLane = graph.data?.lanes.find(
-    (lane) => lane.repo === route.repo && lane.ref === selectedRef,
-  );
-  const nodes =
-    graph.data?.nodes.filter(
-      (node) =>
-        (selectedRef === null ||
-          (selectedLane !== undefined &&
-            node.lanes.includes(selectedLane.id))) &&
-        (filter === "all" ||
-          actors.data?.agents.find((actor) => actor.id === node.agent)?.kind ===
-            filter),
-    ) ?? [];
-  const current = nodes.find((node) => node.hash === selected) ?? nodes[0];
-  const open = (node: (typeof nodes)[number]) => {
-    if (wide) setSelected(node.hash);
-    else
-      go(
-        href({
-          page: "commit",
-          repo: node.origin ?? route.repo,
-          hash: node.hash,
-        }),
-      );
-  };
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        (event.target instanceof HTMLElement &&
-          event.target.closest(
-            "input,textarea,select,[contenteditable=true],[role=tab]",
-          ))
-      )
-        return;
-      const index = nodes.findIndex((node) => node.hash === current?.hash);
-      if (event.key === "j" || event.key === "k") {
-        const next =
-          nodes[
-            Math.max(
-              0,
-              Math.min(nodes.length - 1, index + (event.key === "j" ? 1 : -1)),
-            )
-          ];
-        if (next) {
-          event.preventDefault();
-          setSelected(next.hash);
-        }
-      } else if (
-        event.key === "Enter" &&
-        current &&
-        !(
-          event.target instanceof HTMLElement &&
-          event.target.closest("a,button")
-        )
-      ) {
-        event.preventDefault();
-        go(
-          href({
-            page: "commit",
-            repo: current.origin ?? route.repo,
-            hash: current.hash,
-          }),
-        );
-      }
-    };
-    document.addEventListener("keydown", keydown);
-    return () => {
-      document.removeEventListener("keydown", keydown);
-    };
-  }, [nodes, current, go]);
-  if (detail.empty) return null;
-  if (graph.isPending || actors.isPending)
-    return <Loading label="Loading history" />;
-  if (graph.isError)
-    return (
-      <Failure
-        error={graph.error}
-        retry={() => {
-          void graph.refetch();
-        }}
-      />
-    );
-  if (actors.isError)
-    return (
-      <Failure
-        error={actors.error}
-        retry={() => {
-          void actors.refetch();
-        }}
-      />
-    );
-  const shown = { ...graph.data, nodes };
-  return (
-    <div className="grid items-start gap-3 lg:grid-cols-2">
-      {/* The repository nav already says "History"; no inner title repeats it. */}
-      <Screen data-tile="history" className="min-w-0">
-        <div className="min-w-0 p-3">
-          <Tabs value={filter} onValueChange={setFilter}>
-            <TabsList variant="segmented" aria-label="Commit authors">
-              <TabsTrigger value="all">
-                <span className="inline-flex items-center max-sm:min-h-[var(--caps-touch-target)]">
-                  All
-                </span>
-              </TabsTrigger>
-              <TabsTrigger value="agent">
-                <span className="inline-flex items-center max-sm:min-h-[var(--caps-touch-target)]">
-                  Agents
-                </span>
-              </TabsTrigger>
-              <TabsTrigger value="human">
-                <span className="inline-flex items-center max-sm:min-h-[var(--caps-touch-target)]">
-                  People
-                </span>
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value={filter}>
-              <p
-                className="my-3 text-xs text-[var(--stipe-fg-muted)]"
-                title="J/K selects a commit; Enter opens it"
-              >
-                {selectedRef === null
-                  ? "main + forks"
-                  : `${route.repo}/${selectedRef}`}{" "}
-                · newest first
-              </p>
-              {nodes.length === 0 ? (
-                <EmptyState
-                  variant="quiet"
-                  title="No matching changes"
-                  description="This author filter has no saved changes yet."
-                  primaryAction={{
-                    label: "Show all history",
-                    onSelect: () => {
-                      setFilter("all");
-                    },
-                  }}
-                />
-              ) : (
-                <CommitTree
-                  graph={shown}
-                  colors={colors}
-                  selected={current?.hash}
-                  onSelect={open}
-                />
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </Screen>
-      {wide && current ? (
-        <div className="sticky top-3 min-w-0">
-          <BonsaiBoard
-            columns={1}
-            rowHeight={0}
-            placements={[{ id: "commit", col: 0, row: 0, w: 1, h: 1 }]}
-            tiles={[
-              {
-                id: "commit",
-                title: "Commit",
-                autoHeight: true,
-                body: (
-                  <CommitContent
-                    repo={current.origin ?? route.repo}
-                    hash={current.hash}
-                  />
-                ),
-              },
-            ]}
-          />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export function RepoPage({
   route,
   live,
@@ -303,9 +66,6 @@ export function RepoPage({
 }
 
 function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
-  const [controlsTarget, setControlsTarget] = useState<HTMLElement | null>(
-    null,
-  );
   const detail = useRepo(route.repo);
   useRepositoryChrome(route, detail.data);
   const family = route.repo.split("--")[0] ?? route.repo;
@@ -322,7 +82,6 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
           detail={detail.data}
           route={route}
           changes={openChanges}
-          controlsTarget={setControlsTarget}
         />
         <Card variant="outline" className="space-y-3 p-3">
           <h1 className="caps-card-title">{route.repo}</h1>
@@ -346,7 +105,6 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
         detail={detail.data}
         route={route}
         changes={openChanges}
-        controlsTarget={setControlsTarget}
       />
       <div className="min-w-0">
         <section className="bonsai-main">
@@ -359,17 +117,16 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
           {tab === "commits" ? (
             <>
               <RepoToolbar route={route} detail={detail.data} />
-              <CommitsTab route={route} detail={detail.data} colors={colors} />
+              <HistoryTab route={route} detail={detail.data} colors={colors} />
             </>
           ) : null}
-          {tab === "overview" ? (
+          {tab === "activity" ? (
             <>
-              <Overview
+              <ActivityTab
                 route={route}
                 detail={detail.data}
                 colors={colors}
                 live={live}
-                controlsTarget={controlsTarget}
               />
             </>
           ) : null}
@@ -389,163 +146,6 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
           ) : null}
         </section>
       </div>
-    </div>
-  );
-}
-
-function CommitReadState({
-  repo,
-  hash,
-  pending,
-  error,
-  retry,
-}: {
-  repo: string;
-  hash: string;
-  pending: boolean;
-  error: unknown;
-  retry: () => void;
-}) {
-  return (
-    <div className="space-y-3">
-      <Card variant="outline" className="space-y-3 p-3">
-        <h1 className="caps-card-title">
-          {repo} · Commit {shortHash(hash)}
-        </h1>
-        {pending ? (
-          <Loading label="Loading commit" />
-        ) : (
-          <Failure error={error} retry={retry} />
-        )}
-      </Card>
-    </div>
-  );
-}
-
-/** The route owns chrome; a History preview reuses only the commit content. */
-export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
-  const family = repo.split("--")[0] ?? repo;
-  const repository = useRepo(family);
-  const route: RepoRoute = {
-    page: "repo",
-    repo: family,
-    tab: "commits",
-    ref: null,
-    path: "",
-    file: null,
-  };
-  useRepositoryChrome(
-    route,
-    repository.data,
-    repo === family ? undefined : repo,
-  );
-  useChrome("commit", { crumbs: [{ id: "commit", label: shortHash(hash) }] });
-  return (
-    <div className="bonsai-repo">
-      <RepoNavigation
-        detail={repository.data}
-        route={route}
-        changes={repository.data?.repo.openChanges ?? 0}
-      />
-      <CommitContent repo={repo} hash={hash} />
-    </div>
-  );
-}
-
-function CommitContent({ repo, hash }: { repo: string; hash: string }) {
-  const detail = useCommit(repo, hash);
-  const changes = useChanges(repo.split("--")[0] ?? repo);
-  const openChange = changes.data?.changes.find(
-    (change) =>
-      change.sourceRepo === repo &&
-      change.head === hash &&
-      change.state === "open",
-  );
-  const colors = useColors();
-  if (detail.isPending || detail.isError)
-    return (
-      <CommitReadState
-        repo={repo}
-        hash={hash}
-        pending={detail.isPending}
-        error={detail.error}
-        retry={() => {
-          void detail.refetch();
-        }}
-      />
-    );
-  const { commit, agent, diff } = detail.data;
-  const [title = "", ...rest] = commit.message.trim().split("\n");
-  return (
-    <div className="bonsai-commit">
-      <header className="bonsai-commit-head">
-        <h1 className="caps-card-title">{title}</h1>
-        {rest.join("\n").trim() ? (
-          <pre className="bonsai-commit-body">{rest.join("\n").trim()}</pre>
-        ) : null}
-        <p className="bonsai-commit-meta">
-          {agent ? <AgentMark name={agent} colors={colors} /> : null}
-          <span>
-            {agent ? (
-              <AgentName name={agent} colors={colors} />
-            ) : (
-              actorLabel(
-                commit.author.name,
-                colors.get(commit.author.name)?.you,
-              )
-            )}
-            <span className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-              {" "}
-              committed {relativeTime(commit.committedAt * 1000)}
-            </span>
-          </span>
-          <code className="font-mono text-sm text-[var(--stipe-fg-muted)] bonsai-hash">
-            {shortHash(commit.hash)}
-          </code>
-          {commit.parents[0] ? (
-            <span className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-              parent{" "}
-              <Link
-                to={href({ page: "commit", repo, hash: commit.parents[0] })}
-              >
-                <code>{shortHash(commit.parents[0])}</code>
-              </Link>
-            </span>
-          ) : null}
-        </p>
-        <p className="bonsai-diff-summary">
-          <span>
-            {diff.files.length + diff.omittedFiles}{" "}
-            {diff.files.length + diff.omittedFiles === 1 ? "file" : "files"}{" "}
-            changed
-          </span>
-          <span className="font-mono text-success bonsai-add">
-            +{diff.additions}
-          </span>
-          <span className="font-mono text-error bonsai-remove">
-            −{diff.deletions}
-          </span>
-        </p>
-      </header>
-      {openChange ? (
-        <Link
-          to={href({
-            page: "change",
-            repo: openChange.repo,
-            number: openChange.number,
-          })}
-        >
-          Open Change ›
-        </Link>
-      ) : null}
-      {diff.files.map((file) => (
-        <DiffView key={file.path} file={file} />
-      ))}
-      {diff.omittedFiles > 0 ? (
-        <p className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-          {diff.omittedFiles} more files not shown.
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -39,14 +39,11 @@ That produces the App's built files. To use Bonsai for real, see
 - **Keep issues in the repository.** Markdown files under `issues/`, with
   `status`, `priority` and `blocked_by` in their frontmatter. Unblocked work is
   listed first, and agents read and update them with `git`.
-- **Watch the Overview.** Network, Live, Changes, README, contributors, agents
-  versus people, code age, file churn and a contribution calendar, as tiles you
-  arrange and save.
+- **Watch Activity.** Follow the network, recent pushes, working agents and
+  people in one fixed view. Code and the README open in the Code tab.
 - **React to events.** Every push, fork, merge and conflict is an event, sent as
   a signed webhook or picked up by a
   [Trellis](https://github.com/fungi-computer/trellis) workflow trigger.
-
-![Bonsai's Overview of koi-pond in the light theme: Network, Live, Changes, Agents and people, Contributors, README and the contribution calendar](docs/media/bonsai-insights.png)
 
 <img alt="Bonsai on a phone in the light theme: the network graph above the live feed" src="docs/media/overview-phone.png" width="300">
 
@@ -211,9 +208,8 @@ Bonsai's own UI uses the same API.
 | Repositories | `repos.list`, `repos.get`, `repos.create`, `repos.fork`, `repos.delete`, `branches.options`                                                                                                               |
 | Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `issues.read`                                                                                                      |
 | History      | `commits.list`, `commits.get`, `graph.get`, `activity.list`, `actors.list`                                                                                                                                |
-| Changes      | `changes.list`, `changes.get`, `changes.open`, `changes.approve`, `changes.merge`, `changes.close`, `sync`                                                                                                |
+| Changes      | `changes.list`, `changes.get`, `changes.open`, `changes.approve`, `changes.requestChanges`, `changes.comment`, `changes.comments`, `changes.resolveComment`, `changes.merge`, `changes.close`, `sync`     |
 | Checks       | `checks.request`, `checks.report`                                                                                                                                                                         |
-| Insights     | `insights.code`, `insights.layout.get`, `insights.layout.save`                                                                                                                                            |
 | Apps (owner) | `apps.register`, `apps.fork`, `apps.startBuildWorkflow`, `apps.buildWorkflowRuns`, `apps.buildWorkflowRun`, `apps.build`, `apps.buildStatus`, `apps.buildObservation`, `apps.verifyBuild`, `apps.install` |
 
 ### Observe a build
@@ -291,6 +287,49 @@ A completed rerun checks the three outcomes without making new commits.
 ### License
 
 MIT. See [LICENSE](LICENSE).
+
+### Review comments
+
+People, agents and admitted Team keys can call `changes.comment` on an open or
+merging Change, like reporting a check. Pass `repo`, `number`, the displayed
+`head` and a nonblank `body` (at most 20,000 characters). For an inline thread,
+pass `path`, a positive `line` and `side` (`old` or `new`) together. These are
+review coordinates, not file writes. Replies pass only the root `replyTo` ID and
+inherit its coordinates. Threads are pinned to their head; a new push preserves
+old discussion, but replies require an unresolved root on the current head. A
+stale write returns `moved` rather than attaching text to unseen code.
+
+`changes.comments({repo, number, after?, limit?})` returns posting-order rows
+and an optional numeric `next` cursor; the maximum page is 100 rows. It includes
+older heads and resolved threads. The thread author or a human maintainer can
+call `changes.resolveComment({repo, number, head, commentId})`; `resolvedBy` is
+recorded on the root. Agent/key identity kinds cannot impersonate each other.
+Repository-scoped keys retain their repository and own-Change restrictions. The
+host routes each Team installation to its own SQLite owner.
+
+Posts emit `change.commented`, resolutions emit `change.comment_resolved`; the
+activity contains `commentId`, and consumers read the body through the scoped
+method. Writes, replay receipts and events commit atomically. Startup adds
+`review_comments` and its index to existing schema-1 stores without rewriting
+proposals, approvals or checks. Repository deletion removes its comments with
+its Changes.
+
+### Requesting changes
+
+`changes.requestChanges({repo, number, head, body})` records a
+`changes_requested` review and its explanatory comment atomically, emitting
+`change.changes_requested`. It uses the same eligibility as human approval: a
+maintainer who did not open or author the work, or the host-attested sole Team
+member. Agents and Team keys can comment or report checks, but cannot request
+changes. Closed, merging and moved Changes refuse the verdict.
+
+A current-head request blocks merging even when another person approves or Merge
+would otherwise count as approval. A push to a new head clears the block without
+deleting the old review or conversation. The requesting person can replace their
+own verdict with approval; another reviewer cannot clear it. The existing
+approvals table already stores review kinds as text, so this additive kind needs
+no table rebuild. Old human/self approvals remain valid; the upgrade test seeds
+those rows before exercising the new verdict.
 
 ## This repository
 

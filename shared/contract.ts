@@ -160,6 +160,9 @@ export const activity = z.discriminatedUnion("type", [
       "change.opened",
       "change.updated",
       "change.approved",
+      "change.commented",
+      "change.comment_resolved",
+      "change.changes_requested",
       "change.checks_requested",
       "change.checked",
       "change.closed",
@@ -168,6 +171,7 @@ export const activity = z.discriminatedUnion("type", [
     actor: z.string(),
     data: z.strictObject({
       change: changeIdentity,
+      commentId: z.number().int().positive().optional(),
       before: hash.optional(),
       after: hash.optional(),
       name: z.string().optional(),
@@ -286,6 +290,7 @@ const policyReason = z.enum([
   "merging",
   "moved",
   "conflict",
+  "changes-requested",
   "needs-approval",
   "self-approval",
   "checks-failed",
@@ -293,6 +298,7 @@ const policyReason = z.enum([
   "not-maintainer",
   "agents-cannot-merge",
   "agents-cannot-approve",
+  "agents-cannot-request-changes",
   "not-source-writer",
   "not-authorized",
 ]);
@@ -305,6 +311,7 @@ const changeStatus = z.enum([
   "conflict",
   "checks-failed",
   "checks-running",
+  "changes-requested",
   "needs-approval",
   "ready",
   "merging",
@@ -314,11 +321,55 @@ const changeStatus = z.enum([
 /** `self` is a sole Team member's approval of their own work. */
 export const approval = z.strictObject({
   actor: z.string(),
-  kind: z.enum(["human", "agent", "self"]),
+  kind: z.enum(["human", "agent", "self", "changes_requested"]),
   head: hash,
   at: z.number(),
 });
 export type Approval = z.infer<typeof approval>;
+/** Comments retain the reviewed head and optional diff coordinates. */
+export const reviewComment = z.strictObject({
+  id: z.number().int().positive(),
+  head: hash,
+  actor: z.string(),
+  actorKind: z.enum(["human", "agent", "key"]),
+  body: z.string().trim().min(1).max(20_000),
+  path: z.string().min(1).max(4096).nullable(),
+  line: z.number().int().positive().nullable(),
+  side: z.enum(["old", "new"]).nullable(),
+  replyTo: z.number().int().positive().nullable(),
+  resolvedBy: z.string().nullable(),
+  at: z.number(),
+});
+export type ReviewComment = z.infer<typeof reviewComment>;
+export const commentInput = z
+  .strictObject({
+    repo: repoName,
+    number: z.number().int().positive(),
+    head: hash,
+    body: reviewComment.shape.body,
+    path: reviewComment.shape.path.unwrap().optional(),
+    line: reviewComment.shape.line.unwrap().optional(),
+    side: reviewComment.shape.side.unwrap().optional(),
+    replyTo: reviewComment.shape.replyTo.unwrap().optional(),
+  })
+  .refine((value) => {
+    const coordinates = [value.path, value.line, value.side];
+    return value.replyTo === undefined
+      ? coordinates.every((part) => part === undefined) ||
+          coordinates.every((part) => part !== undefined)
+      : coordinates.every((part) => part === undefined);
+  }, "Supply path, line and side together, or replyTo without coordinates");
+export type CommentInput = z.infer<typeof commentInput>;
+export const commentPage = z.strictObject({
+  comments: z.array(reviewComment),
+  next: z.number().int().positive().optional(),
+});
+export const commentResult = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("recorded"), comment: reviewComment }),
+  z.strictObject({ kind: z.literal("moved"), head: hash }),
+  z.strictObject({ kind: z.literal("refused"), reason: policyReason }),
+]);
+export type CommentResult = z.infer<typeof commentResult>;
 export const check = z.strictObject({
   head: hash,
   name: z.string().min(1).max(100),

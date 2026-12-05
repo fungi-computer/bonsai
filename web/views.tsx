@@ -7,7 +7,11 @@
 import { Markdown as CapsMarkdown } from "@fungi.computer/caps/components/markdown";
 import { pierreTreesStyle } from "@fungi.computer/stipe/pierre/trees";
 import { getTheme, subscribeTheme } from "@fungi.computer/stipe/theme";
-import { File as PierreFile, MultiFileDiff } from "@pierre/diffs/react";
+import {
+  File as PierreFile,
+  MultiFileDiff,
+  type MultiFileDiffProps,
+} from "@pierre/diffs/react";
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FileDiff } from "../shared/contract.js";
@@ -78,7 +82,13 @@ export function FileView({ path, text }: { path: string; text: string }) {
 const addedTextCSS =
   '[data-line-type="change-addition"] [data-content] span, [data-line-type="change-addition"] span { color: inherit !important; }';
 
-export function DiffView({ file }: { file: FileDiff }) {
+export function DiffView({
+  file,
+  contextLines,
+}: {
+  file: FileDiff;
+  contextLines?: number | undefined;
+}) {
   const themeType = useThemeType();
   const oldFile = useMemo(
     () => ({ name: file.path, contents: file.oldText ?? "" }),
@@ -88,6 +98,17 @@ export function DiffView({ file }: { file: FileDiff }) {
     () => ({ name: file.path, contents: file.newText ?? "" }),
     [file.path, file.newText],
   );
+  const options: NonNullable<MultiFileDiffProps<undefined>["options"]> = {
+    diffStyle: "unified",
+    overflow: "scroll",
+    themeType,
+    theme: pierreTheme,
+    unsafeCSS: addedTextCSS,
+  };
+  if (contextLines !== undefined) {
+    options.parseDiffOptions = { context: contextLines };
+    options.collapsedContextThreshold = 0;
+  }
   if (file.oldText === null || file.newText === null)
     return (
       <section
@@ -108,17 +129,7 @@ export function DiffView({ file }: { file: FileDiff }) {
       aria-label={file.path}
       id={`file-${file.path}`}
     >
-      <MultiFileDiff
-        oldFile={oldFile}
-        newFile={newFile}
-        options={{
-          diffStyle: "unified",
-          overflow: "scroll",
-          themeType,
-          theme: pierreTheme,
-          unsafeCSS: addedTextCSS,
-        }}
-      />
+      <MultiFileDiff oldFile={oldFile} newFile={newFile} options={options} />
     </section>
   );
 }
@@ -155,21 +166,6 @@ export function RepoTree({ paths, active, onOpen }: TreeProps) {
 }
 
 /** Markdown from a repository, rendered by the shared Caps component. */
-export function Markdown({
-  text,
-  tile = false,
-}: {
-  text: string;
-  /** Inside an overview tile, which already pads its content. */
-  tile?: boolean;
-}) {
-  return (
-    <CapsMarkdown
-      className={
-        tile ? "bonsai-markdown bonsai-markdown-tile" : "bonsai-markdown"
-      }
-    >
-      {text}
-    </CapsMarkdown>
-  );
+export function Markdown({ text }: { text: string }) {
+  return <CapsMarkdown className="bonsai-markdown">{text}</CapsMarkdown>;
 }

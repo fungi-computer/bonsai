@@ -1,0 +1,64 @@
+.bonsai-activity {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bonsai-activity section {
+  min-width: 0;
+}
+
+.bonsai-activity-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 80px 60px;
+  height: 32px;
+  min-height: 0;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.bonsai-activity .bonsai-feed-item,
+.bonsai-activity .bonsai-working li {
+  height: 32px;
+  min-height: 0;
+  padding: 0 8px;
+  align-items: center;
+}
+
+.bonsai-activity .bonsai-feed-item > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bonsai-activity .bonsai-feed-item p {
+  margin: 0;
+  min-width: 0;
+}
+
+.bonsai-activity .bonsai-feed-item p:first-child {
+  flex: 1;
+}
+
+.bonsai-activity .bonsai-feed-item p:last-child {
+  flex: 0 1 40%;
+}
+
+@media (max-width: 640px) {
+  .bonsai-activity .bonsai-network-gutter {
+    width: 110px;
+  }
+  .bonsai-activity .bonsai-network-lane button {
+    overflow: hidden;
+    min-width: 0;
+    padding-inline: 0;
+  }
+  .bonsai-activity .bonsai-lane-detail {
+    display: none;
+  }
+}
+
+.bonsai-activity .bonsai-feed-time {
+  white-space: nowrap;
+}

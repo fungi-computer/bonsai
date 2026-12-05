@@ -27,7 +27,12 @@ import {
   type ChangePage,
   checkRequestResult,
 } from "../shared/contract.js";
-import { fileContent, fileList } from "@fungi.computer/agar/roles/files";
+import {
+  fileContent,
+  fileList,
+  commitPage,
+  type CommitPage,
+} from "@fungi.computer/agar/roles/files";
 import { ApiError, callMethod, filesEditor } from "./transport.js";
 
 export { ApiError };
@@ -170,6 +175,7 @@ function touches(event: Activity, key: readonly unknown[]): boolean {
     if (
       kind === "repo" ||
       kind === "files" ||
+      kind === "commits" ||
       kind === "blob" ||
       kind === "issues"
     )
@@ -300,4 +306,32 @@ export function requestChecks(repo: string, number: number, head: string) {
     { repo, number, head },
     checkRequestResult,
   );
+}
+
+type CommitPageInput = {
+  repo: string;
+  ref: string;
+  limit: number;
+  after?: string;
+};
+
+/** The provider's cursor is opaque; each branch owns its paged history. */
+export function useCommitPages(repo: string, ref: string, enabled = true) {
+  return useInfiniteQuery<
+    CommitPage,
+    Error,
+    InfiniteData<CommitPage>,
+    QueryKey,
+    string | undefined
+  >({
+    queryKey: ["commits", repo, ref],
+    enabled,
+    initialPageParam: undefined,
+    queryFn: ({ pageParam }) => {
+      const input: CommitPageInput = { repo, ref, limit: 100 };
+      if (pageParam !== undefined) input.after = pageParam;
+      return callMethod("commits.list", input, commitPage);
+    },
+    getNextPageParam: (page) => page.next,
+  });
 }

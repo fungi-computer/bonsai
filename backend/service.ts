@@ -45,7 +45,6 @@ import { forkOwnerSlug } from "../shared/actors.js";
 import { repoNameProblem } from "../shared/repo-name.js";
 import { drainOutbox } from "./state.js";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend";
-import { readCodeInsights } from "./insights.js";
 import { reconcilePush } from "./changes.js";
 import { refreshChangeCopy } from "./change-copy.js";
 import { refreshRepositoryCopy } from "./repository-copy.js";
@@ -843,14 +842,6 @@ async function observePushFrame(
         throw error;
     }
   }
-}
-
-export function getCodeInsights(
-  bonsai: Bonsai,
-  input: { repo: string; ref: string },
-) {
-  known(bonsai, input.repo);
-  return readCodeInsights(bonsai.store, input.repo, input.ref);
 }
 
 /** One selected foreground key shares a single frame and resumes after exhaustion. */

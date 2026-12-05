@@ -16,7 +16,6 @@ import {
 } from "./policy.js";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend";
 import type { EventSink } from "@fungi.computer/oyster/git";
-import { insightLayout, type InsightLayout } from "../shared/insights.js";
 import type {
   WatchdogSqliteOwner,
   WatchdogSqliteValue,
@@ -33,6 +32,8 @@ import {
   changeDetail,
   changeIdentityOf,
   approval,
+  reviewComment,
+  type ReviewComment,
   check,
   type ChangeRecord,
   type Approval,
@@ -134,10 +135,9 @@ const storedChange = changeRecord
 
 /** Create the tables; the App's state schema version 1. */
 export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
+  // Idempotent upgrade: Overview placements have no counterpart in Activity.
+  sql.exec("DROP TABLE IF EXISTS insight_layouts");
   sql.exec(`
-    CREATE TABLE IF NOT EXISTS insight_layouts (
-      actor TEXT NOT NULL, repo TEXT NOT NULL, tiles TEXT NOT NULL,
-      PRIMARY KEY (actor, repo)) STRICT;
     CREATE TABLE IF NOT EXISTS changes (
       repo TEXT NOT NULL, number INTEGER NOT NULL, source_repo TEXT NOT NULL,
       source_ref TEXT NOT NULL, target_ref TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
@@ -182,6 +182,7 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
       PRIMARY KEY (hash, repo)) STRICT;
     CREATE INDEX IF NOT EXISTS commits_hash ON commits(hash);
   `);
+  migrateReviewComments(sql);
   const columns = sql
     .exec("PRAGMA table_info(repos)")
     .toArray()
@@ -189,6 +190,19 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
   if (!columns.includes("owner_kind"))
     sql.exec("ALTER TABLE repos ADD COLUMN owner_kind TEXT");
 }
+
+/** Additive migration for existing schema-1 installations; preserves all review history. */
+function migrateReviewComments(sql: WatchdogSqliteOwner["sql"]): void {
+  sql.exec(`CREATE TABLE IF NOT EXISTS review_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    repo TEXT NOT NULL, number INTEGER NOT NULL, head TEXT NOT NULL,
+    actor TEXT NOT NULL, actor_kind TEXT NOT NULL, body TEXT NOT NULL,
+    path TEXT, line INTEGER, side TEXT, reply_to INTEGER, resolved_by TEXT, at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS review_comments_change ON review_comments(repo, number, id);`);
+}
+const commentColumns =
+  "id, head, actor, actor_kind AS actorKind, body, path, line, side, reply_to AS replyTo, resolved_by AS resolvedBy, at";
 
 export class BonsaiState {
   /** Shared SQLite owner for Bonsai's actor-lane background jobs and file rows. */
@@ -347,27 +361,6 @@ export class BonsaiState {
       .map((row) => schema.parse(row));
   }
 
-  layout(actor: string, repo: string): InsightLayout | null {
-    const row = this.rows(
-      z.object({ tiles: z.string() }),
-      "SELECT tiles FROM insight_layouts WHERE actor = ? AND repo = ?",
-      actor,
-      repo,
-    )[0];
-    if (!row) return null;
-    const decoded = insightLayout.safeParse(JSON.parse(row.tiles));
-    return decoded.success ? decoded.data : null;
-  }
-
-  saveLayout(actor: string, repo: string, tiles: InsightLayout): void {
-    this.sql.exec(
-      "INSERT INTO insight_layouts (actor, repo, tiles) VALUES (?, ?, ?) ON CONFLICT(actor, repo) DO UPDATE SET tiles = excluded.tiles",
-      actor,
-      repo,
-      JSON.stringify(insightLayout.parse(tiles)),
-    );
-  }
-
   /** Remember an actor; the first sighting assigns its palette slot. */
   seeActor(name: string, kind: ActorKind): void {
     const count = z
@@ -491,6 +484,11 @@ export class BonsaiState {
         name,
       );
       this.sql.exec(
+        "DELETE FROM review_comments WHERE (repo, number) IN (SELECT repo, number FROM changes WHERE repo = ? OR source_repo = ?)",
+        name,
+        name,
+      );
+      this.sql.exec(
         "DELETE FROM approvals WHERE (repo, number) IN (SELECT repo, number FROM changes WHERE repo = ? OR source_repo = ?)",
         name,
         name,
@@ -512,7 +510,6 @@ export class BonsaiState {
         name,
       );
       this.sql.exec("DELETE FROM commits WHERE repo = ?", name);
-      this.sql.exec("DELETE FROM insight_layouts WHERE repo = ?", name);
       this.sql.exec("DELETE FROM repos WHERE name = ?", name);
     });
   }
@@ -744,6 +741,82 @@ export class BonsaiState {
     return row;
   }
 
+  comments(
+    repo: string,
+    number: number,
+    after = 0,
+    limit = 100,
+  ): ReviewComment[] {
+    this.requireChange(repo, number);
+    return this.rows(
+      reviewComment,
+      `SELECT ${commentColumns} FROM review_comments WHERE repo = ? AND number = ? AND id > ? ORDER BY id LIMIT ?`,
+      repo,
+      number,
+      after,
+      limit,
+    );
+  }
+
+  requireComment(repo: string, number: number, id: number): ReviewComment {
+    this.requireChange(repo, number);
+    const row = this.rows(
+      reviewComment,
+      `SELECT ${commentColumns} FROM review_comments WHERE repo = ? AND number = ? AND id = ?`,
+      repo,
+      number,
+      id,
+    )[0];
+    if (row === undefined)
+      throw new AppMethodRefusal("not_found", "No comment on this Change");
+    return row;
+  }
+
+  addComment(
+    repo: string,
+    number: number,
+    row: Omit<ReviewComment, "id">,
+  ): ReviewComment {
+    this.requireChange(repo, number);
+    const inserted = this.rows(
+      reviewComment,
+      `INSERT INTO review_comments(repo,number,head,actor,actor_kind,body,path,line,side,reply_to,resolved_by,at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING ${commentColumns}`,
+      repo,
+      number,
+      row.head,
+      row.actor,
+      row.actorKind,
+      row.body,
+      row.path,
+      row.line,
+      row.side,
+      row.replyTo,
+      row.resolvedBy,
+      row.at,
+    )[0];
+    if (inserted === undefined)
+      throw new Error("Comment insert returned no row");
+    return inserted;
+  }
+
+  resolveComment(
+    repo: string,
+    number: number,
+    id: number,
+    actor: string,
+  ): ReviewComment {
+    this.requireComment(repo, number, id);
+    this.sql.exec(
+      "UPDATE review_comments SET resolved_by = ? WHERE repo = ? AND number = ? AND id = ?",
+      actor,
+      repo,
+      number,
+      id,
+    );
+    return this.requireComment(repo, number, id);
+  }
+
   approvals(repo: string, number: number): Approval[] {
     return this.rows(
       approval,
@@ -756,7 +829,7 @@ export class BonsaiState {
   approve(repo: string, number: number, raw: Approval): void {
     const row = approval.parse(raw);
     this.sql.exec(
-      "INSERT OR IGNORE INTO approvals (repo,number,head_sha,actor,actor_kind,at) VALUES (?,?,?,?,?,?)",
+      "INSERT INTO approvals (repo,number,head_sha,actor,actor_kind,at) VALUES (?,?,?,?,?,?) ON CONFLICT(repo,number,head_sha,actor) DO UPDATE SET actor_kind=excluded.actor_kind,at=excluded.at",
       repo,
       number,
       row.head,
@@ -809,11 +882,15 @@ export class BonsaiState {
       | "change.opened"
       | "change.updated"
       | "change.approved"
+      | "change.commented"
+      | "change.comment_resolved"
+      | "change.changes_requested"
       | "change.checks_requested"
       | "change.checked"
       | "change.closed",
     cloneUrl: string,
     details: Readonly<{
+      commentId?: number;
       before?: string;
       after?: string;
       name?: string;
