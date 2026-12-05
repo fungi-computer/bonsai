@@ -64,9 +64,7 @@ function parseRoute(path: string): Route {
         ? tab
         : tab === "insights"
           ? "overview"
-          : tab === "code"
-            ? "code"
-            : "overview",
+          : "code",
     ref: location.searchParams.get("ref"),
     path: location.searchParams.get("path") ?? "",
     file: location.searchParams.get("file"),
@@ -83,7 +81,7 @@ export function href(route: Route): string {
   if (route.page === "change")
     return `#change/${encodeURIComponent(route.repo)}/${String(route.number)}`;
   const params = new URLSearchParams();
-  if (route.tab !== "overview") params.set("tab", route.tab);
+  if (route.tab !== "code") params.set("tab", route.tab);
   if (route.ref !== null) params.set("ref", route.ref);
   if (route.path !== "") params.set("path", route.path);
   if (route.file !== null) params.set("file", route.file);

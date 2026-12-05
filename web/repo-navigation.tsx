@@ -19,11 +19,11 @@ function copyClone(detail: RepoDetail) {
 }
 
 const sections = [
-  ["overview", "Overview", "o"],
   ["code", "Code", "c"],
   ["commits", "History", "h"],
   ["changes", "Changes", "x"],
   ["issues", "Issues", "i"],
+  ["overview", "Overview", "o"],
 ] as const;
 
 function IssueCount({ repo, refName }: { repo: string; refName: string }) {
@@ -145,7 +145,7 @@ export function useRepositoryChrome(
           href({
             ...route,
             repo: sibling ?? route.repo,
-            tab: "overview",
+            tab: "code",
             path: "",
             file: null,
           }),

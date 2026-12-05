@@ -1,18 +1,31 @@
 import { relativeTime } from "../shared/presentation.js";
 import { useEffect, useState } from "react";
 import { Button } from "@fungi.computer/caps/components/button";
-import { CopyField } from "@fungi.computer/caps/components/copy-field";
 import { Disclosure } from "@fungi.computer/caps/components/disclosure";
 import { fileSyncResult } from "@fungi.computer/agar/roles/files";
 import { editInFilesEditor, callMethod } from "./transport.js";
 import type { RepoDetail } from "../shared/contract.js";
 import { useFiles, useFile, useFilesEditor } from "./api.js";
-import { BonsaiBoard } from "./board.js";
+import { DataList, DataRow } from "@fungi.computer/caps/components/data-list";
+import { File, Folder } from "lucide-react";
+import "./code-tab.css";
 import { actorLabel, firstLine, formatBytes, shortHash } from "./format.js";
-import { Loading, Failure, type AgentColors } from "./parts.js";
+import {
+  Loading,
+  Failure,
+  reportCaughtError,
+  type AgentColors,
+} from "./parts.js";
 import { QuickSetup } from "./quick-setup.js";
 import { href, Link, useRouter, type Route } from "./router.js";
 import { FileView, Markdown, RepoTree } from "./views.js";
+
+const syncFailureCauses = {
+  branch_missing: "The branch no longer exists",
+  access_changed: "Your access to this repository has changed",
+  permanent_material: "The Git data needed to sync this edit is unavailable",
+  sync_failed: "Internal error, ref bonsai-file-sync",
+};
 
 export function CodeTab({
   route,
@@ -26,8 +39,7 @@ export function CodeTab({
   const { go } = useRouter();
   const [wide, setWide] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
-  const [raw, setRaw] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [rawPath, setRawPath] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const editor = useFilesEditor();
   const editLabel =
@@ -51,9 +63,24 @@ export function CodeTab({
   const files = useFiles(route.repo, ref, !detail.empty);
   const readme =
     files.data?.paths.find((path) => /^readme(\.md)?$/iu.test(path)) ?? null;
-  const shown = route.file ?? readme;
+  const shown = route.file ?? (route.path === "" ? readme : null);
+  const raw = route.file !== null && rawPath === shown;
   const file = useFile(route.repo, ref, shown);
   const shownText = file.data?.pending?.text ?? file.data?.text ?? null;
+  const pending = file.data?.pending;
+  const syncCause =
+    pending?.state === "failed"
+      ? syncFailureCauses[pending.failure ?? "sync_failed"]
+      : pending?.state === "conflict"
+        ? "The file changed on the branch; compare it with your saved edit"
+        : null;
+  const syncMessage =
+    syncCause === null || shown === null
+      ? null
+      : `${shown}: ${syncCause}. Saved text retained.`;
+  useEffect(() => {
+    if (syncMessage !== null) reportCaughtError(new Error(syncMessage));
+  }, [syncMessage]);
   if (detail.empty) return <QuickSetup detail={detail} />;
   const tree = files.isPending ? (
     <Loading label="Loading files" />
@@ -77,196 +104,267 @@ export function CodeTab({
         active={shown}
         onOpen={(path) => {
           setTreeOpen(false);
-          setRaw(false);
+          setRawPath(null);
           go(href({ ...route, path: "", file: path }));
         }}
       />
     </div>
   );
+  const directory = route.path === "" ? "" : `${route.path}/`;
+  const entries = new Map<string, boolean>();
+  for (const path of files.data?.paths ?? []) {
+    if (!path.startsWith(directory)) continue;
+    const relative = path.slice(directory.length);
+    const [name] = relative.split("/");
+    if (name) entries.set(name, relative.includes("/"));
+  }
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
-      <div className="min-w-0 lg:sticky lg:top-3">
-        {wide ? (
-          <BonsaiBoard
-            columns={1}
-            rowHeight={0}
-            placements={[{ id: "files", col: 0, row: 0, w: 1, h: 1 }]}
-            tiles={[
-              { id: "files", title: "Files", autoHeight: true, body: tree },
-            ]}
-          />
-        ) : (
-          <Disclosure
-            open={treeOpen}
-            onOpenChange={setTreeOpen}
-            summary={
-              <span className="inline-flex items-center max-sm:min-h-[var(--caps-touch-target)]">
-                Files · {shown ?? ref}
-              </span>
-            }
-          >
-            {tree}
-          </Disclosure>
-        )}
-      </div>
-      <BonsaiBoard
-        columns={1}
-        rowHeight={0}
-        placements={[{ id: "file", col: 0, row: 0, w: 1, h: 1 }]}
-        tiles={[
-          {
-            id: "file",
-            title: "File",
-            autoHeight: true,
-            body: (
-              <div className="space-y-3">
-                {shown ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CopyField value={shown} label="Copy path" />
-                    <div className="flex flex-wrap items-center gap-2">
-                      {file.data?.binary === false &&
-                      file.data.text !== null &&
-                      editLabel !== null ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setActionError(null);
-                            void editInFilesEditor(
-                              route.repo,
-                              ref,
-                              shown,
-                            ).catch((error: unknown) => {
-                              setActionError(
-                                error instanceof Error
-                                  ? error.message
-                                  : "The editor could not open",
-                              );
-                            });
-                          }}
-                        >
-                          {editLabel}
-                        </Button>
-                      ) : null}
-                      {file.data?.text !== null &&
-                      file.data?.text !== undefined ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={raw}
-                          onClick={() => {
-                            setRaw(!raw);
-                          }}
-                        >
-                          Raw
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-                {actionError === null ? null : (
-                  <p role="alert">{actionError}</p>
-                )}
-                {file.data?.pending === undefined ? null : (
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span>
-                      {file.data.pending.state === "conflict"
-                        ? editLabel === null
-                          ? "Sync conflict"
-                          : `Sync conflict · ${editLabel} to compare`
-                        : file.data.pending.state === "failed"
-                          ? "Sync failed · Saved text retained"
-                          : "Unsynced edit"}
-                    </span>
-                    {file.data.pending.state === "pending" ||
-                    file.data.pending.state === "failed" ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={syncing}
-                        onClick={() => {
-                          setSyncing(true);
-                          setActionError(null);
-                          void callMethod("files.sync", {}, fileSyncResult)
-                            .then(async () => {
-                              await files.refetch();
-                              await file.refetch();
-                            })
-                            .catch((error: unknown) => {
-                              setActionError(
-                                error instanceof Error
-                                  ? error.message
-                                  : "Sync could not finish",
-                              );
-                            })
-                            .finally(() => {
-                              setSyncing(false);
-                            });
-                        }}
-                      >
-                        {syncing ? "Syncing…" : "Sync"}
-                      </Button>
-                    ) : null}
-                  </div>
-                )}
-                {file.data ? (
-                  <p className="text-xs text-[var(--stipe-fg-muted)]">
-                    {formatBytes(file.data.size)}
-                    {shownText === null
-                      ? ""
-                      : ` · ${String(shownText.trimEnd().split("\n").length)} lines`}
-                  </p>
-                ) : null}
-                {files.data ? (
-                  <p className="text-sm text-[var(--stipe-fg-muted)]">
-                    Latest commit ·{" "}
-                    {actorLabel(
-                      files.data.commit.author.name,
-                      colors.get(files.data.commit.author.name)?.you,
-                    )}{" "}
-                    ·{" "}
+    <div
+      className={
+        route.file === null ? "bonsai-code" : "bonsai-code bonsai-code-file"
+      }
+    >
+      {route.file === null ? (
+        <section
+          className="bonsai-code-directory"
+          aria-label="Repository files"
+        >
+          {files.data ? (
+            <p className="text-sm text-[var(--stipe-fg-muted)]">
+              Latest commit ·{" "}
+              {actorLabel(
+                files.data.commit.author.name,
+                colors.get(files.data.commit.author.name)?.you,
+              )}{" "}
+              ·{" "}
+              <Link
+                to={href({
+                  page: "commit",
+                  repo: route.repo,
+                  hash: files.data.commit.hash,
+                })}
+              >
+                {shortHash(files.data.commit.hash)}
+              </Link>{" "}
+              · {firstLine(files.data.commit.message)} ·{" "}
+              {relativeTime(files.data.commit.committedAt * 1000)}
+            </p>
+          ) : null}
+
+          <nav aria-label="File breadcrumbs" className="bonsai-code-path">
+            <Link to={href({ ...route, path: "", file: null })}>
+              {route.repo}
+            </Link>
+            {route.path ? <span> / {route.path}</span> : null}
+          </nav>
+          {files.isPending ? (
+            <Loading label="Loading files" />
+          ) : files.isError ? (
+            <Failure
+              error={files.error}
+              retry={() => {
+                void files.refetch();
+              }}
+            />
+          ) : (
+            <DataList density="compact" className="bonsai-code-list">
+              {route.path !== "" ? (
+                <DataRow>
+                  <Link
+                    to={href({
+                      ...route,
+                      path: route.path.split("/").slice(0, -1).join("/"),
+                    })}
+                  >
+                    ..
+                  </Link>
+                </DataRow>
+              ) : null}
+              {[...entries]
+                .sort(
+                  ([a, ad], [b, bd]) =>
+                    Number(bd) - Number(ad) || a.localeCompare(b),
+                )
+                .map(([name, folder]) => (
+                  <DataRow key={name}>
                     <Link
                       to={href({
-                        page: "commit",
-                        repo: route.repo,
-                        hash: files.data.commit.hash,
+                        ...route,
+                        path: folder ? `${directory}${name}` : route.path,
+                        file: folder ? null : `${directory}${name}`,
                       })}
                     >
-                      {shortHash(files.data.commit.hash)}
-                    </Link>{" "}
-                    · {firstLine(files.data.commit.message)} ·{" "}
-                    {relativeTime(files.data.commit.committedAt * 1000)}
-                  </p>
-                ) : null}
-                {shown === null ? (
-                  <p>Pick a file to read it.</p>
-                ) : file.isPending ? (
-                  <Loading label="Loading file" />
-                ) : file.isError ? (
-                  <Failure
-                    error={file.error}
-                    retry={() => {
-                      void file.refetch();
-                    }}
-                  />
-                ) : shownText === null ? (
-                  <p>
-                    {file.data.binary ? "Binary file" : "Too large to show"}
-                  </p>
-                ) : raw ? (
-                  <pre className="overflow-x-auto whitespace-pre text-sm">
-                    {shownText}
-                  </pre>
-                ) : /\.(md|mdx|markdown)$/iu.test(shown) ? (
-                  <Markdown text={shownText} />
-                ) : (
-                  <FileView path={shown} text={shownText} />
-                )}
+                      {folder ? (
+                        <Folder size={14} aria-hidden="true" />
+                      ) : (
+                        <File size={14} aria-hidden="true" />
+                      )}
+                      <span>{name}</span>
+                    </Link>
+                  </DataRow>
+                ))}
+            </DataList>
+          )}
+        </section>
+      ) : (
+        <aside className="bonsai-code-tree" aria-label="Files">
+          {wide ? (
+            tree
+          ) : (
+            <Disclosure
+              open={treeOpen}
+              onOpenChange={setTreeOpen}
+              summary="Files"
+            >
+              {tree}
+            </Disclosure>
+          )}
+        </aside>
+      )}
+      {shown === null ? null : (
+        <section
+          className="bonsai-code-content"
+          aria-label={route.file === null ? "README" : "File content"}
+        >
+          {route.file === null ? (
+            <h2 className="bonsai-code-path">{shown}</h2>
+          ) : (
+            <nav aria-label="File breadcrumbs" className="bonsai-code-path">
+              <Link to={href({ ...route, file: null, path: "" })}>
+                {route.repo}
+              </Link>
+              {shown.split("/").map((part, index, parts) => (
+                <span key={parts.slice(0, index + 1).join("/")}>
+                  {" "}
+                  /{" "}
+                  {index === parts.length - 1 ? (
+                    part
+                  ) : (
+                    <Link
+                      to={href({
+                        ...route,
+                        file: null,
+                        path: parts.slice(0, index + 1).join("/"),
+                      })}
+                    >
+                      {part}
+                    </Link>
+                  )}
+                </span>
+              ))}
+            </nav>
+          )}
+          <div className="space-y-3">
+            {route.file !== null ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void navigator.clipboard
+                      .writeText(shown)
+                      .catch(reportCaughtError);
+                  }}
+                >
+                  Copy path
+                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {file.data?.binary === false &&
+                  file.data.text !== null &&
+                  editLabel !== null ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        void editInFilesEditor(route.repo, ref, shown).catch(
+                          reportCaughtError,
+                        );
+                      }}
+                    >
+                      {editLabel}
+                    </Button>
+                  ) : null}
+                  {file.data?.text !== null && file.data?.text !== undefined ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-pressed={raw}
+                      onClick={() => {
+                        setRawPath(raw ? null : shown);
+                      }}
+                    >
+                      Raw
+                    </Button>
+                  ) : null}
+                </div>
               </div>
-            ),
-          },
-        ]}
-      />
+            ) : null}
+            {file.data?.pending === undefined ? null : (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span>
+                  {file.data.pending.state === "conflict"
+                    ? editLabel === null
+                      ? "Saved text retained"
+                      : `Saved text retained · ${editLabel} to compare`
+                    : file.data.pending.state === "failed"
+                      ? "Saved text retained"
+                      : "Unsynced edit"}
+                </span>
+                {file.data.pending.state === "pending" ||
+                file.data.pending.state === "failed" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={syncing}
+                    onClick={() => {
+                      setSyncing(true);
+                      void callMethod("files.sync", {}, fileSyncResult)
+                        .then(async () => {
+                          await files.refetch();
+                          await file.refetch();
+                        })
+                        .catch(reportCaughtError)
+                        .finally(() => {
+                          setSyncing(false);
+                        });
+                    }}
+                  >
+                    {syncing ? "Syncing…" : "Sync"}
+                  </Button>
+                ) : null}
+              </div>
+            )}
+            {route.file !== null && file.data ? (
+              <p className="text-xs text-[var(--stipe-fg-muted)]">
+                {formatBytes(file.data.size)}
+                {shownText === null
+                  ? ""
+                  : ` · ${String(shownText.trimEnd().split("\n").length)} lines`}
+              </p>
+            ) : null}
+            {file.isPending ? (
+              <Loading label="Loading file" />
+            ) : file.isError ? (
+              <Failure
+                error={file.error}
+                retry={() => {
+                  void file.refetch();
+                }}
+              />
+            ) : shownText === null ? (
+              <p>{file.data.binary ? "Binary file" : "Too large to show"}</p>
+            ) : raw ? (
+              <pre className="overflow-x-auto whitespace-pre text-sm">
+                {shownText}
+              </pre>
+            ) : /\.(md|mdx|markdown)$/iu.test(shown) ? (
+              <Markdown text={shownText} />
+            ) : (
+              <FileView path={shown} text={shownText} />
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
