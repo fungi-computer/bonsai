@@ -1,5 +1,19 @@
 # @fungi.computer/bonsai
 
+## 0.21.0
+
+### Minor Changes
+
+- Changes since 0.20.0:
+
+  - fix(bonsai): keep change authors on one line
+  - feat(bonsai): separate and page repository changes
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.71.7
+
 ## 0.20.0
 
 ### Minor Changes

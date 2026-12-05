@@ -395,10 +395,6 @@ body {
 .bonsai-tile-content .caps-screen-cells {
   margin-inline: calc(var(--spacing-md) * -1);
 }
-.bonsai-change-list .list-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
 .bonsai-repo .caps-copy-field-value {
   min-width: 0;
   overflow: hidden;

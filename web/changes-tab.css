@@ -1,0 +1,116 @@
+.bonsai-changes-tab {
+  min-width: 0;
+  font-size: 13px;
+}
+.bonsai-changes-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.bonsai-changes-controls [role="tablist"],
+.bonsai-changes-controls [role="tab"] {
+  height: 32px;
+  min-height: 0;
+}
+.bonsai-changes-controls > input {
+  width: min(260px, 40%);
+  height: 32px;
+  min-height: 0;
+}
+.bonsai-change-row.list-row {
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+.bonsai-change-row > a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 32px;
+  width: 100%;
+  padding-inline: 8px;
+}
+.bonsai-change-row > a:hover {
+  background: var(--stipe-surface-raised);
+}
+.bonsai-change-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonsai-change-number,
+.bonsai-change-source {
+  font-family: var(--font-mono);
+}
+.bonsai-change-source {
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonsai-change-source,
+.bonsai-change-distance,
+.bonsai-change-row time {
+  color: var(--stipe-fg-muted);
+  font-size: 11px;
+}
+.bonsai-change-distance,
+.bonsai-change-row time {
+  white-space: nowrap;
+}
+.bonsai-changes-paging {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--stipe-fg-muted);
+  font-size: 12px;
+}
+.bonsai-changes-paging button {
+  height: 32px;
+  min-height: 0;
+}
+@media (max-width: 700px) {
+  .bonsai-changes-controls {
+    flex-wrap: wrap;
+  }
+  .bonsai-changes-controls > input {
+    width: 100%;
+  }
+  .bonsai-change-source,
+  .bonsai-change-distance,
+  .bonsai-change-row time {
+    display: none;
+  }
+  .bonsai-change-row > a {
+    gap: 6px;
+  }
+  .bonsai-change-row .bonsai-agent-name {
+    max-width: 72px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 11px;
+  }
+}
+
+.bonsai-changes-recovery {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bonsai-changes-recovery button {
+  height: 32px;
+  min-height: 0;
+}
+
+.bonsai-changes-count {
+  margin-left: 6px;
+  color: var(--stipe-fg-muted);
+  font-size: 11px;
+}

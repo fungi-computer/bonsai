@@ -3,30 +3,13 @@ import {
   changeStatusTone,
   relativeTime,
 } from "../shared/presentation.js";
-import {
-  DataList,
-  DataListHeading,
-  DataRow,
-} from "@fungi.computer/caps/components/data-list";
+import { DataList, DataRow } from "@fungi.computer/caps/components/data-list";
 import { Status } from "@fungi.computer/caps/components/status";
 import type { Change } from "../shared/contract.js";
-
 import { AgentName, type AgentColors } from "./parts.js";
 import { href, Link } from "./router.js";
 
-const order = {
-  conflict: 0,
-  "changes-requested": 1,
-  "checks-failed": 1,
-  "checks-running": 2,
-  "needs-approval": 3,
-  ready: 4,
-  merging: 5,
-  merged: 6,
-  closed: 7,
-};
-
-function ChangeRows({
+export function ChangeRows({
   changes,
   colors,
   limit,
@@ -36,92 +19,39 @@ function ChangeRows({
   limit?: number;
 }) {
   return (
-    <DataList className="bonsai-change-list">
-      {[...changes]
-        .sort((a, b) => order[a.status] - order[b.status])
-        .slice(0, limit)
-        .map((change) => {
-          return (
-            <DataRow key={`${change.repo}:${String(change.number)}`}>
-              <div className="min-w-0 flex-1">
-                <Link
-                  to={href({
-                    page: "change",
-                    repo: change.repo,
-                    number: change.number,
-                  })}
-                >
-                  {`#${String(change.number)} · ${change.title}`}
-                </Link>
-                <p className="text-xs text-[var(--stipe-fg-muted)]">
-                  <AgentName name={change.openedBy} colors={colors} /> ·{" "}
-                  {change.ahead} ahead · {change.behind} behind
-                  {` · ${relativeTime(change.updatedAt)}`}
-                </p>
-              </div>
-              <Status
-                size="compact"
-                tone={changeStatusTone[change.status]}
-                label={changeStatusLabel(change.status)}
-              />
-            </DataRow>
-          );
-        })}
+    <DataList density="compact" className="bonsai-change-list">
+      {changes.slice(0, limit).map((change) => (
+        <DataRow
+          key={`${change.repo}:${String(change.number)}`}
+          className="bonsai-change-row"
+        >
+          <Link
+            to={href({
+              page: "change",
+              repo: change.repo,
+              number: change.number,
+            })}
+            title={`${change.title} · ${change.sourceRepo}/${change.sourceRef} → ${change.targetRef}`}
+          >
+            <Status
+              size="compact"
+              tone={changeStatusTone[change.status]}
+              label={changeStatusLabel(change.status)}
+            />
+            <span className="bonsai-change-number">#{change.number}</span>
+            <span className="bonsai-change-title">{change.title}</span>
+            <AgentName name={change.openedBy} colors={colors} />
+            <span className="bonsai-change-source">
+              {change.sourceRepo}/{change.sourceRef} → {change.targetRef}
+            </span>
+            <span className="bonsai-change-distance">
+              {change.ahead} ahead
+              {change.behind ? ` · ${String(change.behind)} behind` : ""}
+            </span>
+            <time>{relativeTime(change.updatedAt)}</time>
+          </Link>
+        </DataRow>
+      ))}
     </DataList>
-  );
-}
-
-/** The attention group uses the server's derived status, not client policy. */
-function needsAttention(change: Change): boolean {
-  return (
-    change.status === "conflict" ||
-    change.status === "checks-failed" ||
-    change.status === "needs-approval"
-  );
-}
-
-export function ChangeGroups({
-  changes,
-  colors,
-  limit,
-}: {
-  changes: readonly Change[];
-  colors: AgentColors;
-  limit?: number;
-}) {
-  const shown = [...changes]
-    .sort((a, b) => order[a.status] - order[b.status])
-    .slice(0, limit);
-  const groups = [
-    { title: "Needs you", items: shown.filter(needsAttention) },
-    {
-      title: "Ready",
-      items: shown.filter((change) => change.status === "ready"),
-    },
-    {
-      title: "In progress",
-      items: shown.filter(
-        (change) =>
-          change.status === "checks-running" || change.status === "merging",
-      ),
-    },
-    {
-      title: "Done",
-      items: shown.filter(
-        (change) => change.state === "merged" || change.state === "closed",
-      ),
-    },
-  ];
-  return (
-    <>
-      {groups
-        .filter((group) => group.items.length > 0)
-        .map((group) => (
-          <section key={group.title}>
-            <DataListHeading level={3}>{group.title}</DataListHeading>
-            <ChangeRows changes={group.items} colors={colors} />
-          </section>
-        ))}
-    </>
   );
 }
