@@ -85,7 +85,7 @@ function HomeNetwork({
             : href({
                 page: "repo",
                 repo: lane.repo,
-                tab: "overview",
+                tab: "code",
                 ref: lane.ref,
                 file: null,
                 path: "",
@@ -211,7 +211,7 @@ export function HomePage({ live }: { live: LiveState }) {
         href({
           page: "repo",
           repo: result.created.name,
-          tab: "overview",
+          tab: "code",
           ref: null,
           file: null,
           path: "",
@@ -344,7 +344,7 @@ export function HomePage({ live }: { live: LiveState }) {
       to: href({
         page: "repo",
         repo: repo.name,
-        tab: "overview",
+        tab: "code",
         ref: null,
         file: null,
         path: "",

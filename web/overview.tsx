@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import {
   DataList,
@@ -14,8 +13,6 @@ import {
   useGraph,
   useAgents,
   useEvents,
-  useFiles,
-  useFile,
   useIssueFiles,
   type LiveState,
 } from "./api.js";
@@ -26,7 +23,6 @@ import { ActivityFeed, Failure, Loading, type AgentColors } from "./parts.js";
 import { WorkingNow, workingNow } from "./working-now.js";
 import { ChangeGroups } from "./change-rows.js";
 import { QuickSetup } from "./quick-setup.js";
-import { Markdown } from "./views.js";
 import { href, Link, useRouter, type Route } from "./router.js";
 import type { BoardTile } from "./board.js";
 
@@ -50,10 +46,6 @@ export function Overview({
   const actors = useAgents();
   const events = useEvents(family);
   const changes = useChanges(family);
-  const files = useFiles(route.repo, refName, !detail.empty);
-  const readmePath =
-    files.data?.paths.find((path) => /^readme(\.md)?$/iu.test(path)) ?? null;
-  const readme = useFile(route.repo, refName, readmePath);
   const issueFiles = useIssueFiles(route.repo, refName);
   const issues = useMemo(
     () => (issueFiles.data ? inspectIssueTree(issueFiles.data.files) : null),
@@ -262,43 +254,6 @@ export function Overview({
           },
         }}
       />,
-    );
-  if (files.isError)
-    add(
-      "readme",
-      <Failure
-        error={files.error}
-        retry={() => {
-          void files.refetch();
-        }}
-      />,
-    );
-  else if (files.isPending || readmePath !== null)
-    add(
-      "readme",
-      files.isPending || readme.isPending ? (
-        <Loading label="Loading README" />
-      ) : readme.isError ? (
-        <Failure
-          error={readme.error}
-          retry={() => {
-            void readme.refetch();
-          }}
-        />
-      ) : (
-        <div className="line-clamp-6">
-          <Markdown
-            tile
-            text={readme.data.text ?? "README is not a text file."}
-          />
-        </div>
-      ),
-      <Link
-        className="inline-flex items-center gap-1"
-        to={repoLink("code", readmePath)}
-      >
-        Open in Code <ChevronRight aria-hidden="true" size={16} />
-      </Link>,
     );
   for (const id of [
     "actors",

@@ -1,5 +1,22 @@
 # @fungi.computer/bonsai
 
+## 0.17.0
+
+### Minor Changes
+
+- Changes since 0.16.1:
+
+  - fix(bonsai): toast saved file sync causes
+  - fix(bonsai): keep readme rendered after leaving raw files
+  - feat(bonsai): open repositories on code and readme
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.71.3
+  - @fungi.computer/trellis@0.31.2
+
 ## 0.16.1
 
 ### Patch Changes

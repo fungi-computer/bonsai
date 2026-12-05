@@ -1,0 +1,52 @@
+.bonsai-code {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bonsai-code-directory,
+.bonsai-code-content,
+.bonsai-code-tree {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--stipe-linework);
+  border-radius: 6px;
+}
+
+.bonsai-code-path {
+  padding: 6px 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bonsai-code-directory > p,
+.bonsai-code-content > div {
+  padding: 12px;
+}
+
+.bonsai-code-list .list-row {
+  height: 30px;
+  min-height: 0;
+  padding: 0 12px;
+}
+
+.bonsai-code-list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  min-width: 0;
+}
+
+.bonsai-code-list a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .bonsai-code-file {
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}

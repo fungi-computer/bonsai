@@ -60,7 +60,7 @@ export function NewRepositoryDialog({
         href({
           page: "repo",
           repo: created.name,
-          tab: "overview",
+          tab: "code",
           ref: null,
           file: null,
           path: "",

@@ -261,7 +261,7 @@ export function ActivityFeed({
                     to={href({
                       page: "repo",
                       repo: familyOf(event.repo),
-                      tab: "overview",
+                      tab: "code",
                       ref: null,
                       path: "",
                       file: null,
