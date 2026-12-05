@@ -1,3 +1,5 @@
+import { useRepo } from "./api.js";
+import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fungi.computer/caps/components/button";
@@ -10,12 +12,22 @@ import {
 import { Input } from "@fungi.computer/caps/components/input";
 import { repositoryDeletion } from "../shared/repository-deletion.js";
 import { callMethod } from "./transport.js";
-import { href, Link, useRouter } from "./router.js";
+import { useRouter } from "./router.js";
 import { AppBuildPanel } from "./app-build-panel.js";
 
 /** Keep cleanup retry usable after the public repository entry is withdrawn. */
 export function RepoSettings({ repo }: { repo: string }) {
   const { go } = useRouter();
+  const detail = useRepo(repo);
+  const route = {
+    page: "repo",
+    repo,
+    tab: "settings",
+    ref: null,
+    path: "",
+    file: null,
+  } as const;
+  useRepositoryChrome(route, detail.data);
   const client = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [confirmation, setConfirmation] = useState("");
@@ -35,28 +47,11 @@ export function RepoSettings({ repo }: { repo: string }) {
       : failure;
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <nav
-        aria-label="Repository"
-        className="flex flex-wrap items-center gap-2 text-sm"
-      >
-        <Link to="/">Bonsai</Link>
-        <span aria-hidden="true">/</span>
-        <Link
-          className="break-all"
-          to={href({
-            page: "repo",
-            repo,
-            tab: "overview",
-            ref: null,
-            path: "",
-            file: null,
-          })}
-        >
-          {repo}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">Settings</span>
-      </nav>
+      <RepoNavigation
+        detail={detail.data}
+        route={route}
+        changes={detail.data?.repo.openChanges ?? 0}
+      />
       <h1 className="caps-card-title">Repository settings</h1>
       <Card className="w-full max-w-2xl" variant="outline">
         <CardHeader>

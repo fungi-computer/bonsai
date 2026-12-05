@@ -200,17 +200,6 @@ body {
   width: 11rem;
   max-width: 100%;
 }
-.bonsai-crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-2xs);
-}
-.bonsai-crumbs span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2xs);
-}
 .bonsai-last-commit {
   display: inline-flex;
   flex: 1;
@@ -454,10 +443,6 @@ body {
 }
 
 /* Tabs */
-.bonsai-tab-count {
-  margin-left: var(--spacing-xs);
-  padding: 0 var(--spacing-xs);
-}
 .bonsai-commit-body {
   margin-top: var(--spacing-sm);
   white-space: pre-wrap;
@@ -745,4 +730,61 @@ body {
 .bonsai-review-row > .caps-button {
   min-height: 0;
   height: 100%;
+}
+
+.bonsai-tab-shell {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+.bonsai-repo-tabs-root {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bonsai-tab-controls {
+  flex: none;
+}
+.bonsai-repo-tabs {
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 36px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0;
+}
+.bonsai-repo-tabs .tab {
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 var(--spacing-sm);
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+.bonsai-tab-count {
+  margin-left: var(--spacing-xs);
+  color: var(--stipe-fg-muted);
+}
+.bonsai-repo-toolbar {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+.bonsai-repo-toolbar select {
+  height: 28px;
+  min-height: 28px;
+  max-width: 200px;
+}
+.bonsai-repo-toolbar button {
+  height: 28px;
+  min-height: 28px;
+}
+
+.bonsai-repo-toolbar > .caps-select-shell {
+  width: 12.5rem;
+  flex: 0 1 12.5rem;
 }

@@ -1,18 +1,18 @@
 import {
+  changeStatusLabel,
+  changeStatusTone,
+  relativeTime,
+} from "../shared/presentation.js";
+import {
   DataList,
   DataListHeading,
   DataRow,
 } from "@fungi.computer/caps/components/data-list";
 import { Status } from "@fungi.computer/caps/components/status";
 import type { Change } from "../shared/contract.js";
-import { relativeTime } from "./format.js";
+
 import { AgentName, type AgentColors } from "./parts.js";
 import { href, Link } from "./router.js";
-
-export function changeStatusLabel(status: Change["status"]): string {
-  const label = status.replaceAll("-", " ");
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 
 const order = {
   conflict: 0,
@@ -24,16 +24,7 @@ const order = {
   merged: 6,
   closed: 7,
 };
-export const changeStatusTone = {
-  conflict: "warning",
-  "checks-failed": "error",
-  "checks-running": "info",
-  "needs-approval": "warning",
-  ready: "success",
-  merging: "info",
-  merged: "success",
-  closed: "neutral",
-} as const;
+
 function ChangeRows({
   changes,
   colors,
@@ -80,7 +71,7 @@ function ChangeRows({
 }
 
 /** The attention group uses the server's derived status, not client policy. */
-export function needsAttention(change: Change): boolean {
+function needsAttention(change: Change): boolean {
   return (
     change.status === "conflict" ||
     change.status === "checks-failed" ||

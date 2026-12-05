@@ -4,7 +4,7 @@
  */
 import * as z from "zod";
 import { createAppHistory, type HostNavigation } from "@fungi.computer/agar";
-import { useHostNavigation } from "@fungi.computer/agar/react";
+import { ChromeProvider, useChrome } from "@fungi.computer/agar/react";
 import {
   createContext,
   useContext,
@@ -122,6 +122,14 @@ export function RouterProvider({
   navigation?: HostNavigation | null | undefined;
   children: ReactNode;
 }) {
+  return (
+    <ChromeProvider root="router" navigation={navigation ?? undefined}>
+      <HistoryRouter>{children}</HistoryRouter>
+    </ChromeProvider>
+  );
+}
+
+function HistoryRouter({ children }: { children: ReactNode }) {
   const [history] = useState(() => createAppHistory(startPath()));
   const { current, canGoBack, canGoForward } = useSyncExternalStore(
     (listener) => history.subscribe(listener),
@@ -140,11 +148,22 @@ export function RouterProvider({
   useEffect(() => {
     scrollTo({ top: 0 });
   }, [current]);
-  useHostNavigation(navigation, {
-    canGoBack,
-    canGoForward,
-    onBack: () => history.back(),
-    onForward: () => history.forward(),
+  useChrome("router", {
+    crumbs: [
+      {
+        id: "bonsai",
+        label: "Bonsai",
+        select: () => {
+          history.push("/");
+        },
+      },
+    ],
+    history: {
+      canGoBack,
+      canGoForward,
+      back: () => history.back(),
+      forward: () => history.forward(),
+    },
   });
   const go = (to: string, options?: GoOptions) => {
     if (to === history.get().current) return;

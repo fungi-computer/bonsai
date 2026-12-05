@@ -273,21 +273,7 @@ export function IssuesPanel({
     return (
       <div className="bonsai-issue">
         {pendingNotice}
-        <nav className="bonsai-crumbs" aria-label="Issue">
-          <Link
-            to={href({
-              page: "repo",
-              repo,
-              tab: "issues",
-              ref: refName,
-              path: "",
-              file: null,
-            })}
-          >
-            Issues
-          </Link>
-          <span>/ {open}</span>
-        </nav>
+
         <div className="caps-card caps-card-surface bonsai-file">
           <Markdown text={opened} />
         </div>

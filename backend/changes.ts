@@ -98,6 +98,7 @@ async function describeChange(
     actions: {
       approve: decide("approve", facts),
       close: decide("close", facts),
+      requestChecks: decide("requestChecks", facts),
     },
     ...objects,
     review: {

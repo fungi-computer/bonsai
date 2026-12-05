@@ -345,7 +345,11 @@ export const changePage = z.strictObject({
 export type ChangePage = z.infer<typeof changePage>;
 export const changeDetail = z.strictObject({
   change,
-  actions: z.strictObject({ approve: policyDecision, close: policyDecision }),
+  actions: z.strictObject({
+    approve: policyDecision,
+    close: policyDecision,
+    requestChecks: policyDecision,
+  }),
   commits: z.array(z.strictObject({ commit, agent: z.string().nullable() })),
   diff,
   review: z.strictObject({

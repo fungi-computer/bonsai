@@ -1,3 +1,4 @@
+import { relativeTime } from "../shared/presentation.js";
 import { useEffect, useState } from "react";
 import { Button } from "@fungi.computer/caps/components/button";
 import { CopyField } from "@fungi.computer/caps/components/copy-field";
@@ -7,13 +8,7 @@ import { editInFilesEditor, callMethod } from "./transport.js";
 import type { RepoDetail } from "../shared/contract.js";
 import { useFiles, useFile, useFilesEditor } from "./api.js";
 import { BonsaiBoard } from "./board.js";
-import {
-  actorLabel,
-  firstLine,
-  formatBytes,
-  relativeTime,
-  shortHash,
-} from "./format.js";
+import { actorLabel, firstLine, formatBytes, shortHash } from "./format.js";
 import { Loading, Failure, type AgentColors } from "./parts.js";
 import { QuickSetup } from "./quick-setup.js";
 import { href, Link, useRouter, type Route } from "./router.js";

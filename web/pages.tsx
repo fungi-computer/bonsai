@@ -1,3 +1,6 @@
+import { relativeTime } from "../shared/presentation.js";
+import { useChrome } from "@fungi.computer/agar/react";
+import { RepoToolbar } from "./repo-toolbar.js";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { CodeTab } from "./code-tab.js";
 import {
@@ -8,27 +11,25 @@ import {
 } from "@fungi.computer/caps/components/tabs";
 import { BonsaiBoard } from "./board.js";
 import { Screen } from "@fungi.computer/caps/components/surface";
-import { useWorkingNow } from "./working-now.js";
 import { Card } from "@fungi.computer/caps/components/card";
 import { Overview } from "./overview.js";
-import { ChangeGroups, needsAttention } from "./change-rows.js";
-import { RepoNavigation } from "./repo-navigation.js";
+import { ChangeGroups } from "./change-rows.js";
+import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
 import { RepoSettings } from "./repo-settings.js";
 /** Bonsai's pages: the repository list, a repository, and a commit. */
-import { ChevronRight, GitPullRequest } from "lucide-react";
+import { GitPullRequest } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { RepoDetail } from "../shared/contract.js";
 import {
   useAgents,
   useCommit,
-  useEvents,
   useGraph,
   useRepo,
   useChanges,
   type LiveState,
 } from "./api.js";
 import { DiffView } from "./views.js";
-import { actorLabel, relativeTime, shortHash } from "./format.js";
+import { actorLabel, shortHash } from "./format.js";
 import { CommitTree } from "./commit-tree.js";
 import {
   AgentMark,
@@ -275,7 +276,7 @@ function CommitsTab({
                 title: "Commit",
                 autoHeight: true,
                 body: (
-                  <CommitPage
+                  <CommitContent
                     repo={current.origin ?? route.repo}
                     hash={current.hash}
                   />
@@ -306,9 +307,8 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
     null,
   );
   const detail = useRepo(route.repo);
+  useRepositoryChrome(route, detail.data);
   const family = route.repo.split("--")[0] ?? route.repo;
-  const events = useEvents(family);
-  const recentPushes = useWorkingNow(events.data?.events ?? []);
   const changeList = useChanges(family);
   const openChanges =
     changeList.data?.changes.filter(
@@ -317,8 +317,13 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
   const colors = useColors();
   if (detail.isPending || detail.isError)
     return (
-      <div className="space-y-3">
-        <Link to="/">Back to repositories</Link>
+      <div className="bonsai-repo">
+        <RepoNavigation
+          detail={detail.data}
+          route={route}
+          changes={openChanges}
+          controlsTarget={setControlsTarget}
+        />
         <Card variant="outline" className="space-y-3 p-3">
           <h1 className="caps-card-title">{route.repo}</h1>
           {detail.isPending ? (
@@ -340,20 +345,20 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
       <RepoNavigation
         detail={detail.data}
         route={route}
-        working={recentPushes.length}
         changes={openChanges}
-        needsAttention={changeList.data?.changes.some(needsAttention) ?? false}
         controlsTarget={setControlsTarget}
       />
       <div className="min-w-0">
         <section className="bonsai-main">
           {tab === "code" ? (
             <>
+              <RepoToolbar route={route} detail={detail.data} />
               <CodeTab route={route} detail={detail.data} colors={colors} />
             </>
           ) : null}
           {tab === "commits" ? (
             <>
+              <RepoToolbar route={route} detail={detail.data} />
               <CommitsTab route={route} detail={detail.data} colors={colors} />
             </>
           ) : null}
@@ -403,18 +408,6 @@ function CommitReadState({
 }) {
   return (
     <div className="space-y-3">
-      <Link
-        to={href({
-          page: "repo",
-          repo,
-          tab: "commits",
-          ref: null,
-          path: "",
-          file: null,
-        })}
-      >
-        Back to History
-      </Link>
       <Card variant="outline" className="space-y-3 p-3">
         <h1 className="caps-card-title">
           {repo} · Commit {shortHash(hash)}
@@ -429,7 +422,37 @@ function CommitReadState({
   );
 }
 
+/** The route owns chrome; a History preview reuses only the commit content. */
 export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
+  const family = repo.split("--")[0] ?? repo;
+  const repository = useRepo(family);
+  const route: RepoRoute = {
+    page: "repo",
+    repo: family,
+    tab: "commits",
+    ref: null,
+    path: "",
+    file: null,
+  };
+  useRepositoryChrome(
+    route,
+    repository.data,
+    repo === family ? undefined : repo,
+  );
+  useChrome("commit", { crumbs: [{ id: "commit", label: shortHash(hash) }] });
+  return (
+    <div className="bonsai-repo">
+      <RepoNavigation
+        detail={repository.data}
+        route={route}
+        changes={repository.data?.repo.openChanges ?? 0}
+      />
+      <CommitContent repo={repo} hash={hash} />
+    </div>
+  );
+}
+
+function CommitContent({ repo, hash }: { repo: string; hash: string }) {
   const detail = useCommit(repo, hash);
   const changes = useChanges(repo.split("--")[0] ?? repo);
   const openChange = changes.data?.changes.find(
@@ -453,40 +476,8 @@ export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
     );
   const { commit, agent, diff } = detail.data;
   const [title = "", ...rest] = commit.message.trim().split("\n");
-  const family = repo.split("--")[0] ?? repo;
   return (
     <div className="bonsai-commit">
-      <nav className="bonsai-crumbs" aria-label="Repository">
-        <Link
-          to={href({
-            page: "repo",
-            repo: family,
-            tab: "commits",
-            ref: null,
-            path: "",
-            file: null,
-          })}
-        >
-          {family}
-        </Link>
-        {repo !== family ? (
-          <span>
-            <ChevronRight aria-hidden="true" size={13} />
-            <Link
-              to={href({
-                page: "repo",
-                repo,
-                tab: "commits",
-                ref: null,
-                path: "",
-                file: null,
-              })}
-            >
-              {repo}
-            </Link>
-          </span>
-        ) : null}
-      </nav>
       <header className="bonsai-commit-head">
         <h1 className="caps-card-title">{title}</h1>
         {rest.join("\n").trim() ? (

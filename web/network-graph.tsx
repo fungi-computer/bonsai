@@ -1,3 +1,4 @@
+import { relativeTime } from "../shared/presentation.js";
 import { Button } from "@fungi.computer/caps/components/button";
 /**
  * The network: every branch of the canonical repository and every agent fork
@@ -17,7 +18,7 @@ import {
   type RefObject,
 } from "react";
 import type { Graph, GraphLane, GraphNode } from "../shared/contract.js";
-import { actorLabel, agentColor, relativeTime, shortHash } from "./format.js";
+import { actorLabel, agentColor, shortHash } from "./format.js";
 import type { AgentColors } from "./parts.js";
 
 const ROW = 52;

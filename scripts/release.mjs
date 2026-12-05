@@ -8,7 +8,7 @@ import { URL, fileURLToPath } from "node:url";
 import process from "node:process";
 import { log } from "node:console";
 import { installRelease, packRelease } from "@fungi.computer/oyster/pack";
-import { standaloneAppSet } from "@fungi.computer/oyster/standalone/app-set";
+import { standaloneAppSet } from "@fungi.computer/oyster/starter-apps";
 import {
   appBuildRecipe,
   readBuildManifest,

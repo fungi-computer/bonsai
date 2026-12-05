@@ -1,3 +1,4 @@
+import { relativeTime } from "../shared/presentation.js";
 /** Shared pieces composed from Caps: agent marks, the activity feed, sparklines. */
 import { Button } from "@fungi.computer/caps/components/button";
 import { Monogram } from "@fungi.computer/caps/components/monogram";
@@ -11,7 +12,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { toast } from "@fungi.computer/caps/components/toaster";
 import type { Activity, Agent } from "../shared/contract.js";
 import { ApiError } from "./api.js";
-import { actorLabel, agentColor, relativeTime, shortHash } from "./format.js";
+import { actorLabel, agentColor, shortHash } from "./format.js";
 import { href, Link } from "./router.js";
 
 export type AgentColors = ReadonlyMap<

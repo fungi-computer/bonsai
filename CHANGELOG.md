@@ -1,5 +1,34 @@
 # @fungi.computer/bonsai
 
+## 0.15.0
+
+### Minor Changes
+
+- Changes since 0.14.7:
+
+  - fix(oyster): move remaining starter catalog consumers
+  - fix(bonsai): keep agent approvals out of readiness history
+  - feat(bonsai): share review queue and readiness data
+  - fix(bonsai): keep review commands safe and repository tabs contained
+  - fix(bonsai): keep the branch arrow inside its toolbar control
+  - fix(bonsai): keep the header and tabs owned by each route
+  - feat(bonsai): share window chrome with Trellis and move review commands into
+    it
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.34.0
+  - @fungi.computer/nacre@0.13.0
+  - @fungi.computer/oyster@0.71.0
+  - @fungi.computer/trellis@0.31.0
+  - @fungi.computer/agar-browser@0.0.2
+  - @fungi.computer/braid@0.6.37
+  - @fungi.computer/workflows-wire@0.7.38
+
 ## 0.14.7
 
 ### Patch Changes

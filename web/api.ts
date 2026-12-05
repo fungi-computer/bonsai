@@ -1,5 +1,12 @@
 /** Bonsai's data hooks: every call is an App method, parsed at this boundary. */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  useQueries,
+  useInfiniteQuery,
+  type InfiniteData,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import {
   activityPage,
@@ -16,6 +23,9 @@ import {
   repoPage,
   repoSummary,
   type Activity,
+  type Change,
+  type ChangePage,
+  checkRequestResult,
 } from "../shared/contract.js";
 import { fileContent, fileList } from "@fungi.computer/agar/roles/files";
 import { ApiError, callMethod, filesEditor } from "./transport.js";
@@ -233,4 +243,61 @@ export function useLive(): LiveState {
     };
   }, [client]);
   return { connected, error, fresh };
+}
+
+/** The first page from each repository with open work; no hidden queue policy. */
+export function useQueue() {
+  const repos = useRepos();
+  const queries = useQueries({
+    queries: (repos.data?.repos ?? [])
+      .filter((repo) => repo.openChanges > 0)
+      .map((repo) => ({
+        queryKey: ["changes", repo.name],
+        queryFn: () =>
+          callMethod("changes.list", { repo: repo.name }, changePage),
+      })),
+  });
+  return {
+    data: queries.flatMap((query) => query.data?.changes ?? []),
+    isPending: repos.isPending || queries.some((query) => query.isPending),
+    error:
+      repos.error ??
+      queries.find((query) => query.error !== null)?.error ??
+      null,
+    refetch: async () => {
+      await repos.refetch();
+      await Promise.all(queries.map((query) => query.refetch()));
+    },
+  };
+}
+
+type ChangePageInput = { repo: string; state: Change["state"]; after?: string };
+
+/** Retain the backend cursor and state in the cache entry they belong to. */
+export function useChangePages(repo: string, state: Change["state"]) {
+  return useInfiniteQuery<
+    ChangePage,
+    Error,
+    InfiniteData<ChangePage>,
+    QueryKey,
+    string | undefined
+  >({
+    queryKey: ["changes", repo, "pages", state],
+    initialPageParam: undefined,
+    queryFn: ({ pageParam }) => {
+      const input: ChangePageInput = { repo, state };
+      if (pageParam !== undefined) input.after = pageParam;
+      return callMethod("changes.list", input, changePage);
+    },
+    getNextPageParam: (last) => last.next,
+  });
+}
+
+/** Request checks for exactly the head the caller reviewed. */
+export function requestChecks(repo: string, number: number, head: string) {
+  return callMethod(
+    "checks.request",
+    { repo, number, head },
+    checkRequestResult,
+  );
 }

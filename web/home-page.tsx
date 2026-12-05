@@ -1,3 +1,4 @@
+import { relativeTime } from "../shared/presentation.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DataListHeading } from "@fungi.computer/caps/components/data-list";
 import { Status } from "@fungi.computer/caps/components/status";
@@ -31,7 +32,6 @@ import {
 import { WorkingNow, workingNow } from "./working-now.js";
 import { href, useRouter } from "./router.js";
 import type { Graph, RepoSummary } from "../shared/contract.js";
-import { relativeTime } from "./format.js";
 
 function HomeNetwork({
   graph,

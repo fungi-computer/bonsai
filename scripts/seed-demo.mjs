@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { seedEdits } from "../shared/demo-edits.js";
 // Public Oyster client only. Credentials are files; stdout is a secret-free receipt.
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -384,35 +385,36 @@ export async function seedDemo({
     );
     const morel = folders.morel.directory;
     if (!alreadyMerged) {
-      await replace(morel, "src/pond.ts", '"#0b3d4f"', '"#164e63"');
+      await replace(
+        morel,
+        seedEdits.morel[0].path,
+        seedEdits.morel[0].before,
+        seedEdits.morel[0].after,
+      );
       await commit("morel", "Give the pond a brighter morning palette");
       await replace(
         morel,
-        "src/pond.ts",
-        "ctx.fillRect(0, 0, pond.width, pond.height);",
-        "ctx.fillRect(0, 0, pond.width, pond.height);\n  ctx.strokeStyle = '#ffffff18';\n  for (const pad of pond.pads) {\n    ctx.beginPath();\n    ctx.arc(pad.x, pad.y, 24 + (performance.now() / 80) % 32, 0, Math.PI * 2);\n    ctx.stroke();\n  }",
+        seedEdits.morel[1].path,
+        seedEdits.morel[1].before,
+        seedEdits.morel[1].after,
       );
       await commit("morel", "Draw gentle ripples around the lily pads");
-      await append(
-        morel,
-        "README.md",
-        "\n## Morning water\nMorel added expanding ripples around the lily pads and a brighter water palette.\n",
-      );
+      await append(morel, seedEdits.morel[2].path, seedEdits.morel[2].text);
       await commit("morel", "Document the morning water and ripple animation");
     }
     const chanterelle = folders.chanterelle.directory;
     await replace(
       chanterelle,
-      "src/fish.ts",
-      "speed: 0.6 + Math.random() * 0.8",
-      "speed: 0.4 + Math.random() * 0.6",
+      seedEdits.chanterelle[0].path,
+      seedEdits.chanterelle[0].before,
+      seedEdits.chanterelle[0].after,
     );
     await commit("chanterelle", "Slow the koi to a calmer swimming pace");
     await replace(
       chanterelle,
-      "src/main.ts",
-      "const school = spawnFish(pond, 12);",
-      "const school = spawnFish(pond, 12);\naddEventListener('resize', () => {\n  canvas.width = pond.width = innerWidth;\n  canvas.height = pond.height = innerHeight;\n});",
+      seedEdits.chanterelle[1].path,
+      seedEdits.chanterelle[1].before,
+      seedEdits.chanterelle[1].after,
     );
     await commit(
       "chanterelle",
@@ -420,21 +422,27 @@ export async function seedDemo({
     );
     await replace(
       chanterelle,
-      "README.md",
-      "plain TypeScript with no framework.\n",
-      "plain TypeScript with no framework.\n\n## A calmer school\nChanterelle slowed the koi and keeps the canvas fitted to the window.\n",
+      seedEdits.chanterelle[2].path,
+      seedEdits.chanterelle[2].before,
+      seedEdits.chanterelle[2].after,
     );
     await commit("chanterelle", "Document the resizing pond and calmer koi");
     const enoki = folders.enoki.directory;
-    await replace(enoki, "src/pond.ts", '"#0b3d4f"', '"#272640"');
-    await commit("enoki", "Try a twilight palette for the pond");
-    await replace(enoki, "src/fish.ts", '"#f2994a"', '"#ffd166"');
-    await commit("enoki", "Make the koi visible against twilight water");
-    await append(
+    await replace(
       enoki,
-      "README.md",
-      "\n## Twilight experiment\nEnoki is exploring evening water and golden koi; the water palette needs a decision against Morel’s morning palette.\n",
+      seedEdits.enoki[0].path,
+      seedEdits.enoki[0].before,
+      seedEdits.enoki[0].after,
     );
+    await commit("enoki", "Try a twilight palette for the pond");
+    await replace(
+      enoki,
+      seedEdits.enoki[1].path,
+      seedEdits.enoki[1].before,
+      seedEdits.enoki[1].after,
+    );
+    await commit("enoki", "Make the koi visible against twilight water");
+    await append(enoki, seedEdits.enoki[2].path, seedEdits.enoki[2].text);
     await commit(
       "enoki",
       "Explain the twilight experiment and palette decision",

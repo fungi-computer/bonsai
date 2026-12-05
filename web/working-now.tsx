@@ -1,6 +1,7 @@
+import { relativeTime } from "../shared/presentation.js";
 import type { Activity } from "../shared/contract.js";
 import { AgentMark, AgentName, type AgentColors } from "./parts.js";
-import { actorLabel, relativeTime } from "./format.js";
+import { actorLabel } from "./format.js";
 
 const activityWindowMs = 15 * 60_000;
 
@@ -34,7 +35,7 @@ export function workingNow(events: readonly Activity[]) {
 }
 
 /** Expire recorded activity even when the cached event page stays unchanged. */
-export function useWorkingNow(events: readonly Activity[]) {
+function useWorkingNow(events: readonly Activity[]) {
   const [, refresh] = useReducer((value: number) => value + 1, 0);
   const current = workingNow(events);
   const expiresAt = current.length

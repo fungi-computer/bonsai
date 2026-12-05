@@ -1,8 +1,9 @@
+import { relativeTime } from "../shared/presentation.js";
 /** Newest-first history: topology in a narrow rail, readable commit links beside it. */
 import { useEffect, useMemo, useRef } from "react";
 import type { Graph, GraphNode } from "../shared/contract.js";
 import { layoutGraph } from "./network-graph.js";
-import { actorLabel, agentColor, relativeTime, shortHash } from "./format.js";
+import { actorLabel, agentColor, shortHash } from "./format.js";
 import { href, Link } from "./router.js";
 import type { AgentColors } from "./parts.js";
 

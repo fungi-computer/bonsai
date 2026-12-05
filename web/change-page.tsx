@@ -1,8 +1,5 @@
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@fungi.computer/caps/components/tooltip";
+import { policyMessage } from "./readiness.js";
+import { useChrome } from "@fungi.computer/agar/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@fungi.computer/caps/components/alert";
@@ -15,17 +12,11 @@ import {
 } from "@fungi.computer/caps/components/data-list";
 import { InlineCode } from "@fungi.computer/caps/components/inline-code";
 import { Status } from "@fungi.computer/caps/components/status";
-import type {
-  ApprovalResult,
-  Check,
-  MergeResult,
-  PolicyDecision,
-} from "../shared/contract.js";
+import type { ApprovalResult, Check, MergeResult } from "../shared/contract.js";
 import {
   useAgents,
   useChange,
   useChanges,
-  useEvents,
   useGraph,
   useRepo,
   mergeChange,
@@ -43,43 +34,15 @@ import {
   reportCaughtError,
   Loading,
 } from "./parts.js";
-import { actorLabel, firstLine, relativeTime, shortHash } from "./format.js";
+import { actorLabel, firstLine, shortHash } from "./format.js";
 import { href, Link, useRouter } from "./router.js";
 import {
   changeStatusLabel,
   changeStatusTone,
-  needsAttention,
-} from "./change-rows.js";
-import { RepoNavigation } from "./repo-navigation.js";
-import { useWorkingNow } from "./working-now.js";
+  relativeTime,
+} from "../shared/presentation.js";
+import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
 import { DiffView, Markdown } from "./views.js";
-
-function policyMessage(
-  reason: Extract<PolicyDecision, { allowed: false }>["reason"],
-  head: string,
-): string {
-  const messages = {
-    "not-open": "This Change is no longer open.",
-    merging: "A merge is already in progress.",
-    moved: "The proposed head moved. Review the latest commit.",
-    conflict: "Resolve the conflicts and push the source branch again.",
-    "needs-approval":
-      "Needs one approval from someone who did not write this work.",
-    "self-approval": "Someone who did not write this work must approve it.",
-    "checks-failed": `Checks failed on ${shortHash(head)}.`,
-    "checks-running": `Checks are still running on ${shortHash(head)}.`,
-    "not-maintainer": "Only a repository maintainer can do this.",
-    "agents-cannot-merge": "A person must merge this Change.",
-    "agents-cannot-approve":
-      "A person must approve this Change. Agent reviews are checks.",
-    "not-source-writer": "You need write access to the source repository.",
-    "not-authorized": "You do not have permission to do this.",
-  } satisfies Record<
-    Extract<PolicyDecision, { allowed: false }>["reason"],
-    string
-  >;
-  return messages[reason];
-}
 
 function mergeMessage(result: MergeResult, head: string): string {
   switch (result.kind) {
@@ -167,8 +130,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   const list = useChanges(repo);
   const graph = useGraph(repo);
   const repoDetail = useRepo(repo);
-  const events = useEvents(repo);
-  const recentPushes = useWorkingNow(events.data?.events ?? []);
   const agents = useAgents();
   const colors = useMemo(() => agentColors(agents.data?.agents), [agents.data]);
   const client = useQueryClient();
@@ -176,8 +137,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   const [pending, setPending] = useState<"merge" | "approve" | "close" | null>(
     null,
   );
-  const merging =
-    pending === "merge" || detail.data?.change.state === "merging";
   const waitingForMerge = detail.data?.change.state === "merging";
   const refreshChange = detail.refetch;
   useEffect(() => {
@@ -212,10 +171,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
     };
   }, []);
   const [outcome, setOutcome] = useState<string | null>(null);
-  // RepoNavigation only shows this target while its own route.tab is
-  // "overview" (never true here, the Change page always passes "changes"),
-  // so the slot stays unused; same `controlsTarget` plumbing as pages.tsx.
-  const [, setControlsTarget] = useState<HTMLDivElement | null>(null);
   const changes = list.data?.changes ?? [];
   const index = changes.findIndex(
     (change) => change.repo === repo && change.number === number,
@@ -225,7 +180,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   const openChangeCount = changes.filter(
     (item) => item.state === "open" || item.state === "merging",
   ).length;
-  const changesNeedAttention = changes.some(needsAttention);
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (
@@ -255,25 +209,88 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
       document.removeEventListener("keydown", keydown);
     };
   }, [previous, next, go, pending]);
-  // A Change review is never blocked by the repo/activity reads behind the
-  // nav header: those only decorate RepoNavigation, which degrades to
-  // nothing on its own (below) if repos.get or activity.list is pending or
-  // failed. Only the Change's own query gates this page.
+  useRepositoryChrome(
+    { page: "repo", repo, tab: "changes", ref: null, path: "", file: null },
+    repoDetail.data,
+  );
+  const visible = detail.data;
+  const mergeCommit =
+    detail.isSuccess && visible?.change.state === "merged"
+      ? visible.change.mergedCommit
+      : null;
+  useChrome("change", {
+    crumbs: [{ id: "change", label: `#${String(number)}` }],
+    primary:
+      mergeCommit !== null
+        ? [
+            {
+              id: "merge-commit",
+              label: "View merge commit",
+              variant: "outline",
+              run: () => {
+                go(href({ page: "commit", repo, hash: mergeCommit }));
+              },
+            },
+          ]
+        : detail.isSuccess &&
+            visible &&
+            (visible.change.state === "open" ||
+              visible.change.state === "merging")
+          ? [
+              {
+                id: "approve",
+                label: pending === "approve" ? "Approving…" : "Approve",
+                variant: "outline",
+                disabled: !visible.actions.approve.allowed || pending !== null,
+                run: () => {
+                  void perform("approve");
+                },
+              },
+              {
+                id: "merge",
+                label: waitingForMerge
+                  ? "Merging…"
+                  : `Merge into ${visible.change.targetRef}`,
+                variant: "primary",
+                disabled: !visible.change.mergeable.allowed || pending !== null,
+                run: () => {
+                  void perform("merge");
+                },
+              },
+            ]
+          : [],
+    menu:
+      detail.isSuccess && visible?.change.state === "open"
+        ? [
+            {
+              id: "close",
+              label: "Close change",
+              tone: "destructive",
+              disabled: !visible.actions.close.allowed || pending !== null,
+              run: () => {
+                void perform("close");
+              },
+            },
+          ]
+        : [],
+  });
+  // Repository reads decorate the persistent header and tabs. Only the
+  // Change query gates the review body and its actionable header commands.
   if (detail.isPending || detail.isError)
     return (
       <div className="space-y-3">
-        <Link
-          to={href({
+        <RepoNavigation
+          detail={repoDetail.data}
+          route={{
             page: "repo",
             repo,
             tab: "changes",
             ref: null,
             path: "",
             file: null,
-          })}
-        >
-          Back to Changes
-        </Link>
+          }}
+          changes={openChangeCount}
+        />
         <BonsaiBoard
           columns={1}
           rowHeight={0}
@@ -298,7 +315,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
         />
       </div>
     );
-  const { change, commits, diff, review, actions } = detail.data;
+  const { change, commits, diff, review } = detail.data;
   const conflict = change.conflict;
   // A settled background merge always leaves a typed mergeFailure (caught
   // below -- access_changed, sync_failed, or head_moved) or a conflict
@@ -420,19 +437,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
     )?.owner ?? change.sourceRepo;
   const merged = change.state === "merged";
   const closed = change.state === "closed";
-  const mergeReason = change.mergeable.allowed
-    ? undefined
-    : policyMessage(change.mergeable.reason, change.head);
-  const mergeButton = (
-    <Button
-      variant="primary"
-      loading={merging}
-      disabled={!change.mergeable.allowed || pending !== null}
-      onClick={() => void perform("merge")}
-    >
-      {merging ? "Merging…" : `Merge into ${change.targetRef}`}
-    </Button>
-  );
   const currentChecks = review.checks.filter(
     (check) => check.head === change.head,
   );
@@ -489,52 +493,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {actions.approve.allowed ? (
-                <Button
-                  variant="outline"
-                  disabled={pending !== null}
-                  onClick={() => void perform("approve")}
-                >
-                  {pending === "approve" ? "Approving…" : "Approve"}
-                </Button>
-              ) : null}
-              {actions.close.allowed ? (
-                <Button
-                  variant="outline"
-                  disabled={pending !== null}
-                  onClick={() => void perform("close")}
-                >
-                  {pending === "close" ? "Closing…" : "Close"}
-                </Button>
-              ) : null}
-              {merged ? (
-                change.mergedCommit !== null ? (
-                  <Button variant="outline" asChild>
-                    <Link
-                      to={href({
-                        page: "commit",
-                        repo: change.repo,
-                        hash: change.mergedCommit,
-                      })}
-                    >
-                      View commit
-                    </Link>
-                  </Button>
-                ) : null
-              ) : closed ? null : change.mergeable.allowed ? (
-                mergeButton
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span tabIndex={0} aria-label={mergeReason}>
-                      {mergeButton}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{mergeReason}</TooltipContent>
-                </Tooltip>
-              )}
-            </div>
           </div>
           <p className="text-sm text-[var(--stipe-fg-muted)]">
             {merged
@@ -565,7 +523,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             />
           ) : !merged && !change.mergeable.allowed ? (
             <p className="text-sm text-[var(--stipe-fg-muted)]">
-              {mergeReason}
+              {policyMessage(change.mergeable.reason, change.head)}
             </p>
           ) : null}
           {displayedOutcome && !merged ? (
@@ -807,10 +765,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             path: "",
             file: null,
           }}
-          working={recentPushes.length}
           changes={openChangeCount}
-          needsAttention={changesNeedAttention}
-          controlsTarget={setControlsTarget}
         />
       ) : null}
       <nav
