@@ -47,43 +47,6 @@ export function RepoNavigation({
   const navigate = (tab: Extract<Route, { page: "repo" }>["tab"]) => {
     go(href({ ...route, tab, file: null, path: "" }));
   };
-  useEffect(() => {
-    let chordAt = 0;
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.repeat
-      )
-        return;
-      if (
-        event.target instanceof HTMLElement &&
-        (event.target.isContentEditable ||
-          event.target.closest("input,textarea,select,[role=textbox]"))
-      )
-        return;
-      const key = event.key.toLowerCase();
-      const section = sections.find((item) => item[2] === key);
-      if (chordAt && Date.now() - chordAt < 1200 && (section || key === "s")) {
-        event.preventDefault();
-        chordAt = 0;
-        navigate(section?.[0] ?? "settings");
-      } else if (key === "g") chordAt = Date.now();
-      else {
-        chordAt = 0;
-        if (key === "c") {
-          event.preventDefault();
-          if (detail) copyClone(detail);
-        }
-      }
-    };
-    document.addEventListener("keydown", keydown);
-    return () => {
-      document.removeEventListener("keydown", keydown);
-    };
-  });
   return (
     <div className="bonsai-tab-shell">
       <Tabs
@@ -126,6 +89,43 @@ export function useRepositoryChrome(
   const navigate = (tab: Extract<Route, { page: "repo" }>["tab"]) => {
     go(href({ ...route, tab, file: null, path: "" }));
   };
+  useEffect(() => {
+    let chordAt = 0;
+    const keydown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.repeat
+      )
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+          event.target.closest("input,textarea,select,[role=textbox]"))
+      )
+        return;
+      const key = event.key.toLowerCase();
+      const section = sections.find((item) => item[2] === key);
+      if (chordAt && Date.now() - chordAt < 1200 && (section || key === "s")) {
+        event.preventDefault();
+        chordAt = 0;
+        navigate(section?.[0] ?? "settings");
+      } else if (key === "g") chordAt = Date.now();
+      else {
+        chordAt = 0;
+        if (key === "c") {
+          event.preventDefault();
+          if (detail) copyClone(detail);
+        }
+      }
+    };
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.removeEventListener("keydown", keydown);
+    };
+  });
   const crumbs: ChromeCrumb[] = [
     {
       id: "repository",

@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/bonsai",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -9,10 +9,10 @@
     "seed:demo": "node --import tsx scripts/seed-demo.mjs"
   },
   "dependencies": {
-    "@fungi.computer/agar": "0.34.0",
-    "@fungi.computer/caps": "0.15.2",
-    "@fungi.computer/issues": "0.3.0",
-    "@fungi.computer/oyster": "0.71.4",
+    "@fungi.computer/agar": "0.34.1",
+    "@fungi.computer/caps": "0.16.0",
+    "@fungi.computer/issues": "0.4.0",
+    "@fungi.computer/oyster": "0.71.5",
     "@fungi.computer/puffball": "0.21.0",
     "@fungi.computer/sigils": "0.3.2",
     "@fungi.computer/stipe": "0.1.1",
@@ -32,11 +32,11 @@
     "@fungi.computer/cairn": "0.1.1",
     "@fungi.computer/maosaico": "0.2.0",
     "@fungi.computer/gills": "0.4.0",
-    "@fungi.computer/nacre": "0.13.0",
-    "@fungi.computer/trellis": "0.31.3",
-    "@fungi.computer/braid": "0.6.37",
-    "@fungi.computer/workflows-wire": "0.7.38",
-    "@fungi.computer/agar-browser": "0.0.2"
+    "@fungi.computer/nacre": "0.13.1",
+    "@fungi.computer/trellis": "0.31.4",
+    "@fungi.computer/braid": "0.6.38",
+    "@fungi.computer/workflows-wire": "0.7.39",
+    "@fungi.computer/agar-browser": "0.0.3"
   },
   "devDependencies": {
     "playwright": "1.62.1",

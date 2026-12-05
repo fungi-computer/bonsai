@@ -13,7 +13,7 @@ import {
   type MultiFileDiffProps,
 } from "@pierre/diffs/react";
 import { FileTree, useFileTree } from "@pierre/trees/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FileDiff } from "../shared/contract.js";
 
 const DARK_THEMES = new Set([
@@ -166,6 +166,20 @@ export function RepoTree({ paths, active, onOpen }: TreeProps) {
 }
 
 /** Markdown from a repository, rendered by the shared Caps component. */
-export function Markdown({ text }: { text: string }) {
-  return <CapsMarkdown className="bonsai-markdown">{text}</CapsMarkdown>;
+export function Markdown({
+  text,
+  afterFirstHeading,
+}: {
+  text: string;
+  /** Facts belonging to the document title, after its first H1 only. */
+  afterFirstHeading?: ReactNode;
+}) {
+  return (
+    <CapsMarkdown
+      afterFirstHeading={afterFirstHeading}
+      className="bonsai-markdown"
+    >
+      {text}
+    </CapsMarkdown>
+  );
 }

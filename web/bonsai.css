@@ -772,3 +772,24 @@ body {
   width: 12.5rem;
   flex: 0 1 12.5rem;
 }
+
+/* The shell explicitly opts a repository tab into filling its available height. */
+.bonsai-full-height-tab,
+.bonsai-full-height-tab > .bonsai-page,
+.bonsai-full-height-tab .bonsai-repo > div:last-child,
+.bonsai-full-height-tab .bonsai-main {
+  display: flex;
+  flex-direction: column;
+}
+.bonsai-full-height-tab > .bonsai-page,
+.bonsai-full-height-tab .bonsai-repo,
+.bonsai-full-height-tab .bonsai-main {
+  flex: 1;
+}
+.bonsai-full-height-tab > .bonsai-page {
+  width: 100%;
+  padding-bottom: 0;
+}
+.bonsai-full-height-tab .bonsai-repo {
+  grid-template-rows: auto minmax(0, 1fr);
+}

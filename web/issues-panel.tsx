@@ -15,6 +15,7 @@ import { Status } from "@fungi.computer/caps/components/status";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import {
   inspectIssueTree,
+  isTerminalIssueStatus,
   type IssueFrontmatter,
   type IssueIndexRecord,
   type IssueStatus,
@@ -25,7 +26,7 @@ import { useFile, useFilesEditor, useIssueFiles } from "./api.js";
 import { Failure, Loading, reportCaughtError } from "./parts.js";
 import "./issues-panel.css";
 import { href, Link } from "./router.js";
-import { Markdown } from "@fungi.computer/caps/components/markdown";
+import { Markdown } from "./views.js";
 
 const statusLabel = {
   "needs-triage": "triage",
@@ -45,7 +46,7 @@ const priorityLabel = {
 } satisfies Record<IssueFrontmatter["priority"], string>;
 
 function done(issue: IssueIndexRecord): boolean {
-  return issue.status === "resolved" || issue.status === "wontfix";
+  return isTerminalIssueStatus(issue.status);
 }
 
 /** Only unsettled prerequisites block work; keep missing IDs readable. */
@@ -331,19 +332,7 @@ export function IssuesPanel({
             description="Choose an issue from the list."
           />
         ) : (
-          <Markdown
-            className="bonsai-markdown"
-            components={{
-              h1: ({ children, ...props }) => (
-                <>
-                  <h1 {...props}>{children}</h1>
-                  {facts}
-                </>
-              ),
-            }}
-          >
-            {opened}
-          </Markdown>
+          <Markdown text={opened} afterFirstHeading={facts} />
         )}
         {report.status === "fail" ? (
           <section

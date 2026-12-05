@@ -33,7 +33,9 @@ function Shell({ app }: { app: AppRoot | null }) {
   ]);
   return (
     <HostGitAccess permissions={permissions}>
-      <div className="caps-app-canvas bonsai-shell">
+      <div
+        className={`caps-app-canvas bonsai-shell${route.page === "repo" && route.tab === "issues" ? " bonsai-full-height-tab" : ""}`}
+      >
         <Toaster />
         <main className="bonsai-page">
           {route.page === "home" ? (

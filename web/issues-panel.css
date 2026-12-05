@@ -1,29 +1,8 @@
-/* Let the list divider fill the available App height, with or without a host header. */
-.caps-app-canvas:has(.bonsai-issues),
-.bonsai-page:has(.bonsai-issues),
-.bonsai-repo:has(.bonsai-issues) > div:last-child,
-.bonsai-main:has(.bonsai-issues) {
-  display: flex;
-  flex-direction: column;
-}
-.bonsai-page:has(.bonsai-issues),
-.bonsai-repo:has(.bonsai-issues),
-.bonsai-main:has(.bonsai-issues),
-.bonsai-issues {
-  flex: 1;
-}
-.bonsai-page:has(.bonsai-issues) {
-  width: 100%;
-  padding-bottom: 0;
-}
-.bonsai-repo:has(.bonsai-issues) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
 /* The issue list remains available while reading a ticket. */
 .bonsai-issues {
   display: grid;
   grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
-  min-height: 480px;
+  flex: 1;
   gap: 0;
 }
 .bonsai-issues-list {
@@ -119,9 +98,16 @@
   min-height: 240px;
   padding: 16px;
 }
+@media (min-width: 641px) {
+  .bonsai-issues {
+    min-height: 480px;
+  }
+}
 @media (max-width: 640px) {
   .bonsai-issues {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(0, 1fr);
+    min-height: 0;
   }
   .bonsai-issues-list {
     border-right: 0;

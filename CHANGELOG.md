@@ -1,5 +1,36 @@
 # @fungi.computer/bonsai
 
+## 0.19.0
+
+### Minor Changes
+
+- Changes since 0.18.0:
+
+  - fix(bonsai): keep pending notes with their build
+  - fix(bonsai): keep settings build facts consistent
+  - fix(bonsai): keep repository shortcuts in settings
+  - feat(bonsai): finish settings and share issue rendering rules
+  - fix(bonsai): keep settings outside repository tab surfaces
+  - fix(bonsai): show installation facts once beside build steps
+  - fix(bonsai): follow newer recorded builds after a manual run
+  - fix(bonsai): keep settings recovery framed and verify toast retry
+  - feat(bonsai): lead settings with build and install
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/caps@0.16.0
+  - @fungi.computer/issues@0.4.0
+  - @fungi.computer/oyster@0.71.5
+  - @fungi.computer/trellis@0.31.4
+  - @fungi.computer/agar@0.34.1
+  - @fungi.computer/agar-browser@0.0.3
+  - @fungi.computer/braid@0.6.38
+  - @fungi.computer/nacre@0.13.1
+  - @fungi.computer/workflows-wire@0.7.39
+
 ## 0.18.0
 
 ### Minor Changes
