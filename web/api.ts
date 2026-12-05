@@ -251,17 +251,15 @@ export function useLive(): LiveState {
   return { connected, error, fresh };
 }
 
-/** The first page from each repository with open work; no hidden queue policy. */
+/** The first page from every canonical repository, including completed work. */
 export function useQueue() {
   const repos = useRepos();
   const queries = useQueries({
-    queries: (repos.data?.repos ?? [])
-      .filter((repo) => repo.openChanges > 0)
-      .map((repo) => ({
-        queryKey: ["changes", repo.name],
-        queryFn: () =>
-          callMethod("changes.list", { repo: repo.name }, changePage),
-      })),
+    queries: (repos.data?.repos ?? []).map((repo) => ({
+      queryKey: ["changes", repo.name],
+      queryFn: () =>
+        callMethod("changes.list", { repo: repo.name }, changePage),
+    })),
   });
   return {
     data: queries.flatMap((query) => query.data?.changes ?? []),

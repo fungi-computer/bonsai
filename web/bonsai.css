@@ -415,17 +415,6 @@ body {
   gap: var(--spacing-md);
   margin-top: var(--spacing-md);
 }
-/* Home */
-.bonsai-home {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-lg);
-}
-.bonsai-intro p {
-  max-width: 40rem;
-  margin-top: var(--spacing-xs);
-}
-
 /* Tabs */
 .bonsai-commit-body {
   margin-top: var(--spacing-sm);
@@ -532,10 +521,6 @@ body {
   white-space: nowrap;
   margin: 2px 0;
 }
-.bonsai-home .bonsai-network-panel {
-  max-height: 300px;
-  overflow: auto;
-}
 .bonsai-insight-actions select {
   max-width: 190px;
 }
@@ -631,58 +616,6 @@ body {
   .bonsai-recent-head {
     animation: none;
   }
-}
-
-/* The invitation and next steps share one reading measure. */
-.bonsai-onboarding {
-  max-width: 42rem;
-  margin-inline: auto;
-}
-.bonsai-onboarding > .empty-state > .empty-state-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-.bonsai-next-steps {
-  display: grid;
-  gap: var(--spacing-md);
-  margin-block-start: var(--spacing-xl);
-}
-.bonsai-next-steps ol {
-  display: grid;
-  gap: var(--spacing-lg);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@media (min-width: 720px) {
-  .bonsai-next-steps ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.bonsai-next-steps li {
-  display: flex;
-  gap: var(--spacing-sm);
-  align-items: flex-start;
-}
-.bonsai-next-steps li > span {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1px solid var(--stipe-hairline);
-  border-radius: 999px;
-  color: var(--stipe-fg-muted);
-  font-size: var(--text-xs);
-}
-.bonsai-next-steps p {
-  margin: 0;
-}
-.bonsai-next-steps li p + p {
-  color: var(--stipe-fg-muted);
 }
 
 /* Phone: six repository tabs fit the row instead of clipping at either end. */

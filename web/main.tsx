@@ -1,4 +1,4 @@
-import { HomePage } from "./home-page.js";
+import { HomePage } from "./home/home-page.js";
 import { ChangePage } from "./change-page.js";
 import { useAppContext, useWindowStatus } from "@fungi.computer/agar/react";
 import { mountApp } from "@fungi.computer/agar-browser/react";
@@ -39,7 +39,7 @@ function Shell({ app }: { app: AppRoot | null }) {
         <Toaster />
         <main className="bonsai-page">
           {route.page === "home" ? (
-            <HomePage live={live} />
+            <HomePage />
           ) : route.page === "repo" ? (
             <RepoPage key={route.repo} route={route} live={live} />
           ) : route.page === "change" ? (

@@ -10,7 +10,7 @@ function refLabel(ref: string): string {
 }
 
 /** Agents who pushed in this repository family in the last 15 minutes. */
-export function workingNow(events: readonly Activity[]) {
+function workingNow(events: readonly Activity[]) {
   const since = Date.now() - activityWindowMs;
   const byAgent = new Map<
     string,

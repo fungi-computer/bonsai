@@ -1,5 +1,36 @@
 # @fungi.computer/bonsai
 
+## 0.20.0
+
+### Minor Changes
+
+- Changes since 0.19.0:
+
+  - fix(bonsai): simplify partial errors and preview controls
+  - fix(bonsai): pluralize repository change totals
+  - fix(bonsai): preserve partial home queues and remove obsolete layout
+  - fix(bonsai): retain permission failure causes
+  - fix(bonsai): keep phone queues free of hidden previews
+  - fix(bonsai): distinguish the selected queue row
+  - fix(bonsai): keep setup validation in cause toasts
+  - fix(bonsai): connect home tabs and verify creation toasts
+  - fix(bonsai): include completed repositories in the home queue
+  - feat(bonsai): draft the home queue and repository views
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.71.6
+  - @fungi.computer/watchdog@0.1.8
+  - @fungi.computer/trellis@0.31.5
+  - @fungi.computer/agar@0.34.2
+  - @fungi.computer/braid@0.6.39
+  - @fungi.computer/puffball@0.21.1
+  - @fungi.computer/workflows-wire@0.7.40
+  - @fungi.computer/nacre@0.13.2
+  - @fungi.computer/agar-browser@0.0.4
+
 ## 0.19.0
 
 ### Minor Changes

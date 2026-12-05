@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert } from "@fungi.computer/caps/components/alert";
+import { reportCaughtError } from "./parts.js";
 import { Button } from "@fungi.computer/caps/components/button";
 import { Checkbox } from "@fungi.computer/caps/components/checkbox";
 import {
@@ -16,66 +16,56 @@ import { Input } from "@fungi.computer/caps/components/input";
 import { SetupNotice } from "@fungi.computer/caps/blocks/setup-notice";
 import { repoNameProblem } from "../shared/repo-name.js";
 import { createRepository } from "./api.js";
-import { href, useRouter } from "./router.js";
+import { useRouter } from "./router.js";
 import { isPermissionDenied, requestGitAccess } from "./transport.js";
 
 /** Name a repository, optionally commit a README, and open it. */
 export function NewRepositoryDialog({
   open,
   onOpenChange,
-  initialName = "",
-  initialError = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** A suggested name to start from, chosen from the empty state. */
-  initialName?: string;
-  /** Why a one-click start failed, shown when the form opens instead. */
-  initialError?: string | null;
 }) {
   const client = useQueryClient();
   const { go } = useRouter();
-  const [name, setName] = useState(initialName);
+  const [name, setName] = useState("");
   const [readme, setReadme] = useState(true);
-  const [touched, setTouched] = useState(false);
+  const inFlight = useRef(false);
   const [creating, setCreating] = useState(false);
   const [needsAccess, setNeedsAccess] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [failure, setFailure] = useState<string | null>(initialError);
   const problem = repoNameProblem(name);
-  const shownProblem = touched ? problem : null;
 
   async function create(): Promise<"created" | "refused" | "failed"> {
-    setTouched(true);
-    if (problem !== null) return "refused";
+    if (inFlight.current) return "refused";
+    if (problem !== null) {
+      reportCaughtError(new Error(problem));
+      return "refused";
+    }
+    inFlight.current = true;
     setCreating(true);
-    setFailure(null);
     try {
       const created = await createRepository({ name, readme });
       await client.invalidateQueries({ queryKey: ["repos"] });
       onOpenChange(false);
       setName("");
       setNeedsAccess(false);
-      go(
-        href({
-          page: "repo",
-          repo: created.name,
-          tab: "code",
-          ref: null,
-          file: null,
-          path: "",
-        }),
-      );
+      go(`/${encodeURIComponent(created.name)}`);
       return "created";
     } catch (error) {
       if (error instanceof Error && isPermissionDenied(error))
         setNeedsAccess(true);
+      if (error instanceof Error) reportCaughtError(error);
       else
-        setFailure(
-          error instanceof Error ? error.message : "Couldn't create it.",
+        reportCaughtError(
+          new Error("Internal error, ref bonsai-create-repository", {
+            cause: error,
+          }),
         );
       return "failed";
     } finally {
+      inFlight.current = false;
       setCreating(false);
     }
   }
@@ -88,10 +78,22 @@ export function NewRepositoryDialog({
         setNeedsAccess(false);
         await create();
       } else if (outcome === "declined") {
-        setFailure("Bonsai needs Git access to create a repository.");
+        reportCaughtError(
+          new Error("Bonsai needs Git access to create a repository."),
+        );
       } else if (outcome === "unavailable") {
-        setFailure("Open this Oyster's App settings and allow Git for Bonsai.");
+        reportCaughtError(
+          new Error(
+            "Open this Oyster's App settings and allow Git for Bonsai.",
+          ),
+        );
       }
+    } catch (error) {
+      if (error instanceof Error) reportCaughtError(error);
+      else
+        reportCaughtError(
+          new Error("Internal error, ref bonsai-git-access", { cause: error }),
+        );
     } finally {
       setWaiting(false);
     }
@@ -99,7 +101,7 @@ export function NewRepositoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="bonsai-new-repository">
         <DialogHeader className="mb-4">
           <DialogTitle>New repository</DialogTitle>
           <DialogDescription>
@@ -107,22 +109,21 @@ export function NewRepositoryDialog({
           </DialogDescription>
         </DialogHeader>
         <form
+          noValidate
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
             void create();
           }}
         >
-          <Field label="Name" error={shownProblem} required>
+          <Field label="Name" required>
             <Input
+              disabled={creating || waiting}
               autoFocus
               value={name}
               placeholder="koi-pond"
               onChange={(event) => {
                 setName(event.target.value);
-              }}
-              onBlur={() => {
-                setTouched(true);
               }}
             />
           </Field>
@@ -146,9 +147,6 @@ export function NewRepositoryDialog({
               }}
               waitingFor="your answer"
             />
-          ) : null}
-          {failure !== null ? (
-            <Alert tone="error" description={failure} />
           ) : null}
           <DialogFooter className="mt-2">
             <Button

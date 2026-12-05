@@ -39,7 +39,7 @@ export function groupChanges(changes: readonly Change[]): ReviewQueue {
 export function queueSummary(changes: readonly Change[]): string {
   const groups = groupChanges(changes);
   const open = changes.length - groups.done.length;
-  const summary = `${String(open)} open · ${String(groups.needsYou.length)} needs you · ${String(groups.waitingOnAgent.length)} waiting on an agent · ${String(groups.checksRunning.length)} checks running`;
+  const summary = `${String(open)} open · ${String(groups.needsYou.length)} needs you · ${String(groups.waitingOnAgent.length)} waiting on an agent · ${String(groups.checksRunning.length)} ${groups.checksRunning.length === 1 ? "check" : "checks"} running`;
   return groups.merging.length === 0
     ? summary
     : `${summary} · ${String(groups.merging.length)} merging`;

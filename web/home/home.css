@@ -1,0 +1,242 @@
+.bonsai-home {
+  min-width: 0;
+  font-size: 13px;
+}
+.bonsai-home-tabs {
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+.bonsai-home-tabs [role="tab"] {
+  height: 36px;
+  min-height: 36px;
+}
+.bonsai-home-frame {
+  min-width: 0;
+  padding-block: 16px;
+}
+.bonsai-home-frame h1 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.bonsai-home-summary {
+  color: var(--stipe-fg-muted);
+  font-size: 12px;
+  margin-block: 8px;
+}
+.bonsai-queue-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.bonsai-queue-list {
+  min-width: 0;
+}
+.bonsai-queue-list > section {
+  margin-bottom: 16px;
+}
+.bonsai-queue-item.list-row {
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+.bonsai-queue-row {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding-inline: 8px;
+  border-radius: 4px;
+}
+.bonsai-queue-row:hover {
+  background: var(--stipe-surface-raised);
+}
+.bonsai-queue-row:focus-visible {
+  outline: 2px solid var(--stipe-fg);
+  outline-offset: -2px;
+}
+.bonsai-queue-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonsai-queue-number,
+.bonsai-preview-file {
+  font-family: var(--font-mono);
+}
+.bonsai-queue-repo,
+.bonsai-queue-ahead,
+.bonsai-queue-row time {
+  display: none;
+  color: var(--stipe-fg-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.bonsai-queue-status-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bonsai-queue-row .bonsai-agent-name {
+  max-width: 72px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.bonsai-queue-preview {
+  display: none;
+  min-width: 0;
+  border-left: 1px solid var(--stipe-hairline);
+  padding-left: 24px;
+}
+.bonsai-queue-preview h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.bonsai-preview-branch {
+  overflow-wrap: anywhere;
+  color: var(--stipe-fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  margin-bottom: 24px;
+}
+.bonsai-preview-readiness {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.bonsai-preview-file.list-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+}
+.bonsai-preview-file > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonsai-preview-file > span:last-child {
+  white-space: nowrap;
+  color: var(--stipe-fg-muted);
+}
+.bonsai-open-change {
+  margin-top: 24px;
+  height: 32px;
+  min-height: 0;
+}
+.bonsai-repository-head,
+.bonsai-repository-row.list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 65px;
+  gap: 12px;
+  align-items: center;
+  height: 32px;
+  min-height: 0;
+  padding: 0 8px;
+}
+.bonsai-repository-row > a {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonsai-repository-row > span,
+.bonsai-repository-row time {
+  color: var(--stipe-fg-muted);
+  font-size: 11px;
+}
+.bonsai-repository-description,
+.bonsai-repository-forks,
+.bonsai-repository-activity {
+  display: none;
+}
+.bonsai-home-first-run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  max-width: 440px;
+  margin: 64px auto;
+  text-align: center;
+}
+.bonsai-home-first-run h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+.bonsai-home-first-run p {
+  color: var(--stipe-fg-muted);
+}
+.bonsai-home-first-run button,
+.bonsai-queue-list > button {
+  min-height: 0;
+  height: 32px;
+}
+@media (min-width: 1024px) {
+  .bonsai-queue-row[aria-pressed="true"] {
+    background: var(--stipe-surface-selected);
+  }
+  .bonsai-queue-layout {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  }
+  .bonsai-queue-preview {
+    display: block;
+  }
+  .bonsai-queue-repo,
+  .bonsai-queue-ahead,
+  .bonsai-queue-row time {
+    display: inline;
+  }
+  .bonsai-queue-status-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-size: 11px;
+  }
+  .bonsai-queue-repo {
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bonsai-repository-head,
+  .bonsai-repository-row.list-row {
+    grid-template-columns: 180px minmax(0, 1fr) 64px 64px 80px 90px;
+  }
+  .bonsai-repository-description,
+  .bonsai-repository-forks,
+  .bonsai-repository-activity {
+    display: block;
+  }
+  .bonsai-repository-description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.bonsai-new-repository button,
+.bonsai-new-repository input:not([type="checkbox"]) {
+  min-height: 0;
+  height: 32px;
+}
+
+.bonsai-repository-head {
+  color: var(--stipe-fg-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.bonsai-done-expanded {
+  transform: rotate(90deg);
+}
