@@ -39,7 +39,9 @@
 .bonsai-change-row > a:hover {
   background: var(--stipe-surface-raised);
 }
-.bonsai-change-title {
+.bonsai-change-title,
+.bonsai-change-source-repo,
+.bonsai-change-row .bonsai-agent-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -49,12 +51,13 @@
 .bonsai-change-source {
   font-family: var(--font-mono);
 }
-.bonsai-change-source,
-.bonsai-change-row .bonsai-agent-name {
+.bonsai-change-source {
+  display: flex;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.bonsai-change-source-refs {
+  flex-shrink: 0;
+  white-space: pre;
 }
 .bonsai-change-source,
 .bonsai-change-distance,
@@ -87,19 +90,12 @@
   }
   .bonsai-change-source,
   .bonsai-change-distance,
-  .bonsai-change-row time {
+  .bonsai-change-row .bonsai-agent-name {
     display: none;
   }
   .bonsai-change-row > a {
-    grid-template-columns: 70px 28px minmax(0, 1fr) 72px;
+    grid-template-columns: 70px 28px minmax(0, 1fr) 56px;
     gap: 6px;
-  }
-  .bonsai-change-row .bonsai-agent-name {
-    max-width: 72px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 11px;
   }
 }
 

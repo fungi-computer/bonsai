@@ -40,7 +40,12 @@ export function ChangeRows({
             <span className="bonsai-change-title">{change.title}</span>
             <AgentName name={change.openedBy} colors={colors} />
             <span className="bonsai-change-source">
-              {change.sourceRepo}/{change.sourceRef} → {change.targetRef}
+              <span className="bonsai-change-source-repo">
+                {change.sourceRepo}
+              </span>
+              <span className="bonsai-change-source-refs">
+                /{change.sourceRef} → {change.targetRef}
+              </span>
             </span>
             <span className="bonsai-change-distance">
               {change.state === "open" ? (

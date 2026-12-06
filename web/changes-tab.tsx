@@ -68,7 +68,8 @@ export function ChangesTab({
                 {value.charAt(0).toUpperCase() + value.slice(1)}{" "}
                 {counts.data ? (
                   <span className="bonsai-changes-count">
-                    {counts.data[value]}
+                    {counts.data[value] +
+                      (value === "open" ? counts.data.merging : 0)}
                   </span>
                 ) : null}
               </TabsTrigger>

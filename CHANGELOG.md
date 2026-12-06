@@ -1,5 +1,25 @@
 # @fungi.computer/bonsai
 
+## 0.21.2
+
+### Patch Changes
+
+- Changes since 0.21.1:
+
+  - fix(bonsai): keep merging changes and row context visible
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.1.0
+  - @fungi.computer/agar@0.35.0
+  - @fungi.computer/oyster@0.72.0
+  - @fungi.computer/trellis@0.31.7
+  - @fungi.computer/braid@0.6.40
+  - @fungi.computer/nacre@0.13.3
+  - @fungi.computer/workflows-wire@0.7.41
+
 ## 0.21.1
 
 ### Patch Changes

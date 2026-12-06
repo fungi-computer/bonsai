@@ -167,7 +167,9 @@ export function Queue({ colors }: { colors: AgentColors }) {
             <span className="bonsai-queue-number">#{change.number}</span>
             <span className="bonsai-queue-title">{change.title}</span>
             <AgentName name={change.openedBy} colors={colors} />
-            <span className="bonsai-queue-ahead">{change.ahead} ahead</span>
+            <span className="bonsai-queue-ahead">
+              {change.state === "open" ? `${String(change.ahead)} ahead` : null}
+            </span>
             <time>{relativeTime(change.updatedAt)}</time>
           </button>
         </DataRow>

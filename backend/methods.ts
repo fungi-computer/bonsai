@@ -821,7 +821,7 @@ const definition = defineAppBackend<BonsaiMethodContext>({
     }),
     "changes.list": defineAppMethod({
       description:
-        "Stored proposals for a canonical repository, with pinned review status.",
+        "Stored proposals for a canonical repository, with pinned review status. The open filter includes merging Changes.",
       effect: "read",
       requires: ["git.repository"],
       input: z.strictObject({

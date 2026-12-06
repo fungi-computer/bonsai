@@ -203,14 +203,19 @@ and a key, and the same methods reach agents through Oyster's MCP endpoint; see
 [Git, keys and MCP](https://github.com/fungi-computer/oyster#git-keys-and-mcp).
 Bonsai's own UI uses the same API.
 
-| Area         | Methods                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repositories | `repos.list`, `repos.get`, `repos.create`, `repos.fork`, `repos.delete`, `branches.options`                                                                                                               |
-| Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `issues.read`                                                                                                      |
-| History      | `commits.list`, `commits.get`, `graph.get`, `activity.list`, `actors.list`                                                                                                                                |
-| Changes      | `changes.list`, `changes.get`, `changes.open`, `changes.approve`, `changes.requestChanges`, `changes.comment`, `changes.comments`, `changes.resolveComment`, `changes.merge`, `changes.close`, `sync`     |
-| Checks       | `checks.request`, `checks.report`                                                                                                                                                                         |
-| Apps (owner) | `apps.register`, `apps.fork`, `apps.startBuildWorkflow`, `apps.buildWorkflowRuns`, `apps.buildWorkflowRun`, `apps.build`, `apps.buildStatus`, `apps.buildObservation`, `apps.verifyBuild`, `apps.install` |
+| Area         | Methods                                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repositories | `repos.list`, `repos.get`, `repos.create`, `repos.fork`, `repos.delete`, `branches.options`                                                                                                                             |
+| Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `issues.read`                                                                                                                    |
+| History      | `commits.list`, `commits.get`, `graph.get`, `activity.list`, `actors.list`                                                                                                                                              |
+| Changes      | `changes.list`, `changes.counts`, `changes.get`, `changes.open`, `changes.approve`, `changes.requestChanges`, `changes.comment`, `changes.comments`, `changes.resolveComment`, `changes.merge`, `changes.close`, `sync` |
+| Checks       | `checks.request`, `checks.report`                                                                                                                                                                                       |
+| Apps (owner) | `apps.register`, `apps.fork`, `apps.startBuildWorkflow`, `apps.buildWorkflowRuns`, `apps.buildWorkflowRun`, `apps.build`, `apps.buildStatus`, `apps.buildObservation`, `apps.verifyBuild`, `apps.install`               |
+
+`changes.counts({ repo })` returns separate stored `open`, `merging`, `merged`
+and `closed` counts visible to the caller, without loading review details or
+reading Git. `changes.list({ repo, state: "open" })` includes merging Changes;
+the UI's Open total adds `open + merging`.
 
 ### Observe a build
 

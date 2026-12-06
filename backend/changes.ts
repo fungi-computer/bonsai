@@ -125,7 +125,12 @@ export async function changes(
   const listing = () =>
     bonsai.state
       .changes(repo)
-      .filter((row) => state === undefined || row.state === state);
+      .filter(
+        (row) =>
+          state === undefined ||
+          row.state === state ||
+          (state === "open" && row.state === "merging"),
+      );
   const listed = listing();
   const identity = (rows: ChangeRecord[]) =>
     rows.map((row) => [
