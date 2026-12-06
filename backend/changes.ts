@@ -108,6 +108,11 @@ async function describeChange(
   };
 }
 
+export function counts(bonsai: Bonsai, repo: string) {
+  known(bonsai, repo);
+  return bonsai.state.changeCounts(repo);
+}
+
 export async function changes(
   bonsai: Bonsai,
   actor: BonsaiActor,

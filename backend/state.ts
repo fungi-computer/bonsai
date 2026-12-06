@@ -36,6 +36,7 @@ import {
   type ReviewComment,
   check,
   type ChangeRecord,
+  type ChangeCounts,
   type Approval,
   type Check,
   type Activity,
@@ -648,6 +649,30 @@ export class BonsaiState {
       );
       return true;
     });
+  }
+
+  /** Count saved states without loading Change details or rebuilding Git copies. */
+  changeCounts(repo: string): ChangeCounts {
+    const groups = this.rows(
+      changeRecord
+        .pick({
+          repo: true,
+          sourceRepo: true,
+          openedBy: true,
+          openedKind: true,
+          state: true,
+        })
+        .extend({ count: z.number().int().nonnegative() }),
+      `SELECT repo, source_repo AS sourceRepo, opened_by AS openedBy,
+        opened_kind AS openedKind, state, COUNT(*) AS count
+       FROM changes WHERE repo = ?
+       GROUP BY repo, source_repo, opened_by, opened_kind, state`,
+      repo,
+    );
+    const counts = { open: 0, merging: 0, merged: 0, closed: 0 };
+    for (const group of groups)
+      if (this.visibleChange(group)) counts[group.state] += group.count;
+    return counts;
   }
 
   changes(repo: string | null): ChangeRecord[] {

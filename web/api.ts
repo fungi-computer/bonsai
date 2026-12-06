@@ -15,6 +15,7 @@ import {
   agentPage,
   changeDetail,
   changePage,
+  changeCounts,
   commitDetail,
   graph,
   issueFiles,
@@ -93,6 +94,12 @@ export const useIssueFiles = (name: string, ref: string) =>
   useQuery({
     queryKey: ["issues", name, ref],
     queryFn: () => callMethod("issues.read", { repo: name, ref }, issueFiles),
+  });
+
+export const useChangeCounts = (repo: string) =>
+  useQuery({
+    queryKey: ["changes", repo, "counts"],
+    queryFn: () => callMethod("changes.counts", { repo }, changeCounts),
   });
 
 export const useChanges = (name: string) =>

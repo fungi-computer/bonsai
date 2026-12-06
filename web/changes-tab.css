@@ -26,7 +26,10 @@
   display: block;
 }
 .bonsai-change-row > a {
-  display: flex;
+  display: grid;
+  grid-template-columns:
+    90px 40px minmax(0, 1fr) 100px minmax(100px, 220px)
+    140px 56px;
   gap: 12px;
   align-items: center;
   height: 32px;
@@ -38,7 +41,6 @@
 }
 .bonsai-change-title {
   min-width: 0;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -47,8 +49,9 @@
 .bonsai-change-source {
   font-family: var(--font-mono);
 }
-.bonsai-change-source {
-  max-width: 30%;
+.bonsai-change-source,
+.bonsai-change-row .bonsai-agent-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -75,7 +78,7 @@
   height: 32px;
   min-height: 0;
 }
-@media (max-width: 700px) {
+@media (max-width: 1100px) {
   .bonsai-changes-controls {
     flex-wrap: wrap;
   }
@@ -88,6 +91,7 @@
     display: none;
   }
   .bonsai-change-row > a {
+    grid-template-columns: 70px 28px minmax(0, 1fr) 72px;
     gap: 6px;
   }
   .bonsai-change-row .bonsai-agent-name {
@@ -97,16 +101,6 @@
     text-overflow: ellipsis;
     font-size: 11px;
   }
-}
-
-.bonsai-changes-recovery {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.bonsai-changes-recovery button {
-  height: 32px;
-  min-height: 0;
 }
 
 .bonsai-changes-count {

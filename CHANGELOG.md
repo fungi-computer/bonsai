@@ -1,5 +1,18 @@
 # @fungi.computer/bonsai
 
+## 0.21.1
+
+### Patch Changes
+
+- Changes since 0.21.0:
+
+  - fix(bonsai): load changes lazily and quiet list recovery
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.71.8
+  - @fungi.computer/trellis@0.31.6
+
 ## 0.21.0
 
 ### Minor Changes

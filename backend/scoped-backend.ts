@@ -31,6 +31,7 @@ const scopedMethods = new Set([
   "commits.get",
   "graph.get",
   "changes.list",
+  "changes.counts",
   "changes.get",
   "changes.open",
   "changes.approve",

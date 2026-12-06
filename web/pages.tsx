@@ -8,7 +8,7 @@ import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
 import { RepoSettings } from "./repo-settings.js";
 /** Bonsai's pages: the repository list, a repository, and a commit. */
 import { useMemo } from "react";
-import { useAgents, useRepo, useChanges, type LiveState } from "./api.js";
+import { useAgents, useRepo, useChangeCounts, type LiveState } from "./api.js";
 import { agentColors, Failure, Loading, type AgentColors } from "./parts.js";
 import { type Route } from "./router.js";
 import { IssuesPanel } from "./issues-panel.js";
@@ -36,11 +36,8 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
   const detail = useRepo(route.repo);
   useRepositoryChrome(route, detail.data);
   const family = route.repo.split("--")[0] ?? route.repo;
-  const changeList = useChanges(family);
-  const openChanges =
-    changeList.data?.changes.filter(
-      (item) => item.state === "open" || item.state === "merging",
-    ).length ?? 0;
+  const counts = useChangeCounts(family);
+  const openChanges = (counts.data?.open ?? 0) + (counts.data?.merging ?? 0);
   const colors = useColors();
   if (detail.isPending || detail.isError)
     return (

@@ -12,15 +12,13 @@ import { href, Link } from "./router.js";
 export function ChangeRows({
   changes,
   colors,
-  limit,
 }: {
   changes: readonly Change[];
   colors: AgentColors;
-  limit?: number;
 }) {
   return (
     <DataList density="compact" className="bonsai-change-list">
-      {changes.slice(0, limit).map((change) => (
+      {changes.map((change) => (
         <DataRow
           key={`${change.repo}:${String(change.number)}`}
           className="bonsai-change-row"
@@ -45,8 +43,12 @@ export function ChangeRows({
               {change.sourceRepo}/{change.sourceRef} → {change.targetRef}
             </span>
             <span className="bonsai-change-distance">
-              {change.ahead} ahead
-              {change.behind ? ` · ${String(change.behind)} behind` : ""}
+              {change.state === "open" ? (
+                <>
+                  {change.ahead} ahead
+                  {change.behind ? ` · ${String(change.behind)} behind` : ""}
+                </>
+              ) : null}
             </span>
             <time>{relativeTime(change.updatedAt)}</time>
           </Link>

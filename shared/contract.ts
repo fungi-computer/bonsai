@@ -389,6 +389,13 @@ const change = changeRecord.extend({
   behind: z.number(),
 });
 export type Change = z.infer<typeof change>;
+export const changeCounts = z.strictObject({
+  open: z.number().int().nonnegative(),
+  merging: z.number().int().nonnegative(),
+  merged: z.number().int().nonnegative(),
+  closed: z.number().int().nonnegative(),
+});
+export type ChangeCounts = z.infer<typeof changeCounts>;
 export const changePage = z.strictObject({
   changes: z.array(change),
   next: z.string().optional(),

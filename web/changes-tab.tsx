@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Tabs,
   TabsList,
@@ -8,9 +8,14 @@ import {
 import { Input } from "@fungi.computer/caps/components/input";
 import { Button } from "@fungi.computer/caps/components/button";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
-import { useChangePages } from "./api.js";
+import { useChangePages, useChangeCounts } from "./api.js";
 import { ChangeRows } from "./change-rows.js";
-import { Failure, Loading, type AgentColors } from "./parts.js";
+import {
+  Failure,
+  Loading,
+  reportCaughtError,
+  type AgentColors,
+} from "./parts.js";
 import "./changes-tab.css";
 
 const states = ["open", "merged", "closed"] as const;
@@ -25,12 +30,15 @@ export function ChangesTab({
 }) {
   const [state, setState] = useState<ListState>("open");
   const [filter, setFilter] = useState("");
-  const queries = {
-    open: useChangePages(repo, "open"),
-    merged: useChangePages(repo, "merged"),
-    closed: useChangePages(repo, "closed"),
-  };
-  const query = queries[state];
+  const query = useChangePages(repo, state);
+  const counts = useChangeCounts(repo);
+  const partialError = query.data ? query.error : null;
+  useEffect(() => {
+    if (partialError) reportCaughtError(partialError);
+  }, [partialError]);
+  useEffect(() => {
+    if (counts.error) reportCaughtError(counts.error);
+  }, [counts.error]);
   const loaded = query.data?.pages.flatMap((page) => page.changes) ?? [];
   const search = filter.trim().toLowerCase();
   const shown = loaded.filter((change) =>
@@ -58,20 +66,9 @@ export function ChangesTab({
             {states.map((value) => (
               <TabsTrigger key={value} value={value}>
                 {value.charAt(0).toUpperCase() + value.slice(1)}{" "}
-                {queries[value].data ? (
-                  <span
-                    className="bonsai-changes-count"
-                    title={
-                      queries[value].hasNextPage
-                        ? "Loaded Changes; more available"
-                        : "Changes in this state"
-                    }
-                  >
-                    {queries[value].data.pages.reduce(
-                      (count, page) => count + page.changes.length,
-                      0,
-                    )}
-                    {queries[value].hasNextPage ? "+" : ""}
+                {counts.data ? (
+                  <span className="bonsai-changes-count">
+                    {counts.data[value]}
                   </span>
                 ) : null}
               </TabsTrigger>
@@ -110,47 +107,54 @@ export function ChangesTab({
                   }
                 />
               ) : null}
-              {query.error ? (
-                <div className="bonsai-changes-recovery">
-                  <Failure
-                    error={query.error}
-                    retry={() => {
-                      void (query.isFetchNextPageError
-                        ? query.fetchNextPage()
-                        : query.refetch());
-                    }}
-                  />
-                  {query.isFetchNextPageError ? (
+              {search || query.hasNextPage || query.error ? (
+                <div className="bonsai-changes-paging">
+                  {search ? (
+                    <span>
+                      {shown.length} shown · {loaded.length} loaded
+                    </span>
+                  ) : null}
+                  {query.error ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={query.isFetching}
+                        onClick={() => {
+                          void (query.isFetchNextPageError
+                            ? query.fetchNextPage()
+                            : query.refetch());
+                        }}
+                      >
+                        Retry
+                      </Button>
+                      {query.isFetchNextPageError ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={query.isFetching}
+                          onClick={() => {
+                            void query.refetch();
+                          }}
+                        >
+                          Refresh list
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : query.hasNextPage ? (
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={query.isFetching}
+                      disabled={query.isFetchingNextPage}
                       onClick={() => {
-                        void query.refetch();
+                        void query.fetchNextPage();
                       }}
                     >
-                      Refresh list
+                      {query.isFetchingNextPage ? "Loading…" : "Load more"}
                     </Button>
                   ) : null}
                 </div>
               ) : null}
-              <div className="bonsai-changes-paging">
-                <span>
-                  {shown.length} shown · {loaded.length} loaded
-                </span>
-                {query.hasNextPage ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={query.isFetchingNextPage}
-                    onClick={() => {
-                      void query.fetchNextPage();
-                    }}
-                  >
-                    {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                  </Button>
-                ) : null}
-              </div>
             </>
           )}
         </TabsContent>

@@ -73,6 +73,7 @@ import {
   agentPage,
   changeDetail,
   changePage,
+  changeCounts,
   commitDetail,
   graph,
   issueFiles,
@@ -808,6 +809,15 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: z.union([graph, readCopyRebuilding]),
       handler: (input, context) =>
         readCopyResponse(() => service.buildGraph(context.bonsai, input.repo)),
+    }),
+    "changes.counts": defineAppMethod({
+      description:
+        "Count stored Changes by state without loading their review details.",
+      effect: "read",
+      requires: ["git.repository"],
+      input: z.strictObject({ repo }),
+      output: changeCounts,
+      handler: (input, context) => changes.counts(context.bonsai, input.repo),
     }),
     "changes.list": defineAppMethod({
       description:
