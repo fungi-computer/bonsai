@@ -1,5 +1,16 @@
 # @fungi.computer/bonsai
 
+## 0.21.16
+
+### Patch Changes
+
+- Changes since 0.21.15:
+
+  - fix(bonsai): finish merging and source row labels
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.74.7
+
 ## 0.21.15
 
 ### Patch Changes

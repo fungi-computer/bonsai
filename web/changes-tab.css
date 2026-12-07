@@ -55,6 +55,10 @@
   display: flex;
   min-width: 0;
 }
+.bonsai-change-source-repo {
+  direction: rtl;
+  text-align: right;
+}
 .bonsai-change-source-refs {
   flex-shrink: 0;
   white-space: pre;

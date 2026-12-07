@@ -41,7 +41,7 @@ export function ChangeRows({
             <AgentName name={change.openedBy} colors={colors} />
             <span className="bonsai-change-source">
               <span className="bonsai-change-source-repo">
-                {change.sourceRepo}
+                <bdi dir="ltr">{change.sourceRepo}</bdi>
               </span>
               <span className="bonsai-change-source-refs">
                 /{change.sourceRef} → {change.targetRef}
@@ -53,6 +53,8 @@ export function ChangeRows({
                   {change.ahead} ahead
                   {change.behind ? ` · ${String(change.behind)} behind` : ""}
                 </>
+              ) : change.state === "merging" ? (
+                "merging"
               ) : null}
             </span>
             <time>{relativeTime(change.updatedAt)}</time>
