@@ -1,7 +1,6 @@
 import { relativeTime } from "../shared/presentation.js";
-/** Shared pieces composed from Caps: agent marks, the activity feed, sparklines. */
+/** Shared pieces composed from Caps: agent names, the activity feed, sparklines. */
 import { Button } from "@fungi.computer/caps/components/button";
-import { Monogram } from "@fungi.computer/caps/components/monogram";
 import { LoadingState } from "@fungi.computer/caps/blocks/loading-state";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { useListMotion } from "@fungi.computer/caps/lib/reorder-motion";
@@ -26,25 +25,6 @@ export function agentColors(agents: readonly Agent[] | undefined): AgentColors {
       agent.name,
       { color: agent.color, kind: agent.kind, you: agent.you === true },
     ]),
-  );
-}
-
-export function AgentMark({
-  name,
-  colors,
-  size = "default",
-}: {
-  name: string;
-  colors: AgentColors;
-  size?: "default" | "lg";
-}) {
-  return (
-    <Monogram
-      name={actorLabel(name, colors.get(name)?.you)}
-      seed={name}
-      size={size}
-      data-agent-slot={colors.get(name)?.color}
-    />
   );
 }
 

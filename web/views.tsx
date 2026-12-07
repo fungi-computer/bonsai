@@ -84,9 +84,11 @@ const addedTextCSS =
 
 export function DiffView({
   file,
+  mode = "unified",
   contextLines,
 }: {
   file: FileDiff;
+  mode?: "unified" | "split";
   contextLines?: number | undefined;
 }) {
   const themeType = useThemeType();
@@ -99,7 +101,7 @@ export function DiffView({
     [file.path, file.newText],
   );
   const options: NonNullable<MultiFileDiffProps<undefined>["options"]> = {
-    diffStyle: "unified",
+    diffStyle: mode,
     overflow: "scroll",
     themeType,
     theme: pierreTheme,

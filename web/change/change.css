@@ -1,0 +1,285 @@
+/* Review geometry is local to the Change surface; Caps owns component finish. */
+.change-files,
+.change-merge-box {
+  min-width: 0;
+  color: var(--color-base-content);
+  font-size: var(--text-sm);
+}
+.change-files-summary,
+.change-readiness-row {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+.change-files-summary {
+  padding-inline: var(--spacing-sm);
+  color: var(--stipe-fg-muted);
+}
+.change-file-list.list.list-sm > .change-file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: 32px;
+  min-height: 0;
+  padding: 0 var(--spacing-sm);
+  border-radius: 0;
+  box-sizing: border-box;
+}
+.change-file-row[data-selected] {
+  background: var(--color-base-200);
+  box-shadow: inset 2px 0 var(--color-primary);
+}
+.change-file-row[data-viewed] .change-file-path {
+  color: var(--stipe-fg-muted);
+}
+.change-file-row > .change-file-open {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+}
+.change-file-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  /* Cut the directory, not the file name, when a Conflict badge takes room. */
+  direction: rtl;
+  text-align: left;
+}
+.change-file-row > .caps-status {
+  flex: none;
+}
+.change-file-totals {
+  display: flex;
+  gap: var(--spacing-xs);
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--stipe-fg-muted);
+}
+.change-merge-box {
+  padding: var(--spacing-md);
+}
+.change-readiness-row .caps-status,
+.change-check-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-readiness-detail {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--stipe-fg-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.change-check-facts {
+  margin-top: var(--spacing-lg);
+}
+.change-readiness-row > a {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.change-moved {
+  color: var(--color-error);
+  margin-block: var(--spacing-sm);
+}
+.change-page {
+  min-width: 0;
+  padding-bottom: 48px;
+}
+.bonsai-page:has(.change-page) {
+  max-width: none;
+}
+.change-title-block {
+  padding-block: var(--spacing-lg);
+}
+.change-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md);
+}
+.change-title-line h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.change-meta {
+  color: var(--stipe-fg-muted);
+  font-size: var(--text-xs);
+  line-height: 1.8;
+  margin-block: var(--spacing-xs);
+  overflow-wrap: anywhere;
+}
+.change-tabs,
+.change-diff-pane {
+  min-width: 0;
+}
+.change-tab-list.tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  height: 32px;
+  min-height: 0;
+  overflow-x: auto;
+  gap: var(--spacing-sm);
+}
+.change-tab-list.tabs > .tab {
+  height: 32px;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding-block: 0;
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.change-review-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.change-merge-box {
+  grid-row: 1;
+  border-bottom: 1px solid var(--color-base-300);
+}
+.change-file-sidebar {
+  min-width: 0;
+}
+.change-file-sidebar summary {
+  height: 32px;
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.change-diff-pane {
+  padding-block: var(--spacing-sm);
+}
+.change-diff-pane .bonsai-diff-file {
+  margin-block: var(--spacing-sm);
+  border-radius: 0;
+}
+.change-diff-pane .bonsai-pierre {
+  overflow: hidden;
+}
+.change-diff-toolbar.tabs {
+  justify-content: flex-end;
+}
+.change-phone-actions {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+  justify-content: flex-end;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-sm);
+  border-top: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  z-index: 20;
+}
+.change-phone-actions .btn {
+  height: 28px;
+  min-height: 0;
+}
+.change-commit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 32px;
+  padding-block: 0;
+}
+.change-commit-row > a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-loading {
+  padding: var(--spacing-lg);
+  border: 1px solid var(--color-base-300);
+}
+@media (min-width: 1024px) {
+  .change-review-grid {
+    grid-template-columns: 280px minmax(0, 1fr) 280px;
+  }
+  .change-file-sidebar {
+    padding-right: var(--spacing-sm);
+  }
+  .change-merge-box {
+    grid-row: auto;
+    border-bottom: 0;
+    border-left: 1px solid var(--color-base-300);
+  }
+  .change-diff-pane {
+    padding: 0 var(--spacing-md);
+  }
+}
+
+.change-checks {
+  max-width: 860px;
+  min-width: 0;
+}
+.change-checks-toolbar,
+.change-check-heading,
+.change-check-reporter {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  height: 32px;
+  font-size: var(--text-xs);
+}
+.change-checks-toolbar {
+  justify-content: space-between;
+}
+.change-checks-toolbar .btn {
+  height: 28px;
+  min-height: 0;
+}
+.change-check-heading .caps-status {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.change-check-heading > span:last-child,
+.change-check-reporter {
+  color: var(--stipe-fg-muted);
+}
+.change-check-reporter > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-check-reporter > span:last-child {
+  white-space: nowrap;
+}
+.change-check-report {
+  padding-block: var(--spacing-md);
+  border-bottom: 1px solid var(--color-base-300);
+}
+.change-check-summary {
+  padding: var(--spacing-md);
+  margin-block: var(--spacing-sm);
+  background: var(--color-base-200);
+  border: 1px solid var(--color-base-300);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+}
+.change-check-report > a {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  font-size: var(--text-xs);
+}
+.change-checks-requested {
+  font-size: var(--text-sm);
+  color: var(--stipe-fg-muted);
+  margin-block: var(--spacing-sm);
+}

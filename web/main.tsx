@@ -1,5 +1,5 @@
 import { HomePage } from "./home/home-page.js";
-import { ChangePage } from "./change-page.js";
+import { ChangePage } from "./change/change-page.js";
 import { useAppContext, useWindowStatus } from "@fungi.computer/agar/react";
 import { mountApp } from "@fungi.computer/agar-browser/react";
 import type { AppRoot } from "@fungi.computer/agar";

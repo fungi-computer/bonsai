@@ -141,9 +141,10 @@ export const useGraph = (name: string, enabled = true) =>
     enabled,
   });
 
-export const useEvents = (repo: string | null) =>
+export const useEvents = (repo: string | null, enabled = true) =>
   useQuery({
     queryKey: ["events", repo],
+    enabled,
     queryFn: () =>
       callMethod("activity.list", { repo, limit: 60 }, activityPage),
   });

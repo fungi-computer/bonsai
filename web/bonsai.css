@@ -229,20 +229,6 @@ body {
   flex: 1;
   min-height: 0;
 }
-.bonsai-file {
-  min-width: 0;
-  overflow: hidden;
-}
-.bonsai-file > header {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--spacing-sm) var(--spacing-md);
-}
-
-.bonsai-commit-list .list-row {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-}
 
 /* Network */
 .bonsai-network-panel {
@@ -375,10 +361,6 @@ body {
 .bonsai-pierre {
   --diffs-font-family: var(--font-mono);
 }
-.bonsai-file .bonsai-pierre {
-  max-height: 70vh;
-  overflow: auto;
-}
 .bonsai-markdown {
   max-width: none;
   padding: var(--spacing-lg) var(--spacing-xl);
@@ -388,28 +370,15 @@ body {
 .bonsai-change-body > .bonsai-markdown {
   padding-inline: 0;
 }
-/* Tile bodies start at the tile's own padding, like the text around them. */
-.bonsai-next-list > .list-row {
-  padding-inline: 0;
-}
-.bonsai-tile-content .caps-screen-cells {
-  margin-inline: calc(var(--spacing-md) * -1);
+.bonsai-change-list .list-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 .bonsai-repo .caps-copy-field-value {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.bonsai-conflict {
-  margin-top: var(--spacing-sm);
-}
-.bonsai-merge-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-md);
 }
 /* Tabs */
 .bonsai-commit-body {
@@ -520,22 +489,6 @@ body {
 .bonsai-insight-actions select {
   max-width: 190px;
 }
-.bonsai-tile-content {
-  min-width: 0;
-}
-.bonsai-tile-content svg:not(.lucide) {
-  max-width: 100%;
-}
-.bonsai-tile-content > svg {
-  display: block;
-  width: 100%;
-  height: 145px;
-}
-.bonsai-tile-content svg text {
-  font-family: inherit;
-  font-size: 12px;
-  fill: var(--color-base-content);
-}
 .bonsai-chart-note {
   margin: 0 0 9px;
 }
@@ -580,24 +533,6 @@ body {
 }
 .bonsai-file-counts code {
   overflow-wrap: anywhere;
-}
-.bonsai-tile-content details {
-  margin: 8px 0;
-}
-
-.bonsai-tile-content > .bonsai-age-chart {
-  height: 110px;
-}
-.bonsai-tile-content > .bonsai-contributor-chart {
-  height: 140px;
-}
-
-.bonsai-tile-content > .bonsai-actor-bar {
-  height: 16px;
-  margin: 8px 0;
-}
-.bonsai-tile-content > .bonsai-calendar-chart {
-  height: 130px;
 }
 .bonsai-recent-head {
   opacity: 0.7;

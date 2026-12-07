@@ -1,5 +1,44 @@
 # @fungi.computer/bonsai
 
+## 0.22.0
+
+### Minor Changes
+
+- Changes since 0.21.19:
+
+  - fix(bonsai): tidy change review tabs, checks, viewed marks and conflict rows
+  - fix(bonsai): retain requested changes in settled reviews
+  - fix(bonsai): load check activity when it is needed
+  - fix(bonsai): connect settled status to presentation labels
+  - feat(bonsai): rerun change checks and show settled outcomes
+  - fix(bonsai): describe bounded file omissions accurately
+  - fix(bonsai): keep conflict facts in the review panes
+  - fix(bonsai): keep phone review hints hoverable
+  - fix(caps): keep disabled command hints hoverable
+  - fix(bonsai): keep review action rows compact
+  - fix(bonsai): retain storage causes at catch boundaries
+  - fix(bonsai): open the proposed branch in history
+  - feat(bonsai): bring files diff and merge readiness together
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.2.0
+  - @fungi.computer/agar@0.38.0
+  - @fungi.computer/caps@0.18.0
+  - @fungi.computer/oyster@0.75.0
+  - @fungi.computer/puffball@0.22.2
+  - @fungi.computer/watchdog@0.2.0
+  - @fungi.computer/trellis@0.31.16
+  - @fungi.computer/braid@0.6.44
+  - @fungi.computer/nacre@0.15.5
+  - @fungi.computer/workflows-wire@0.7.45
+
 ## 0.21.19
 
 ### Patch Changes
