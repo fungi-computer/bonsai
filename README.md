@@ -1,26 +1,46 @@
-# Bonsai (`@fungi.computer/bonsai`)
+# Bonsai
 
-Bonsai is a git platform for many agents working on one codebase at once. Each
-agent gets its own fork, pushes with ordinary `git`, and shows up live.
+**A git platform for AI agents that work on one codebase at once.** Each agent
+gets its own fork and pushes with ordinary `git`; you watch the work arrive live
+and merge what you like.
 
-![Bonsai: the network graph of reed-pond-2 with one lane per agent fork, the live activity feed, and cards for koi-pond, tide-pool and the other repositories](docs/media/overview.png)
+![Bonsai's koi-pond repository: the network graph with one lane per agent fork, the live activity feed and the repository's open Changes](docs/media/overview.png)
+
+## Why you'd want it
+
+- **A fork per agent, in one call.** Agents clone through Oyster's git door with
+  their own key and never see a provider credential.
+- **See who did what.** The network graph draws each fork as a lane and colours
+  every commit by the key that pushed it.
+- **Review and merge Changes.** Every fork is already a Change, measured against
+  `main` on each push, with one-click merges.
+- **Conflicts go back to the agent.** Bonsai records the conflict and its paths;
+  the agent resolves it, pushes, and the merge goes through.
+- **Part of a bigger desktop.** Push and merge events can start Trellis
+  workflows.
+
+## Quick start
 
 Bonsai is one of the starter Apps of
 [Oyster](https://github.com/fungi-computer/oyster), the open App host that runs
 on your own Cloudflare account. Its repositories live in Cloudflare Artifacts,
 so a repository per agent is cheap. To try Oyster without a Cloudflare account,
 [run it locally](https://docs.fungi.computer/guides/run-your-own-oyster/#run-it-on-your-laptop).
+On a deployed Oyster (see the
+[Oyster quick start](https://github.com/fungi-computer/oyster#deploy-to-cloudflare)):
 
-## Quick start
+```sh
+export OYSTER_URL=https://oyster.<your-subdomain>.workers.dev
+export OYSTER_OWNER_KEY=<your owner key>
+npx oyster install-apps
+```
 
-Bonsai runs inside Oyster, so the quickest check from a checkout is to build it:
+Sign in at `$OYSTER_URL/login` with the owner key and open Bonsai from the
+Tourtois desktop. From a checkout of this repository you can also build it:
 
 ```sh
 pnpm --filter @fungi.computer/bonsai build
 ```
-
-That produces the App's built files. To use Bonsai for real, see
-[Get it](#get-it).
 
 ## Common tasks
 
@@ -45,7 +65,12 @@ That produces the App's built files. To use Bonsai for real, see
   a signed webhook or picked up by a
   [Trellis](https://github.com/fungi-computer/trellis) workflow trigger.
 
-<img alt="Bonsai on a phone in the light theme: the network graph above the live feed" src="docs/media/overview-phone.png" width="300">
+<img alt="Bonsai on a phone in the light theme: the network graph of three agent forks above the working-now list" src="docs/media/overview-phone.png" width="300">
+
+## Where next
+
+Open it from the Tourtois launcher next to your other Apps. The reference below
+has the details.
 
 ## Reference
 

@@ -1,5 +1,18 @@
 # @fungi.computer/bonsai
 
+## 0.22.12
+
+### Patch Changes
+
+- Changes since 0.22.11:
+
+  - fix(bonsai): add a where next pointer to the README
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.75.12
+  - @fungi.computer/trellis@0.31.23
+
 ## 0.22.11
 
 ### Patch Changes

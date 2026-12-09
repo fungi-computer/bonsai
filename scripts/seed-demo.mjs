@@ -391,7 +391,7 @@ export async function seedDemo({
         seedEdits.morel[0].before,
         seedEdits.morel[0].after,
       );
-      await commit("morel", "Give the pond a brighter morning palette");
+      await commit("morel", "Brighter morning palette");
       await replace(
         morel,
         seedEdits.morel[1].path,
@@ -400,7 +400,7 @@ export async function seedDemo({
       );
       await commit("morel", "Draw gentle ripples around the lily pads");
       await append(morel, seedEdits.morel[2].path, seedEdits.morel[2].text);
-      await commit("morel", "Document the morning water and ripple animation");
+      await commit("morel", "Document the morning ripples");
     }
     const chanterelle = folders.chanterelle.directory;
     await replace(
@@ -426,7 +426,7 @@ export async function seedDemo({
       seedEdits.chanterelle[2].before,
       seedEdits.chanterelle[2].after,
     );
-    await commit("chanterelle", "Document the resizing pond and calmer koi");
+    await commit("chanterelle", "Document the resizing pond");
     const enoki = folders.enoki.directory;
     await replace(
       enoki,
@@ -443,10 +443,7 @@ export async function seedDemo({
     );
     await commit("enoki", "Make the koi visible against twilight water");
     await append(enoki, seedEdits.enoki[2].path, seedEdits.enoki[2].text);
-    await commit(
-      "enoki",
-      "Explain the twilight experiment and palette decision",
-    );
+    await commit("enoki", "Explain the twilight palette");
     const pushedHeads = new Map(
       await Promise.all(
         names.map(async (name) => [
