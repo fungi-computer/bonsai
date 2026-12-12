@@ -415,7 +415,7 @@ export function AppBuildPanel({ repo }: { repo: string }) {
                   "Internal error, ref bonsai-build-step";
                 return {
                   ...item,
-                  detail: cause,
+                  detail: undefined,
                   step: { ...item.step, errorMessage: cause },
                 };
               })}
@@ -450,7 +450,9 @@ export function AppBuildPanel({ repo }: { repo: string }) {
         {settled?.status === "interrupted" && showStored ? (
           <p role="status">Start a new build to retry.</p>
         ) : null}
-        {settled?.installation?.kind === "needs_consent" && showStored ? (
+        {settled?.installation?.kind === "needs_consent" &&
+        !workflowError &&
+        showStored ? (
           <p role="status">
             Needs owner consent. Automatic installation left any previous
             Release unchanged.
