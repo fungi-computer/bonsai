@@ -30,6 +30,7 @@
     "web",
     "shared",
     "test",
+    "workbench",
     "vite.config.ts",
     "vitest.config.ts"
   ]

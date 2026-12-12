@@ -1,5 +1,16 @@
 # @fungi.computer/bonsai
 
+## 0.22.55
+
+### Patch Changes
+
+- Changes since 0.22.54:
+
+  - fix(hub): show bonsai and trellis screenshots in bazaar
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.76.36
+
 ## 0.22.54
 
 ### Patch Changes
