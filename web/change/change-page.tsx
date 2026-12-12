@@ -363,6 +363,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             <Loading label="Loading change" />
           ) : (
             <Failure
+              what="Change"
               error={detail.error}
               retry={() => {
                 void detail.refetch();

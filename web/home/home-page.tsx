@@ -130,6 +130,7 @@ export function HomePage() {
             <section className="bonsai-home-frame" aria-label="Repositories">
               <h1>Repositories</h1>
               <Failure
+                what="Repositories"
                 error={repos.error}
                 retry={() => {
                   void repos.refetch();

@@ -47,6 +47,7 @@ function Preview({ change }: { change: Change }) {
         <Loading label="Loading Change preview" />
       ) : detail.isError ? (
         <Failure
+          what="Repository"
           error={detail.error}
           retry={() => {
             void detail.refetch();
@@ -181,6 +182,7 @@ export function Queue({ colors }: { colors: AgentColors }) {
       <h1>Changes</h1>
       {queue.error && queue.data.length === 0 ? (
         <Failure
+          what="Review queue"
           error={queue.error}
           retry={() => {
             void queue.refetch();

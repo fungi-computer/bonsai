@@ -284,6 +284,10 @@ export function AppBuildPanel({ repo }: { repo: string }) {
       </section>
       <section aria-labelledby="repository-build-title">
         <h2 id="repository-build-title">Build &amp; install</h2>
+        <p className="bonsai-settings-note">
+          Builds in a hosted Computer, verifies the Release, then installs it.
+          Only the owner may do this.
+        </p>
         <form
           className="bonsai-build-form"
           onSubmit={(event) => {
@@ -350,16 +354,13 @@ export function AppBuildPanel({ repo }: { repo: string }) {
             {build.isPending ? "Starting Workflow…" : "Build & install"}
           </Button>
         </form>
-        <p className="bonsai-settings-note">
-          Builds in a hosted Computer, verifies the Release, then installs it.
-          Only the owner may do this.
-        </p>
       </section>
       <section aria-label="Latest repository build">
         <h2>Latest build</h2>
         {status.isPending ? <p role="status">Loading latest build…</p> : null}
         {status.isError ? (
           <Failure
+            what="Latest build status"
             error={status.error}
             retry={() => {
               void status.refetch();
@@ -368,6 +369,7 @@ export function AppBuildPanel({ repo }: { repo: string }) {
         ) : null}
         {latest.isError ? (
           <Failure
+            what="Latest build"
             error={latest.error}
             retry={() => {
               void latest.refetch();
@@ -376,6 +378,7 @@ export function AppBuildPanel({ repo }: { repo: string }) {
         ) : null}
         {runs.isError ? (
           <Failure
+            what="Build runs"
             error={runs.error}
             retry={() => {
               void runs.refetch();
@@ -384,6 +387,7 @@ export function AppBuildPanel({ repo }: { repo: string }) {
         ) : null}
         {run.isError ? (
           <Failure
+            what="Build steps"
             error={run.error}
             retry={() => {
               void run.refetch();

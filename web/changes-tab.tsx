@@ -90,6 +90,7 @@ export function ChangesTab({
             <Loading label={`Loading ${state} Changes`} />
           ) : query.isError && !query.data ? (
             <Failure
+              what="Changes"
               error={query.error}
               retry={() => {
                 void query.refetch();

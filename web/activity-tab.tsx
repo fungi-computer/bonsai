@@ -69,6 +69,7 @@ export function ActivityTab({
           <Loading label="Loading network" />
         ) : graph.isError ? (
           <Failure
+            what="Activity graph"
             error={graph.error}
             retry={() => {
               void graph.refetch();
@@ -137,6 +138,7 @@ export function ActivityTab({
           <Loading label="Loading activity" />
         ) : events.isError ? (
           <Failure
+            what="Activity events"
             error={events.error}
             retry={() => {
               void events.refetch();
@@ -154,6 +156,7 @@ export function ActivityTab({
           <Loading label="Loading people" />
         ) : actors.isError ? (
           <Failure
+            what="Activity actors"
             error={actors.error}
             retry={() => {
               void actors.refetch();

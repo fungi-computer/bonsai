@@ -1,5 +1,19 @@
 # @fungi.computer/bonsai
 
+## 0.22.47
+
+### Patch Changes
+
+- Changes since 0.22.46:
+
+  - fix(bonsai): name the real cause and use the one section heading style in
+    repository settings
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.76.28
+  - @fungi.computer/trellis@0.32.9
+
 ## 0.22.46
 
 ### Patch Changes

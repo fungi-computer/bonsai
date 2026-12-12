@@ -180,6 +180,7 @@ export function IssuesPanel({
     return (
       <section aria-label="Issues" className="bonsai-issues-state">
         <Failure
+          what="Issue files"
           error={files.error}
           retry={() => {
             void files.refetch();
@@ -190,7 +191,11 @@ export function IssuesPanel({
   if (first.isError)
     return (
       <section aria-label="Issues" className="bonsai-issues-state">
-        <Failure error={first.error} retry={() => void first.refetch()} />
+        <Failure
+          what="Issues"
+          error={first.error}
+          retry={() => void first.refetch()}
+        />
       </section>
     );
   if (first.isPending)

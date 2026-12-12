@@ -30,7 +30,7 @@ function CommitReadState({
         {pending ? (
           <Loading label="Loading commit" />
         ) : (
-          <Failure error={error} retry={retry} />
+          <Failure what="Commit" error={error} retry={retry} />
         )}
       </Card>
     </div>

@@ -327,15 +327,19 @@ export function reportCaughtError(error: Error) {
   toast.error(error.message, { id: error.message });
 }
 
+/** Names what failed to load; the toast carries the real cause once. */
 export function Failure({
+  what,
   error,
   retry,
 }: {
+  what: string;
   error: unknown;
   retry?: () => void;
 }) {
-  const message =
+  const cause =
     error instanceof Error ? error.message : "Internal error, ref bonsai-read";
+  const message = `${what} didn't load: ${cause}`;
   useEffect(() => {
     toast.error(message, { id: message });
   }, [message]);
@@ -347,7 +351,7 @@ export function Failure({
       title={
         error instanceof ApiError && error.status === 404
           ? "Not found"
-          : "Couldn't load this"
+          : `${what} didn't load`
       }
       actions={
         retry ? (

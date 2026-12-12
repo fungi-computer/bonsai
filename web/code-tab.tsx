@@ -96,6 +96,7 @@ export function CodeTab({
     <Loading label="Loading files" />
   ) : files.isError ? (
     <Failure
+      what="Files"
       error={files.error}
       retry={() => {
         void files.refetch();
@@ -180,6 +181,7 @@ export function CodeTab({
             <Loading label="Loading files" />
           ) : files.isError ? (
             <Failure
+              what="Files"
               error={files.error}
               retry={() => {
                 void files.refetch();
@@ -365,6 +367,7 @@ export function CodeTab({
               <Loading label="Loading file" />
             ) : file.isError ? (
               <Failure
+                what="File"
                 error={file.error}
                 retry={() => {
                   void file.refetch();

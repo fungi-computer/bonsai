@@ -14,11 +14,9 @@
   font-weight: 700;
 }
 .bonsai-settings h2 {
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--stipe-fg-muted);
-  margin: 0 0 12px;
+  font-size: var(--text-base);
+  font-weight: 650;
+  margin: 0;
 }
 .bonsai-settings section {
   min-width: 0;
@@ -27,9 +25,6 @@
 }
 .bonsai-settings section > .btn {
   justify-self: start;
-}
-.bonsai-settings section h2 {
-  margin-bottom: 0;
 }
 .bonsai-build-form label,
 .bonsai-settings [role="status"] {
@@ -40,8 +35,9 @@
 }
 .bonsai-settings-note,
 .bonsai-settings-delete p {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--stipe-fg-muted);
+  max-width: 60ch;
 }
 .bonsai-build-form {
   display: flex;

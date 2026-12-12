@@ -53,6 +53,7 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
             <Loading label="Loading repository" />
           ) : (
             <Failure
+              what="Page"
               error={detail.error}
               retry={() => {
                 void detail.refetch();

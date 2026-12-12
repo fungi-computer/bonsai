@@ -176,6 +176,7 @@ export function HistoryTab({
   if (graph.isError)
     return (
       <Failure
+        what="History graph"
         error={graph.error}
         retry={() => {
           void graph.refetch();
@@ -185,6 +186,7 @@ export function HistoryTab({
   if (actors.isError)
     return (
       <Failure
+        what="History actors"
         error={actors.error}
         retry={() => {
           void actors.refetch();
@@ -245,6 +247,7 @@ export function HistoryTab({
               )}
               {pages.isError ? (
                 <Failure
+                  what="History pages"
                   error={pages.error}
                   retry={() => {
                     void pages.refetch();

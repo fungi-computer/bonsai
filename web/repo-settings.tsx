@@ -38,6 +38,7 @@ export function RepoSettings({ repo }: { repo: string }) {
         ) : null}
         {detail.isError ? (
           <Failure
+            what="Repository settings"
             error={detail.error}
             retry={() => {
               void detail.refetch();
