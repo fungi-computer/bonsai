@@ -1,3 +1,4 @@
+import { describeAppError } from "@fungi.computer/agar/errors";
 import { relativeTime } from "../shared/presentation.js";
 /** Shared pieces composed from Caps: agent names, the activity feed, sparklines. */
 import { Button } from "@fungi.computer/caps/components/button";
@@ -324,7 +325,9 @@ export function Loading({ label }: { label: string }) {
 }
 
 export function reportCaughtError(error: Error) {
-  toast.error(error.message, { id: error.message });
+  const message =
+    error.name === "AppError" ? describeAppError(error).message : error.message;
+  toast.error(message, { id: message });
 }
 
 /** Names what failed to load; the toast carries the real cause once. */

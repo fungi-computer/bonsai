@@ -1,5 +1,18 @@
 # @fungi.computer/bonsai
 
+## 0.22.77
+
+### Patch Changes
+
+- Changes since 0.22.76:
+
+  - fix(apps): restore workflow defaults and repository creation
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.78.2
+  - @fungi.computer/trellis@0.32.26
+
 ## 0.22.76
 
 ### Patch Changes
