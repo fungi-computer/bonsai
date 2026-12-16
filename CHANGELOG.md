@@ -1,5 +1,20 @@
 # @fungi.computer/bonsai
 
+## 0.22.100
+
+### Patch Changes
+
+- Changes since 0.22.99:
+
+  - fix(deployment): qualify journey failure and cache ownership
+  - fix(deployment): load app journey drivers through native node
+  - fix(deployment): qualify app-owned journey surfaces
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.82.1
+  - @fungi.computer/trellis@0.33.5
+
 ## 0.22.99
 
 ### Patch Changes

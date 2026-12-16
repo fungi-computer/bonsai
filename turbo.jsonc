@@ -2,6 +2,19 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    "typecheck": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tooling/deployment/journey/{surface-driver.ts,error-text.d.mts}",
+      ],
+    },
+    "test:merge": {
+      "dependsOn": ["build"],
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tooling/deployment/journey/{surface-driver.ts,error-text.mjs}",
+      ],
+    },
     // The checks template test reads Shed's backend declaration and the
     // Trellis App's templates; the storyboard template test builds Prints'
     // and Inkcap's method catalogs from their sources; the merge test loads
@@ -15,6 +28,7 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tooling/deployment/journey/{error-text.d.mts,error-text.mjs,surface-driver.ts}",
         "$TURBO_ROOT$/tooling/repository/scripts/{test-file-pool,proof-budget}.{mjs,d.mts}",
         "$TURBO_ROOT$/tooling/proof-runner/proof-time-bound.sh",
         "$TURBO_ROOT$/tooling/celld-platform/runtime/**",
