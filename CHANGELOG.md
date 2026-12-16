@@ -1,5 +1,23 @@
 # @fungi.computer/bonsai
 
+## 0.22.96
+
+### Patch Changes
+
+- Changes since 0.22.95:
+
+  - fix(oyster): preserve repository key scope in workflow nodes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/braid@0.7.2
+  - @fungi.computer/caps@0.21.1
+  - @fungi.computer/oyster@0.81.2
+  - @fungi.computer/trellis@0.33.2
+  - @fungi.computer/workflows-wire@0.7.76
+
 ## 0.22.95
 
 ### Patch Changes
