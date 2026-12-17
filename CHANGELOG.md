@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.23.0
+
+### Minor Changes
+
+- Changes since 0.22.106:
+
+  - feat(bonsai): show the empty repository and issue panes as the list state
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/caps@0.23.0
+  - @fungi.computer/nacre@0.16.31
+  - @fungi.computer/oyster@0.85.0
+  - @fungi.computer/trellis@0.35.0
+  - @fungi.computer/agar-browser@0.3.28
+  - @fungi.computer/braid@0.7.9
+  - @fungi.computer/workflows-wire@0.7.83
+
 ## 0.22.106
 
 ### Patch Changes

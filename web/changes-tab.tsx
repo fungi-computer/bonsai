@@ -101,6 +101,7 @@ export function ChangesTab({
               <ChangeRows changes={shown} colors={colors} />
               {shown.length === 0 ? (
                 <EmptyState
+                  variant="quiet"
                   title={search ? "No matching Changes" : `No ${state} Changes`}
                   description={
                     search

@@ -228,13 +228,18 @@ export function HistoryTab({
                   variant="quiet"
                   title="No matching commits"
                   description="Try another search or author filter."
-                  primaryAction={{
-                    label: "Show all history",
-                    onSelect: () => {
-                      setFilter("all");
-                      setSearch("");
-                    },
-                  }}
+                  actions={
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setFilter("all");
+                        setSearch("");
+                      }}
+                    >
+                      Show all history
+                    </Button>
+                  }
                 />
               ) : (
                 <CommitTree

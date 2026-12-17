@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useChrome } from "@fungi.computer/agar/react";
-import { Button } from "@fungi.computer/caps/components/button";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
   TabsContent,
 } from "@fungi.computer/caps/components/tabs";
-import { Sigil } from "@fungi.computer/sigils";
+import { FolderGit2, ShieldCheck } from "lucide-react";
+import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { useAgents, useRepos } from "../api.js";
 import { useHostGitAccess } from "../host-access.js";
 import { requestGitAccess } from "../transport.js";
@@ -53,31 +53,40 @@ function FirstRun({
     }
   }
   return (
-    <section className="bonsai-home-first-run" aria-label="Get started">
-      <Sigil name="bonsai" size={48} />
-      <h1>Keep code with your agents</h1>
-      <p>
-        Keep files and their history, with a separate working copy for each
-        agent.
-      </p>
-      {needsAccess ? (
-        <Button
-          disabled={asking}
-          onClick={() => {
-            void approve();
-          }}
-        >
-          {asking ? "Waiting for Git access…" : "Approve Git access"}
-        </Button>
-      ) : null}
-      <Button
-        variant={needsAccess || creating ? "outline" : "primary"}
-        disabled={needsAccess}
-        onClick={create}
-      >
-        New repository
-      </Button>
-    </section>
+    <div className="bonsai-home-first-run">
+      <EmptyState
+        variant="list"
+        title="No repositories yet"
+        description={
+          needsAccess
+            ? "Approve Git access first, then create a repository for your agents."
+            : "Keep files and their history, with a separate working copy for each agent."
+        }
+        actionList={[
+          ...(needsAccess
+            ? [
+                {
+                  label: asking
+                    ? "Waiting for Git access…"
+                    : "Approve Git access",
+                  icon: <ShieldCheck />,
+                  pending: asking,
+                  onSelect: () => {
+                    void approve();
+                  },
+                },
+              ]
+            : []),
+          {
+            label: "New repository",
+            icon: <FolderGit2 />,
+            disabled: needsAccess,
+            pending: creating,
+            onSelect: create,
+          },
+        ]}
+      />
+    </div>
   );
 }
 

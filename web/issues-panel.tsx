@@ -206,22 +206,25 @@ export function IssuesPanel({
     );
   if (Object.keys(visibleFiles).length === 0)
     return (
-      <div className="mx-auto w-full max-w-[26rem]">
+      <div className="flex min-h-[20rem] flex-col">
         <EmptyState
-          variant="panel"
-          visual={<FileText aria-hidden="true" />}
+          variant="list"
           headingLevel={3}
           title="No issues yet"
-          description="Track changes in Markdown files."
-          {...(editor.data
-            ? {
-                primaryAction: {
-                  label: "Write the first issue",
-                  pending: creating,
-                  onSelect: createIssue,
-                },
-              }
-            : {})}
+          description={
+            editor.data
+              ? "Issues are Markdown files that track the work on this repository."
+              : "Issues are Markdown files. Writing one needs an editor, which is not available here."
+          }
+          actionList={[
+            {
+              label: "Write the first issue",
+              icon: <FileText />,
+              pending: creating,
+              disabled: !editor.data,
+              onSelect: createIssue,
+            },
+          ]}
         />
       </div>
     );

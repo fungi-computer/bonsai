@@ -164,20 +164,8 @@
 .bonsai-home-first-run {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  max-width: 440px;
-  margin: 64px auto;
-  text-align: center;
+  min-height: 60dvh;
 }
-.bonsai-home-first-run h1 {
-  font-size: 22px;
-  font-weight: 600;
-}
-.bonsai-home-first-run p {
-  color: var(--stipe-fg-muted);
-}
-.bonsai-home-first-run button,
 .bonsai-queue-list > button {
   min-height: 0;
   height: 32px;

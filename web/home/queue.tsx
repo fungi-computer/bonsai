@@ -198,6 +198,7 @@ export function Queue({ colors }: { colors: AgentColors }) {
             <div className="bonsai-queue-list">
               {open.length === 0 ? (
                 <EmptyState
+                  variant="quiet"
                   title="No Changes need you"
                   description="New work appears here when an agent pushes ahead of main."
                 />
