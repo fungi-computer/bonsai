@@ -1,5 +1,23 @@
 # @fungi.computer/bonsai
 
+## 0.22.102
+
+### Patch Changes
+
+- Changes since 0.22.101:
+
+  - fix(apps): cap canonical installation git storage
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.44.4
+  - @fungi.computer/oyster@0.83.1
+  - @fungi.computer/trellis@0.33.7
+  - @fungi.computer/agar-browser@0.3.26
+  - @fungi.computer/braid@0.7.6
+  - @fungi.computer/nacre@0.16.28
+  - @fungi.computer/workflows-wire@0.7.80
+
 ## 0.22.101
 
 ### Patch Changes
