@@ -5,6 +5,7 @@
 import { appsOpen, type AppRoleChoice } from "@fungi.computer/agar/apps";
 import { AppError, type AppRoot } from "@fungi.computer/agar";
 import { appMethods } from "@fungi.computer/agar/backend";
+import { appStorage, type AppStorage } from "@fungi.computer/agar/storage";
 import type * as z from "zod";
 import { errorBody, jsonValue, type JsonValue } from "../shared/contract.js";
 import {
@@ -34,6 +35,13 @@ let connection: Connection | null = null;
 /** Remember the host connection Agar Browser's mountApp handed over (null outside a host). */
 export function connect(app: Connection | null): void {
   connection = app;
+}
+
+/** This person's own App storage; null on a host that keeps none. */
+export function personStorage(): AppStorage | null {
+  return connection?.capabilities.has(appStorage) === true
+    ? connection.capabilities.require(appStorage)
+    : null;
 }
 
 /** What the person answered when Bonsai asked the host for Git access. */

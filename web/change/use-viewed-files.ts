@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
-import * as z from "zod";
 import type { FileDiff } from "../../shared/contract.js";
-import { reportCaughtError } from "../parts.js";
+import { personStorage } from "../transport.js";
+import { readViewedPaths, saveViewedPath } from "./viewed-marks.js";
 
 export type ViewedFiles = Readonly<{
   viewed: ReadonlySet<string>;
   mark: (path: string, viewed: boolean) => void;
 }>;
 
-type ViewedState = { scope: string; paths: ReadonlySet<string> };
+type ViewedState = Readonly<{
+  scope: string;
+  saved: readonly string[];
+  /** Marks made here, which win over a read that answers later. */
+  made: ReadonlyMap<string, boolean>;
+}>;
 
-function storageMessage(action: "read" | "save", cause: unknown) {
-  const message =
-    cause instanceof z.ZodError
-      ? (cause.issues[0]?.message ??
-        "internal error, ref bonsai-viewed-storage")
-      : cause instanceof Error
-        ? cause.message
-        : "internal error, ref bonsai-viewed-storage";
-  return `Browser could not ${action} viewed marks: ${message}`;
-}
+const none: ReadonlySet<string> = new Set();
 
-/** Viewed marks belong to this viewer and exact proposed head, never to the Change's policy. */
+/**
+ * Viewed marks belong to this viewer and exact proposed head, never to the
+ * Change's policy. They live in the person's App storage: an App's sandbox has
+ * no browser storage. They are a convenience, so a host that cannot keep them
+ * leaves them working for this visit and never interrupts the review.
+ */
 export function useViewedFiles(
   repo: string,
   number: number,
@@ -29,39 +30,60 @@ export function useViewedFiles(
   files: readonly FileDiff[],
 ): ViewedFiles {
   const scope = `${repo}#${String(number)}@${head}`;
-  const paths = useMemo(() => files.map((file) => file.path), [files]);
-  const [stored, setStored] = useState<ViewedState>({
+  const [state, setState] = useState<ViewedState>({
     scope,
-    paths: new Set(),
+    saved: [],
+    made: new Map(),
   });
   useEffect(() => {
-    const viewed = new Set<string>();
-    // One unreadable stored value must not wipe the other viewed marks.
-    for (const path of paths) {
-      try {
-        const value = localStorage.getItem(`${scope}:${path}`);
-        if (value !== null && z.boolean().parse(JSON.parse(value)))
-          viewed.add(path);
-      } catch (cause) {
-        reportCaughtError(new Error(storageMessage("read", cause), { cause }));
-      }
-    }
-    setStored({ scope, paths: viewed });
-  }, [scope, paths]);
+    let current = true;
+    setState((before) =>
+      before.scope === scope ? before : { scope, saved: [], made: new Map() },
+    );
+    const storage = personStorage();
+    if (head !== "" && storage !== null)
+      readViewedPaths(storage, scope).then(
+        (saved) => {
+          if (current)
+            setState((before) =>
+              before.scope === scope ? { ...before, saved } : before,
+            );
+        },
+        (cause: unknown) => {
+          console.warn("Bonsai could not read viewed marks", cause);
+        },
+      );
+    return () => {
+      current = false;
+    };
+  }, [scope, head]);
+  const viewed = useMemo(() => {
+    if (state.scope !== scope) return none;
+    const saved = new Set(state.saved);
+    return new Set(
+      files
+        .map((file) => file.path)
+        .filter((path) => state.made.get(path) ?? saved.has(path)),
+    );
+  }, [state, scope, files]);
   return {
-    viewed: stored.scope === scope ? stored.paths : new Set(),
+    viewed,
     mark: (path, selected) => {
-      setStored((current) => {
-        const viewed = new Set(current.scope === scope ? current.paths : []);
-        if (selected) viewed.add(path);
-        else viewed.delete(path);
-        return { scope, paths: viewed };
+      setState((before) => {
+        const same = before.scope === scope;
+        return {
+          scope,
+          saved: same ? before.saved : [],
+          made: new Map(same ? before.made : []).set(path, selected),
+        };
       });
-      try {
-        localStorage.setItem(`${scope}:${path}`, JSON.stringify(selected));
-      } catch (cause) {
-        reportCaughtError(new Error(storageMessage("save", cause), { cause }));
-      }
+      const storage = personStorage();
+      if (storage !== null)
+        saveViewedPath(storage, scope, path, selected).catch(
+          (cause: unknown) => {
+            console.warn("Bonsai could not save a viewed mark", cause);
+          },
+        );
     },
   };
 }

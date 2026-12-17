@@ -1,5 +1,24 @@
 # @fungi.computer/bonsai
 
+## 0.22.106
+
+### Patch Changes
+
+- Changes since 0.22.105:
+
+  - fix(bonsai): keep viewed marks in the person's App storage
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.3.28
+  - @fungi.computer/agar@0.45.1
+  - @fungi.computer/oyster@0.84.2
+  - @fungi.computer/trellis@0.34.3
+  - @fungi.computer/braid@0.7.8
+  - @fungi.computer/nacre@0.16.30
+  - @fungi.computer/workflows-wire@0.7.82
+
 ## 0.22.105
 
 ### Patch Changes
