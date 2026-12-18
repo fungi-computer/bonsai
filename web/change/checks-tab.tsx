@@ -51,10 +51,13 @@ export function ChecksTab({
       // Capture the last real event before dispatch. attemptId is opaque and must
       // never be reverse-parsed into an activity id or treated as a check report.
       const baseline = await events.refetch();
-      if (!baseline.isSuccess)
-        throw (
-          baseline.error ?? new Error("Internal error, ref bonsai-check-events")
+      if (!baseline.isSuccess) {
+        reportCaughtError(
+          baseline.error,
+          "The server did not return recent activity, so checks were not requested.",
         );
+        return;
+      }
       const after = Math.max(
         0,
         ...baseline.data.events.map((event) => event.id),
@@ -86,11 +89,10 @@ export function ChecksTab({
           });
       }
     } catch (cause) {
-      if (cause instanceof Error) reportCaughtError(cause);
-      else
-        reportCaughtError(
-          new Error("Internal error, ref bonsai-check-request", { cause }),
-        );
+      reportCaughtError(
+        cause,
+        "The server did not confirm the request to run checks.",
+      );
     } finally {
       setPending(false);
     }

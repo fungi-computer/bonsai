@@ -66,9 +66,8 @@ export function RepoSettings({ repo }: { repo: string }) {
             onConfirm={remove}
             onError={(cause) => {
               reportCaughtError(
-                cause instanceof Error
-                  ? cause
-                  : new Error("Internal error, ref bonsai-delete"),
+                cause,
+                "The server did not confirm repository deletion.",
               );
             }}
           />

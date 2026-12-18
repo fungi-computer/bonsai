@@ -31,7 +31,7 @@ const syncFailureCauses = {
   branch_missing: "The branch no longer exists",
   access_changed: "Your access to this repository has changed",
   permanent_material: "The Git data needed to sync this edit is unavailable",
-  sync_failed: "Internal error, ref bonsai-file-sync",
+  sync_failed: "Git did not confirm that the edit reached the branch",
 } satisfies Record<NonNullable<PendingFileEdit["failure"]>, string>;
 
 export function CodeTab({

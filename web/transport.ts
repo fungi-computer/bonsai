@@ -4,6 +4,7 @@
  */
 import { appsOpen, type AppRoleChoice } from "@fungi.computer/agar/apps";
 import { AppError, type AppRoot } from "@fungi.computer/agar";
+import { describeAppError } from "@fungi.computer/agar/errors";
 import { appMethods } from "@fungi.computer/agar/backend";
 import { appStorage, type AppStorage } from "@fungi.computer/agar/storage";
 import type * as z from "zod";
@@ -100,7 +101,7 @@ export async function callMethod<S extends z.ZodType>(
       .call(method, JSON.stringify(input));
   } catch (error) {
     if (error instanceof AppError && error.code === "CAPABILITY_DENIED")
-      throw new ApiError(403, "Sign in to this Oyster to do that");
+      throw new ApiError(403, describeAppError(error).message);
     throw error;
   }
   if (readCopyRebuilding.safeParse(result).success) {

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { reportCaughtError } from "./parts.js";
+import { reportCaughtError, unansweredGitAccess } from "./parts.js";
 import { Button } from "@fungi.computer/caps/components/button";
 import { Checkbox } from "@fungi.computer/caps/components/checkbox";
 import {
@@ -56,13 +56,10 @@ export function NewRepositoryDialog({
     } catch (error) {
       if (error instanceof Error && isPermissionDenied(error))
         setNeedsAccess(true);
-      if (error instanceof Error) reportCaughtError(error);
-      else
-        reportCaughtError(
-          new Error("Internal error, ref bonsai-create-repository", {
-            cause: error,
-          }),
-        );
+      reportCaughtError(
+        error,
+        "The server did not confirm repository creation.",
+      );
       return "failed";
     } finally {
       inFlight.current = false;
@@ -89,11 +86,7 @@ export function NewRepositoryDialog({
         );
       }
     } catch (error) {
-      if (error instanceof Error) reportCaughtError(error);
-      else
-        reportCaughtError(
-          new Error("Internal error, ref bonsai-git-access", { cause: error }),
-        );
+      reportCaughtError(error, unansweredGitAccess);
     } finally {
       setWaiting(false);
     }

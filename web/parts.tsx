@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { describeAppError } from "@fungi.computer/agar/errors";
 import { relativeTime } from "../shared/presentation.js";
 /** Shared pieces composed from Caps: agent names, the activity feed, sparklines. */
@@ -324,11 +325,39 @@ export function Loading({ label }: { label: string }) {
   );
 }
 
-export function reportCaughtError(error: Error) {
-  const message =
-    error.name === "AppError" ? describeAppError(error).message : error.message;
+const appFailure = z.object({ name: z.literal("AppError") });
+
+/** The host may use a different SDK bundle. Let Agar decode its App errors. */
+export function requestFailureText(cause: unknown): string | undefined {
+  if (appFailure.safeParse(cause).success)
+    return describeAppError(cause).message;
+  if (cause instanceof z.ZodError)
+    return "The server returned a reply Bonsai could not read.";
+  if (!(cause instanceof Error)) return undefined;
+  if (cause.name === "TimeoutError") return "The request timed out.";
+  if (
+    cause instanceof TypeError &&
+    [
+      "Failed to fetch",
+      "fetch failed",
+      "NetworkError when attempting to fetch resource.",
+      "Load failed",
+    ].includes(cause.message)
+  )
+    return "Could not reach the server. Check your connection.";
+  return cause.message.trim() || undefined;
+}
+
+export function reportCaughtError(
+  cause: unknown,
+  missing = "The server did not answer the request.",
+) {
+  const message = requestFailureText(cause) ?? missing;
   toast.error(message, { id: message });
 }
+
+export const unansweredGitAccess =
+  "The host did not answer the Git access request.";
 
 /** Names what failed to load; the toast carries the real cause once. */
 export function Failure({
@@ -340,8 +369,7 @@ export function Failure({
   error: unknown;
   retry?: () => void;
 }) {
-  const cause =
-    error instanceof Error ? error.message : "Internal error, ref bonsai-read";
+  const cause = requestFailureText(error) ?? "the server did not answer.";
   const message = `${what} didn't load: ${cause}`;
   useEffect(() => {
     toast.error(message, { id: message });

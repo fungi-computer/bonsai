@@ -404,7 +404,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
                     change.head,
                   )
                 : sawMerging.current
-                  ? "Internal error, ref bonsai-merge-settlement. The Change reopened without a merge, conflict or failure record."
+                  ? "The Change reopened without a merge, conflict or failure record."
                   : outcome
             : outcome;
   const reviewActions = {
@@ -460,11 +460,14 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
         ),
       );
     } catch (error) {
-      if (error instanceof Error) reportCaughtError(error);
-      else
-        reportCaughtError(
-          new Error("Internal error, ref bonsai-review-action"),
-        );
+      reportCaughtError(
+        error,
+        {
+          merge: "The server did not confirm the merge.",
+          approve: "The server did not confirm your approval.",
+          close: "The server did not confirm that the Change closed.",
+        }[action],
+      );
     } finally {
       setPending(null);
     }

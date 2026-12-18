@@ -30,7 +30,7 @@ import { useRepo } from "./api.js";
 import { pendingSchema } from "@fungi.computer/agar";
 import { appBuildView, appRegistration } from "../shared/contract.js";
 import { callMethod } from "./transport.js";
-import { Failure, reportCaughtError } from "./parts.js";
+import { Failure, requestFailureText, reportCaughtError } from "./parts.js";
 
 const buildStatus = z.union([pendingSchema, appBuildView]).nullable();
 const definition = S.decodeUnknownSync(workflowDefinitionSchema)(
@@ -172,11 +172,13 @@ export function AppBuildPanel({ repo }: { repo: string }) {
       z.object({ message: z.string() }).transform((error) => error.message),
     ])
     .safeParse(workflow?.error);
-  const workflowError = failure.success
-    ? failure.data
-    : workflow?.error != null
-      ? "Internal error, ref bonsai-build-workflow"
-      : null;
+  const workflowError =
+    workflow?.error == null
+      ? null
+      : (requestFailureText(workflow.error) ??
+        (failure.success && failure.data.trim()
+          ? failure.data
+          : "The build failed without recording a reason."));
   const storedError =
     settled?.installation?.kind === "failed"
       ? settled.installation.detail
@@ -225,7 +227,12 @@ export function AppBuildPanel({ repo }: { repo: string }) {
         );
       return started;
     },
-    onError: reportCaughtError,
+    onError: (cause) => {
+      reportCaughtError(
+        cause,
+        "The server did not confirm that the build started.",
+      );
+    },
     onSuccess: (started) => {
       setRunId(started.runId);
       void queryClient.invalidateQueries({
@@ -235,7 +242,9 @@ export function AppBuildPanel({ repo }: { repo: string }) {
   });
   const registration = useMutation({
     mutationFn: () => callMethod("apps.register", { repo }, appRegistration),
-    onError: reportCaughtError,
+    onError: (cause) => {
+      reportCaughtError(cause, "The server did not confirm App registration.");
+    },
     onSuccess: (registered) => {
       setAppId(registered.appId);
       setSourceRevision(registered.sourceRevision);
@@ -410,9 +419,11 @@ export function AppBuildPanel({ repo }: { repo: string }) {
               ).map((item) => {
                 if (item.state !== "failed") return item;
                 const cause =
-                  item.step.errorMessage ??
+                  item.step.errorMessage?.trim() ??
                   workflowError ??
-                  "Internal error, ref bonsai-build-step";
+                  (item.step.refusal === "dispatch_failed"
+                    ? "The workflow could not send this step to the App."
+                    : "This build step failed without recording a reason.");
                 return {
                   ...item,
                   detail: undefined,

@@ -11,7 +11,13 @@ import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { useAgents, useRepos } from "../api.js";
 import { useHostGitAccess } from "../host-access.js";
 import { requestGitAccess } from "../transport.js";
-import { agentColors, Failure, Loading, reportCaughtError } from "../parts.js";
+import {
+  agentColors,
+  Failure,
+  Loading,
+  reportCaughtError,
+  unansweredGitAccess,
+} from "../parts.js";
 import { NewRepositoryDialog } from "../new-repository.js";
 import { Queue } from "./queue.js";
 import { Repositories } from "./repositories.js";
@@ -43,11 +49,7 @@ function FirstRun({
           ),
         );
     } catch (error) {
-      if (error instanceof Error) reportCaughtError(error);
-      else
-        reportCaughtError(
-          new Error("Internal error, ref bonsai-git-access", { cause: error }),
-        );
+      reportCaughtError(error, unansweredGitAccess);
     } finally {
       setAsking(false);
     }
