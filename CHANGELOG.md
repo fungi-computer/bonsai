@@ -1,5 +1,12 @@
 # @fungi.computer/bonsai
 
+## 0.23.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.85.2
+
 ## 0.23.1
 
 ### Patch Changes
