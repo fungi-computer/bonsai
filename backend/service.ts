@@ -43,7 +43,7 @@ import { activityEnvelope, type HookEvent } from "../shared/hooks.js";
 import { commitFiles } from "@fungi.computer/agar/git-commit";
 import { forkOwnerSlug } from "../shared/actors.js";
 import { repoNameProblem } from "../shared/repo-name.js";
-import { drainOutbox } from "./state.js";
+import { changeCopyKey, drainOutbox } from "./state.js";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend";
 import { reconcilePush } from "./changes.js";
 import { refreshChangeCopy } from "./change-copy.js";
@@ -723,11 +723,7 @@ async function observePushFrame(
     throw new AppMethodRefusal("not_found", "Repository storage is missing");
   const repoRefs = await bonsai.store.refs(repo);
   const beforeCopies = new Set(
-    bonsai.state
-      .changes(canonical)
-      .map((row) =>
-        JSON.stringify([row.repo, row.sourceRepo, row.head, row.target]),
-      ),
+    bonsai.state.changeIndex(canonical).map(changeCopyKey),
   );
   bonsai.state.transition(key, digest, recordedResult, () => {
     if (bonsai.state.repositoryRefStatus(repo).revision !== refsRevision)
@@ -805,20 +801,16 @@ async function observePushFrame(
     );
     return { result: true, events };
   });
-  for (const row of bonsai.state.changes(canonical)) {
-    if (
-      !beforeCopies.has(
-        JSON.stringify([row.repo, row.sourceRepo, row.head, row.target]),
-      )
-    ) {
-      try {
-        await refreshChangeCopy(bonsai, row);
-      } catch (error) {
-        if (!(error instanceof ReadCopyBudgetExceeded)) throw error;
-        bonsai.state.changeCopies.stale(
-          JSON.stringify([row.repo, row.sourceRepo, row.head, row.target]),
-        );
-      }
+  const changed = bonsai.state
+    .changeIndex(canonical)
+    .filter((row) => !beforeCopies.has(changeCopyKey(row)))
+    .map((row) => row.number);
+  for (const row of bonsai.state.changesByNumber(canonical, changed)) {
+    try {
+      await refreshChangeCopy(bonsai, row);
+    } catch (error) {
+      if (!(error instanceof ReadCopyBudgetExceeded)) throw error;
+      bonsai.state.changeCopies.stale(changeCopyKey(row));
     }
   }
   if (!bonsai.state.repositoryRefStatus(repo).pending) {
@@ -865,10 +857,13 @@ export async function rebuildCopies(bonsai: Bonsai, cursor: string | null) {
         return true;
       },
     })),
-    ...bonsai.state.changes(null).map((row) => ({
+    ...bonsai.state.changeIndex(null).map((row) => ({
       key: `1:change:${row.repo}:${String(row.number).padStart(10, "0")}`,
       run: async (runtime: Bonsai) => {
-        await refreshChangeCopy(runtime, row);
+        await refreshChangeCopy(
+          runtime,
+          runtime.state.requireChange(row.repo, row.number),
+        );
         return true;
       },
     })),

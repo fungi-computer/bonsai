@@ -1,3 +1,8 @@
+import * as Schema from "effect/Schema";
+import {
+  appSourceForkResultSchema,
+  appSourceForkRefusals,
+} from "@fungi.computer/puffball/publisher";
 import {
   runReply,
   hostStatusReply,
@@ -107,10 +112,7 @@ import type { Bonsai } from "./service.js";
 
 /** The closed result `APPS.fork` answers with. */
 export type AppSourceForkBindingResult =
-  | Readonly<{ kind: "forked"; appId: string; repository: string }>
-  | Readonly<{
-      kind: "unauthorized" | "conflict" | "provider_unavailable";
-    }>;
+  import("@fungi.computer/puffball/publisher").AppSourceForkResult;
 
 /** A host binding call's wire reply: the owner route's status and body, never a key. */
 export type AppsBindingReply = Readonly<{
@@ -638,22 +640,9 @@ const definition = defineAppBackend<BonsaiMethodContext>({
           platformAppId: input.appId,
           name: input.name,
         });
-        const parsed = z
-          .union([
-            z.strictObject({
-              kind: z.literal("forked"),
-              appId: z.string(),
-              repository: z.string(),
-            }),
-            z.strictObject({
-              kind: z.enum([
-                "unauthorized",
-                "conflict",
-                "provider_unavailable",
-              ]),
-            }),
-          ])
-          .parse(result);
+        const parsed = Schema.decodeUnknownSync(appSourceForkResultSchema)(
+          result,
+        );
         if (parsed.kind === "forked") {
           await service.recordAppFork(
             context.bonsai,
@@ -666,13 +655,16 @@ const definition = defineAppBackend<BonsaiMethodContext>({
           );
           return { appId: parsed.appId, repository: parsed.repository };
         }
+        const status = appSourceForkRefusals[parsed.code].status;
         throw new AppMethodRefusal(
-          parsed.kind === "unauthorized"
+          status === 403
             ? "forbidden"
-            : parsed.kind === "conflict"
+            : status === 409
               ? "conflict"
-              : "unavailable",
-          `App source fork ${parsed.kind}`,
+              : status === 400
+                ? "invalid"
+                : "unavailable",
+          parsed.message,
         );
       },
     }),

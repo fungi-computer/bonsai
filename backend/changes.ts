@@ -122,17 +122,9 @@ export async function changes(
 ): Promise<ChangePage> {
   known(bonsai, repo);
   const options = readCopyPageInput.parse(pagination);
-  const listing = () =>
-    bonsai.state
-      .changes(repo)
-      .filter(
-        (row) =>
-          state === undefined ||
-          row.state === state ||
-          (state === "open" && row.state === "merging"),
-      );
+  const listing = () => bonsai.state.changeIndex(repo, state);
   const listed = listing();
-  const identity = (rows: ChangeRecord[]) =>
+  const identity = (rows: typeof listed) =>
     rows.map((row) => [
       row.number,
       row.head,
@@ -163,7 +155,10 @@ export async function changes(
     );
   return readCopyFrame(bonsai.store, async (store, signal) => {
     const results: Change[] = [];
-    for (const row of selected.items)
+    for (const row of bonsai.state.changesByNumber(
+      repo,
+      selected.items.map((item) => item.number),
+    ))
       results.push(
         (await summarizeChange({ ...bonsai, store }, actor, row, signal))
           .summary,
@@ -288,15 +283,12 @@ async function openChangeFrame(
         "forbidden",
         "Only the source writer can open this Change",
       );
-    const existing = bonsai.state
-      .changes(repo)
-      .find(
-        (row) =>
-          row.sourceRepo === source.name &&
-          row.sourceRef === input.sourceRef &&
-          row.targetRef === targetRef &&
-          (row.state === "open" || row.state === "merging"),
-      );
+    const existing = bonsai.state.openChange(
+      repo,
+      source.name,
+      input.sourceRef,
+      targetRef,
+    );
     if (existing !== undefined) return { result: existing, events: [] };
     const at = Date.now();
     const candidate = {
@@ -417,9 +409,8 @@ export function reconcilePush(
       commitsByRef.get(update.ref)?.includes(commit.hash),
     );
     const at = Date.now();
-    const rows = bonsai.state.changes(canonical);
+    const rows = bonsai.state.changes(canonical, "open");
     for (const row of rows) {
-      if (row.state !== "open" && row.state !== "merging") continue;
       const url = cloneUrls.get(row.sourceRepo);
       if (url === undefined)
         throw new Error("Missing prepared source clone URL");
@@ -499,15 +490,8 @@ export function reconcilePush(
       repo !== canonical &&
       update.after !== ZERO &&
       branchWork.length > 0 &&
-      !bonsai.state
-        .changes(canonical)
-        .some(
-          (row) =>
-            row.sourceRepo === repo &&
-            row.sourceRef === sourceRef &&
-            row.targetRef === defaultBranch &&
-            (row.state === "open" || row.state === "merging"),
-        )
+      bonsai.state.openChange(canonical, repo, sourceRef, defaultBranch) ===
+        undefined
     ) {
       const row = bonsai.state.insertChange({
         repo: canonical,

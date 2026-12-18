@@ -7,6 +7,7 @@ import { createAppHistory, type HostNavigation } from "@fungi.computer/agar";
 import { ChromeProvider, useChrome } from "@fungi.computer/agar/react";
 import {
   createContext,
+  forwardRef,
   useContext,
   useEffect,
   useState,
@@ -179,15 +180,16 @@ export function useRouter(): RouterValue {
   return value;
 }
 
-export function Link({
-  to,
-  onClick,
-  ...props
-}: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
+/** Forwards its ref so a Caps `asChild` Slot can attach to the anchor. */
+export const Link = forwardRef<
+  HTMLAnchorElement,
+  { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>
+>(function Link({ to, onClick, ...props }, ref) {
   const { go } = useRouter();
   return (
     <a
       {...props}
+      ref={ref}
       href={to}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {
         onClick?.(event);
@@ -204,4 +206,4 @@ export function Link({
       }}
     />
   );
-}
+});
