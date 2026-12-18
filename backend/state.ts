@@ -95,7 +95,9 @@ export const changeObjectsSchema = changeDetail.pick({
   commits: true,
   diff: true,
 });
-export function changeCopyKey(row: ChangeRecord): string {
+export function changeCopyKey(
+  row: Pick<ChangeRecord, "repo" | "sourceRepo" | "head" | "target">,
+): string {
   return JSON.stringify([row.repo, row.sourceRepo, row.head, row.target]);
 }
 
@@ -121,17 +123,37 @@ function toActivity(row: z.output<typeof eventRow>): Activity {
   });
 }
 
-const changeColumns = `repo, number, source_repo AS sourceRepo, source_ref AS sourceRef, target_ref AS targetRef,
-  title, body, opened_by AS openedBy, opened_kind AS openedKind, created_at AS createdAt,
-  updated_at AS updatedAt, state, head_sha AS head, target_sha AS target, revision,
-  conflict, lease, merged_commit AS mergedCommit, merged_by AS mergedBy, closed_by AS closedBy`;
+const changeIdentity = changeRecord.pick({
+  repo: true,
+  number: true,
+  sourceRepo: true,
+  openedBy: true,
+  openedKind: true,
+  state: true,
+  head: true,
+  target: true,
+  revision: true,
+});
+const identityColumns = `repo, number, source_repo AS sourceRepo, opened_by AS openedBy,
+  opened_kind AS openedKind, state, head_sha AS head, target_sha AS target, revision`;
+const changeColumns = `${identityColumns}, source_ref AS sourceRef, target_ref AS targetRef,
+  title, body, created_at AS createdAt, updated_at AS updatedAt,
+  conflict, lease, merged_commit AS mergedCommit, merged_by AS mergedBy, closed_by AS closedBy,
+  (SELECT reason FROM merge_failures f WHERE f.repo=changes.repo AND f.number=changes.number) AS mergeFailure`;
 const storedChange = changeRecord
-  .extend({ conflict: z.string().nullable(), lease: z.string().nullable() })
+  .extend({
+    conflict: z.string().nullable(),
+    lease: z.string().nullable(),
+    mergeFailure: changeRecord.shape.mergeFailure.unwrap().nullable(),
+  })
   .transform((row) => {
     const conflict: unknown =
       row.conflict === null ? null : JSON.parse(row.conflict);
     const lease: unknown = row.lease === null ? null : JSON.parse(row.lease);
-    return changeRecord.parse({ ...row, conflict, lease });
+    const { mergeFailure, ...fields } = row;
+    const change = changeRecord.parse({ ...fields, conflict, lease });
+    if (mergeFailure !== null) change.mergeFailure = mergeFailure;
+    return change;
   });
 
 /** Create the tables; the App's state schema version 1. */
@@ -148,6 +170,11 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
       conflict TEXT, lease TEXT, merged_commit TEXT, merged_by TEXT, closed_by TEXT,
       PRIMARY KEY(repo, number)) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS changes_open_source ON changes(source_repo, source_ref, target_ref) WHERE state IN ('open','merging');
+    CREATE INDEX IF NOT EXISTS changes_merge_member ON changes(json_extract(lease,'$.by'))
+      WHERE state='merging' AND lease IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS changes_repo_order ON changes(repo, updated_at DESC, number DESC);
+    CREATE INDEX IF NOT EXISTS changes_active_repo ON changes(repo, updated_at DESC, number DESC)
+      WHERE state IN ('open','merging');
     CREATE TABLE IF NOT EXISTS approvals (
       repo TEXT NOT NULL, number INTEGER NOT NULL, head_sha TEXT NOT NULL, actor TEXT NOT NULL,
       actor_kind TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(repo,number,head_sha,actor)) STRICT;
@@ -164,6 +191,7 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
     CREATE TABLE IF NOT EXISTS repos (
       name TEXT PRIMARY KEY, description TEXT, parent TEXT, owner TEXT,
       created_at INTEGER NOT NULL) STRICT;
+    CREATE INDEX IF NOT EXISTS repos_parent_created ON repos(parent,created_at);
     CREATE TABLE IF NOT EXISTS repo_deletions (
       name TEXT PRIMARY KEY) STRICT;
     CREATE TABLE IF NOT EXISTS repo_lifetimes (
@@ -172,6 +200,7 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
       id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, type TEXT NOT NULL,
       repo TEXT NOT NULL, actor TEXT NOT NULL, data TEXT NOT NULL) STRICT;
     CREATE INDEX IF NOT EXISTS events_repo ON events(repo, id);
+    CREATE INDEX IF NOT EXISTS events_push_time ON events(repo,at) WHERE type='push';
     CREATE TABLE IF NOT EXISTS merge_failures (repo TEXT NOT NULL, number INTEGER NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(repo,number)) STRICT;
     CREATE TABLE IF NOT EXISTS receipts (
       key TEXT PRIMARY KEY, digest TEXT NOT NULL, result TEXT NOT NULL) STRICT;
@@ -280,13 +309,14 @@ export class BonsaiState {
 
   private visibleChange(
     row: Pick<ChangeRecord, "repo" | "sourceRepo" | "openedBy" | "openedKind">,
+    visible = (name: string) => this.visibleRepository(name),
   ): boolean {
     return (
       this.keyScope === undefined ||
       (row.openedKind === "key" &&
         row.openedBy === this.keyScope.keyId &&
-        this.visibleRepository(row.repo) &&
-        this.visibleRepository(row.sourceRepo))
+        visible(row.repo) &&
+        visible(row.sourceRepo))
     );
   }
 
@@ -515,70 +545,103 @@ export class BonsaiState {
     });
   }
 
-  private summaries(where: string, ...args: string[]): RepoSummary[] {
+  private summaries(name?: string): RepoSummary[] {
+    const scope = this.keyScope;
     const rows = this.rows(
-      repoRow,
-      `SELECT name, description, parent, owner, created_at FROM repos ${where} ORDER BY created_at`,
-      ...args,
-    );
-    const since = Date.now() - 24 * HOUR;
-    return rows
-      .filter((row) => this.visibleRepository(row.name))
-      .map((row) => {
-        const forks = this.rows(
-          z.object({ name: z.string() }),
-          "SELECT name FROM repos WHERE parent = ? ORDER BY created_at",
-          row.name,
-        )
-          .map((fork) => fork.name)
-          .filter((name) => this.visibleRepository(name));
-        const family = [row.name, ...forks];
-        const marks = family.map(() => "?").join(",");
-        const pushes = this.rows(
-          z.object({ at: z.number() }),
-          `SELECT at FROM events WHERE type = 'push' AND repo IN (${marks}) AND at >= ?`,
-          ...family,
-          since,
-        );
-        const activity = Array.from({ length: 24 }, () => 0);
-        for (const push of pushes) {
-          const bucket = Math.min(23, Math.floor((push.at - since) / HOUR));
-          activity[bucket] = (activity[bucket] ?? 0) + 1;
-        }
-        const last =
-          this.rows(
-            z.object({ at: z.number().nullable() }),
-            `SELECT MAX(at) AS at FROM events WHERE type = 'push' AND repo IN (${marks})`,
-            ...family,
-          )[0]?.at ?? null;
-        return {
-          name: row.name,
-          description: row.description,
-          parent: row.parent,
-          owner: row.owner,
-          createdAt: row.created_at,
-          lastPushAt: last,
-          forks,
-          openChanges:
-            this.rows(
-              z.object({ n: z.number() }),
-              `SELECT COUNT(*) AS n FROM changes WHERE (repo = ? OR source_repo = ?) AND state IN ('open', 'merging')
-                AND (? IS NULL OR (opened_kind = 'key' AND opened_by = ?
-                  AND EXISTS (SELECT 1 FROM repos s WHERE s.name = changes.source_repo
-                    AND (s.name = changes.repo OR (s.parent = changes.repo AND s.owner = ? AND s.owner_kind = 'key')))))`,
-              row.name,
-              row.name,
-              this.keyScope?.keyId ?? null,
-              this.keyScope?.keyId ?? null,
-              this.keyScope?.keyId ?? null,
-            )[0]?.n ?? 0,
-          activity,
-        };
+      repoRow.extend({ ownerKind: z.string().nullable() }),
+      `SELECT name, description, parent, owner, owner_kind AS ownerKind, created_at FROM repos
+        ${name === undefined ? "" : "WHERE name = ? OR parent = ?"} ORDER BY created_at, rowid`,
+      ...(name === undefined ? [] : [name, name]),
+    ).filter((row) => scope === undefined || keyRepositoryReach(scope, row));
+    const summaries = new Map<string, RepoSummary>();
+    for (const row of rows) {
+      if (name === undefined ? row.parent !== null : row.name !== name)
+        continue;
+      summaries.set(row.name, {
+        name: row.name,
+        description: row.description,
+        parent: row.parent,
+        owner: row.owner,
+        createdAt: row.created_at,
+        lastPushAt: null,
+        forks: [],
+        openChanges: 0,
+        activity: Array.from({ length: 24 }, () => 0),
       });
+    }
+    if (!summaries.size) return [];
+    const families = new Map(summaries);
+    for (const row of rows) {
+      if (row.parent === null) continue;
+      const parent = summaries.get(row.parent);
+      if (parent === undefined) continue;
+      parent.forks.push(row.name);
+      families.set(row.name, parent);
+    }
+
+    // One indexed last-push lookup per visible family member, including those
+    // whose newest push falls outside the activity window.
+    const members = JSON.stringify([...families.keys()]);
+    const since = Date.now() - 24 * HOUR;
+    for (const { repo, at } of this.rows(
+      z.object({ repo: z.string(), at: z.number().nullable() }),
+      `SELECT value AS repo, (SELECT MAX(at) FROM events
+        WHERE type='push' AND repo=json_each.value) AS at FROM json_each(?)`,
+      members,
+    )) {
+      const summary = families.get(repo);
+      if (
+        summary &&
+        at !== null &&
+        (summary.lastPushAt === null || at > summary.lastPushAt)
+      )
+        summary.lastPushAt = at;
+    }
+    for (const { repo, bucket, n } of this.rows(
+      z.object({ repo: z.string(), bucket: z.number(), n: z.number() }),
+      `SELECT repo, MIN(23, CAST((at - ?) / ? AS INTEGER)) AS bucket, COUNT(*) AS n FROM events
+       WHERE type='push' AND repo IN (SELECT value FROM json_each(?)) AND at>=?
+       GROUP BY repo,bucket`,
+      since,
+      HOUR,
+      members,
+      since,
+    )) {
+      const summary = families.get(repo);
+      if (summary)
+        summary.activity[bucket] = (summary.activity[bucket] ?? 0) + n;
+    }
+
+    // A same-repository proposal contributes once, a fork proposal to both ends.
+    const visible =
+      scope === undefined
+        ? ""
+        : `AND opened_kind = 'key' AND opened_by = ?
+      AND EXISTS (SELECT 1 FROM repos s WHERE s.name = changes.source_repo
+        AND (s.name = changes.repo OR (s.parent = changes.repo AND s.owner = ? AND s.owner_kind = 'key')))`;
+    const keys = scope === undefined ? [] : [scope.keyId, scope.keyId];
+    for (const { repo, n } of this.rows(
+      z.object({ repo: z.string(), n: z.number() }),
+      `WITH requested AS (SELECT value FROM json_each(?))
+       SELECT repo,COUNT(*) AS n FROM changes INDEXED BY changes_active_repo
+       WHERE state IN ('open','merging')
+         AND repo IN requested ${visible} GROUP BY repo
+       UNION ALL
+       SELECT source_repo,COUNT(*) AS n FROM changes INDEXED BY changes_open_source
+       WHERE state IN ('open','merging')
+         AND source_repo IN requested AND source_repo <> repo ${visible} GROUP BY source_repo`,
+      JSON.stringify([...summaries.keys()]),
+      ...keys,
+      ...keys,
+    )) {
+      const summary = summaries.get(repo);
+      if (summary) summary.openChanges += n;
+    }
+    return [...summaries.values()];
   }
 
   repos(): RepoSummary[] {
-    return this.summaries("WHERE parent IS NULL");
+    return this.summaries();
   }
 
   /** Saved canonical picker facts without summary, family or provider fan-out. */
@@ -590,7 +653,7 @@ export class BonsaiState {
   }
 
   repo(name: string): RepoSummary | null {
-    return this.summaries("WHERE name = ?", name)[0] ?? null;
+    return this.summaries(name)[0] ?? null;
   }
 
   /** The canonical repository a repository belongs to. */
@@ -605,26 +668,14 @@ export class BonsaiState {
 
   change(repo: string, number: number): ChangeRecord | null {
     this.assertKeyChange(repo, number);
-    const row =
+    return (
       this.rows(
         storedChange,
         `SELECT ${changeColumns} FROM changes WHERE repo = ? AND number = ?`,
         repo,
         number,
-      )[0] ?? null;
-    return row === null ? null : this.mergeStatus(row);
-  }
-
-  private mergeStatus(row: ChangeRecord): ChangeRecord {
-    const failure = this.rows(
-      z.object({ reason: changeRecord.shape.mergeFailure.unwrap() }),
-      "SELECT reason FROM merge_failures WHERE repo=? AND number=?",
-      row.repo,
-      row.number,
-    )[0];
-    return failure === undefined
-      ? row
-      : { ...row, mergeFailure: failure.reason };
+      )[0] ?? null
+    );
   }
 
   /** Terminal job projection can release only the lease belonging to that job. */
@@ -675,15 +726,101 @@ export class BonsaiState {
     return counts;
   }
 
-  changes(repo: string | null): ChangeRecord[] {
+  /** syncBackground admits only member calls. Lease.by stores the member ID. */
+  hasPendingMerge(memberId: string): boolean {
+    return (
+      this.rows(
+        z.object({ number: z.number() }),
+        `SELECT number FROM changes WHERE state='merging' AND lease IS NOT NULL
+       AND json_extract(lease,'$.by')=? LIMIT 1`,
+        memberId,
+      ).length !== 0
+    );
+  }
+
+  private listing<
+    T extends Pick<
+      ChangeRecord,
+      "repo" | "sourceRepo" | "openedBy" | "openedKind"
+    >,
+  >(
+    schema: z.ZodType<T>,
+    columns: string,
+    repo: string | null,
+    state?: ChangeRecord["state"],
+  ): T[] {
+    const conditions: string[] = [];
+    const values: string[] = [];
+    if (repo !== null) {
+      conditions.push("repo = ?");
+      values.push(repo);
+    }
+    if (state === "open") conditions.push("state IN ('open','merging')");
+    else if (state !== undefined) {
+      conditions.push("state = ?");
+      values.push(state);
+    }
+    if (this.keyScope !== undefined) {
+      conditions.push("opened_kind='key' AND opened_by=?");
+      values.push(this.keyScope.keyId);
+    }
+    const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
+    const rows = this.rows(
+      schema,
+      `SELECT ${columns} FROM changes ${where} ORDER BY updated_at DESC, number DESC`,
+      ...values,
+    );
+    if (this.keyScope === undefined) return rows;
+    const reach = new Map<string, boolean>();
+    const visible = (name: string) => {
+      const saved = reach.get(name);
+      if (saved !== undefined) return saved;
+      const allowed = this.visibleRepository(name);
+      reach.set(name, allowed);
+      return allowed;
+    };
+    return rows.filter((row) => this.visibleChange(row, visible));
+  }
+
+  /** Cursor hashes and copy rebuilds need identities, never bodies or leases. */
+  changeIndex(repo: string | null, state?: ChangeRecord["state"]) {
+    return this.listing(changeIdentity, identityColumns, repo, state);
+  }
+
+  openChange(
+    repo: string,
+    sourceRepo: string,
+    sourceRef: string,
+    targetRef: string,
+  ): ChangeRecord | undefined {
+    const row = this.rows(
+      storedChange,
+      `SELECT ${changeColumns} FROM changes
+      WHERE state IN ('open','merging') AND repo=? AND source_repo=? AND source_ref=? AND target_ref=?`,
+      repo,
+      sourceRepo,
+      sourceRef,
+      targetRef,
+    )[0];
+    return row && this.visibleChange(row) ? row : undefined;
+  }
+
+  changesByNumber(repo: string, numbers: readonly number[]): ChangeRecord[] {
+    if (numbers.length === 0) return [];
+    // Drive the join from the selected numbers. Starting from the ordered
+    // repository index would walk settled history to find a short page.
     return this.rows(
       storedChange,
-      `SELECT ${changeColumns} FROM changes WHERE (? IS NULL OR repo = ?) ORDER BY updated_at DESC, number DESC`,
+      `SELECT ${changeColumns} FROM json_each(?) selected CROSS JOIN changes
+      WHERE repo=? AND number=selected.value
+      ORDER BY updated_at DESC,number DESC`,
+      JSON.stringify(numbers),
       repo,
-      repo,
-    )
-      .filter((row) => this.visibleChange(row))
-      .map((row) => this.mergeStatus(row));
+    ).filter((row) => this.visibleChange(row));
+  }
+
+  changes(repo: string | null, state?: ChangeRecord["state"]): ChangeRecord[] {
+    return this.listing(storedChange, changeColumns, repo, state);
   }
 
   insertChange(input: Omit<ChangeRecord, "number" | "revision">): ChangeRecord {
@@ -946,6 +1083,7 @@ export class BonsaiState {
     head: string,
     headAuthors: readonly string[],
   ): PolicyFacts {
+    const source = this.repo(row.sourceRepo);
     return {
       actor,
       change: row,
@@ -954,8 +1092,8 @@ export class BonsaiState {
       approvals: this.approvals(row.repo, row.number),
       checks: this.checks(row.repo, row.number),
       isMaintainer: actor.kind === "human",
-      mayPush: mayPush(actor, this.repo(row.sourceRepo)),
-      sourceOwner: this.repo(row.sourceRepo)?.owner ?? null,
+      mayPush: mayPush(actor, source),
+      sourceOwner: source?.owner ?? null,
       soleMember: actor.kind === "human" && actor.soleMember === true,
     };
   }
@@ -1058,50 +1196,67 @@ export class BonsaiState {
   /** Activity for a repository family (the repo and its forks), newest first. */
   events(repo: string | null, limit: number, after = 0): Activity[] {
     const bounded = Math.max(1, Math.min(200, limit));
-    if (this.keyScope !== undefined) {
-      const scope = this.keyScope;
-      return this.rows(
-        eventRow,
-        `SELECT events.* FROM events
-        WHERE id > ? AND (? IS NULL OR repo = ? OR repo IN (SELECT name FROM repos WHERE parent = ?))
-        AND EXISTS (SELECT 1 FROM repos r WHERE r.name = events.repo
-          AND (r.parent IS NULL OR (r.owner = ? AND r.owner_kind = 'key'))
-          AND (? = 'all' OR COALESCE(r.parent, r.name) IN (SELECT value FROM json_each(?))))
-        AND (json_type(data, '$.change') IS NULL OR EXISTS (
-          SELECT 1 FROM changes c WHERE c.repo = json_extract(events.data, '$.change.repo')
-            AND c.number = json_extract(events.data, '$.change.number')
-            AND c.opened_kind = 'key' AND c.opened_by = ?
-            AND EXISTS (SELECT 1 FROM repos s WHERE s.name = c.source_repo
-              AND (s.name = c.repo OR (s.parent = c.repo AND s.owner = ? AND s.owner_kind = 'key')))))
-        AND (type != 'fork' OR EXISTS (SELECT 1 FROM repos f
-          WHERE f.name = json_extract(events.data, '$.fork') AND f.owner = ? AND f.owner_kind = 'key'))
-        ORDER BY id DESC LIMIT ?`,
-        after,
-        repo,
-        repo,
-        repo,
-        scope.keyId,
-        scope.repositories === "all" ? "all" : "selected",
-        JSON.stringify(scope.repositories),
-        scope.keyId,
-        scope.keyId,
-        scope.keyId,
-        bounded,
-      ).map(toActivity);
-    }
+    const scope = this.keyScope;
+    const source = repo === null ? "events.repo" : "family.name";
+    const repositoryAccess =
+      scope === undefined
+        ? ""
+        : `AND EXISTS (
+      SELECT 1 FROM repos r WHERE r.name = ${source}
+        AND (r.parent IS NULL OR (r.owner = ? AND r.owner_kind = 'key'))
+        AND (? = 'all' OR COALESCE(r.parent, r.name) IN (SELECT value FROM json_each(?))))`;
+    const repositoryArgs =
+      scope === undefined
+        ? []
+        : [
+            scope.keyId,
+            scope.repositories === "all" ? "all" : "selected",
+            JSON.stringify(scope.repositories),
+          ];
+    const eventAccess =
+      scope === undefined
+        ? ""
+        : `AND (json_type(data, '$.change') IS NULL OR EXISTS (
+      SELECT 1 FROM changes c WHERE c.repo = json_extract(events.data, '$.change.repo')
+        AND c.number = json_extract(events.data, '$.change.number')
+        AND c.opened_kind = 'key' AND c.opened_by = ?
+        AND EXISTS (SELECT 1 FROM repos s WHERE s.name = c.source_repo
+          AND (s.name = c.repo OR (s.parent = c.repo AND s.owner = ? AND s.owner_kind = 'key')))))
+      AND (type != 'fork' OR EXISTS (SELECT 1 FROM repos f
+        WHERE f.name = json_extract(events.data, '$.fork') AND f.owner = ? AND f.owner_kind = 'key'))`;
+    const eventArgs =
+      scope === undefined ? [] : [scope.keyId, scope.keyId, scope.keyId];
     if (repo === null)
       return this.rows(
         eventRow,
-        "SELECT * FROM events WHERE id > ? ORDER BY id DESC LIMIT ?",
+        `SELECT * FROM events WHERE id > ? ${repositoryAccess} ${eventAccess}
+         ORDER BY id DESC LIMIT ?`,
         after,
+        ...repositoryArgs,
+        ...eventArgs,
         bounded,
       ).map(toActivity);
+
+    // An event below its repository's newest N visible IDs cannot be in
+    // the family's newest N. Sort only those candidates, then load the page.
     return this.rows(
       eventRow,
-      "SELECT * FROM events WHERE id > ? AND (repo = ? OR repo IN (SELECT name FROM repos WHERE parent = ?)) ORDER BY id DESC LIMIT ?",
+      `WITH family(name) AS (SELECT ? UNION SELECT name FROM repos WHERE parent = ?)
+       SELECT * FROM events WHERE id IN (
+         SELECT candidate.id FROM family CROSS JOIN events candidate
+         WHERE candidate.id IN (
+           SELECT id FROM events INDEXED BY events_repo
+           WHERE repo = family.name AND id > ? ${eventAccess}
+           ORDER BY id DESC LIMIT ?
+         ) ${repositoryAccess}
+         ORDER BY candidate.id DESC LIMIT ?
+       ) ORDER BY id DESC`,
+      repo,
+      repo,
       after,
-      repo,
-      repo,
+      ...eventArgs,
+      bounded,
+      ...repositoryArgs,
       bounded,
     ).map(toActivity);
   }

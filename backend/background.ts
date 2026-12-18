@@ -247,13 +247,6 @@ export async function syncBackground(
   return {
     more:
       bonsai.state.fileEdits.hasPending(lane) ||
-      bonsai.state
-        .changes(null)
-        .some(
-          (row) =>
-            row.state === "merging" &&
-            row.lease !== null &&
-            actorLane({ kind: "member", memberId: row.lease.by }) === lane,
-        ),
+      bonsai.state.hasPendingMerge(caller.actor.memberId),
   };
 }
