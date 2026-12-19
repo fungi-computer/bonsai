@@ -48,8 +48,8 @@ importers:
         specifier: 0.17.12
         version: 0.17.12(@aws-sdk/credential-provider-node@3.973.2)(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-query@5.102.8(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
       '@fungi.computer/oyster':
-        specifier: 0.87.12
-        version: 0.87.12(@aws-sdk/credential-provider-node@3.973.2)(@cloudflare/workers-types@5.20260828.1)(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
+        specifier: 0.87.13
+        version: 0.87.13(@aws-sdk/credential-provider-node@3.973.2)(@cloudflare/workers-types@5.20260828.1)(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
       '@fungi.computer/puffball':
         specifier: 0.26.4
         version: 0.26.4(supports-color@10.2.2)
@@ -748,8 +748,8 @@ packages:
   '@fungi.computer/nacre@0.17.12':
     resolution: {integrity: sha512-FKy3ZpvjLxrvR5lTyxh47AgBRWezqoSaHafi/Dtl62qvh8naeQrtdhNdfu2hvbeXxZ8ViSEvNzCSn5rM0Ykh3Q==}
 
-  '@fungi.computer/oyster@0.87.12':
-    resolution: {integrity: sha512-lA/6XP5nJ+Q+3r32dBj/TbxGFwO6WkbE4cy0UTQyZyDoyvXBvneEWJUu9JMHj609tubQakU8Mii9tSRNEoqoxw==}
+  '@fungi.computer/oyster@0.87.13':
+    resolution: {integrity: sha512-iNWKCf4DYpJfsFPd//kcmnaNxx78THXJQZNOk47CX9lwf36OT7O/OfVa4TxQo8utFEL+mH1Bm+TxqL3S0xRncQ==}
     engines: {node: '>=24.2'}
     hasBin: true
     peerDependencies:
@@ -4897,7 +4897,7 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@fungi.computer/oyster@0.87.12(@aws-sdk/credential-provider-node@3.973.2)(@cloudflare/workers-types@5.20260828.1)(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)':
+  '@fungi.computer/oyster@0.87.13(@aws-sdk/credential-provider-node@3.973.2)(@cloudflare/workers-types@5.20260828.1)(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.4.3)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
