@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.24.5
+
+### Patch Changes
+
+- Changes since 0.24.4:
+
+  - fix(agar): say a host bug is ours in plain words, never internal error
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.3.33
+  - @fungi.computer/agar@0.45.6
+  - @fungi.computer/caps@0.23.2
+  - @fungi.computer/oyster@0.86.5
+  - @fungi.computer/trellis@0.35.6
+  - @fungi.computer/braid@0.8.5
+  - @fungi.computer/nacre@0.17.5
+  - @fungi.computer/workflows-wire@0.7.89
+
 ## 0.24.4
 
 ### Patch Changes
