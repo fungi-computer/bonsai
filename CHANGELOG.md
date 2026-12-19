@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.24.8
+
+### Patch Changes
+
+- Changes since 0.24.7:
+
+  - fix(repository): declare signal owners in cache, fixture and package inputs
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.3.34
+  - @fungi.computer/agar@0.45.7
+  - @fungi.computer/caps@0.23.3
+  - @fungi.computer/oyster@0.87.0
+  - @fungi.computer/trellis@0.35.8
+  - @fungi.computer/braid@0.8.6
+  - @fungi.computer/nacre@0.17.6
+  - @fungi.computer/workflows-wire@0.7.90
+
 ## 0.24.7
 
 ### Patch Changes

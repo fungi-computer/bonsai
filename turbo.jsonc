@@ -30,6 +30,7 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tooling/proof-runner/process-group.{mjs,d.mts}",
         "$TURBO_ROOT$/tooling/deployment/journey/{error-text.d.mts,error-text.mjs,surface-driver.ts}",
         "$TURBO_ROOT$/tooling/repository/scripts/{test-file-pool,proof-budget}.{mjs,d.mts}",
         "$TURBO_ROOT$/tooling/proof-runner/proof-time-bound.sh",
