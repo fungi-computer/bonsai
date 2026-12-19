@@ -20,6 +20,15 @@ function useColors(): AgentColors {
 
 export type RepoRoute = Extract<Route, { page: "repo" }>;
 
+export function pageShell(route: Route) {
+  const fullHeight =
+    route.page === "repo" &&
+    (route.tab === "issues" || route.tab === "commits");
+  return fullHeight
+    ? "caps-app-canvas bonsai-shell bonsai-full-height-tab"
+    : "caps-app-canvas bonsai-shell";
+}
+
 export function RepoPage({
   route,
   live,

@@ -10,7 +10,7 @@ import "@fungi.computer/caps/fonts.css";
 import "./bonsai.css";
 import { productName } from "../shared/contract.js";
 import { useLive } from "./api.js";
-import { RepoPage } from "./pages.js";
+import { pageShell, RepoPage } from "./pages.js";
 import { CommitPage } from "./commit-page.js";
 import { HostGitAccess } from "./host-access.js";
 import { connect } from "./transport.js";
@@ -33,9 +33,7 @@ function Shell({ app }: { app: AppRoot | null }) {
   ]);
   return (
     <HostGitAccess permissions={permissions}>
-      <div
-        className={`caps-app-canvas bonsai-shell${route.page === "repo" && route.tab === "issues" ? " bonsai-full-height-tab" : ""}`}
-      >
+      <div className={pageShell(route)}>
         <Toaster />
         <main className="bonsai-page">
           {route.page === "home" ? (

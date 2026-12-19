@@ -1,3 +1,5 @@
+import { Sigil } from "@fungi.computer/sigils";
+import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { SearchInput } from "@fungi.computer/caps/components/input";
@@ -165,11 +167,14 @@ export function HistoryTab({
   }, [nodes, current, go, route.repo]);
   if (detail.empty)
     return (
-      <EmptyState
-        variant="quiet"
-        title="No commits yet"
-        description="Push your first commit to start this history."
-      />
+      <div className="flex-1">
+        <EmptyState
+          variant="list"
+          visual={<Sigil name="bonsai" size={20} />}
+          title="No commits yet"
+          description="Push your first commit to start this history."
+        />
+      </div>
     );
   if (graph.isPending || actors.isPending)
     return <Loading label="Loading history" />;
@@ -195,10 +200,16 @@ export function HistoryTab({
     );
   const shown = { ...graph.data, nodes };
   return (
-    <div className="bonsai-history-tab grid items-start gap-3 lg:grid-cols-[55fr_45fr]">
+    <div
+      className={
+        current
+          ? "bonsai-history-tab grid items-start gap-3 lg:grid-cols-[55fr_45fr]"
+          : "bonsai-history-tab flex flex-1 flex-col"
+      }
+    >
       {/* The repository nav already says "History"; no inner title repeats it. */}
-      <Screen data-tile="history" className="min-w-0">
-        <div className="min-w-0 p-3">
+      <Screen data-tile="history" className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col p-3">
           <SearchInput
             aria-label="Filter commits"
             placeholder="Filter commits"
@@ -207,13 +218,17 @@ export function HistoryTab({
               setSearch(event.currentTarget.value);
             }}
           />
-          <Tabs value={filter} onValueChange={setFilter}>
+          <Tabs
+            className="flex flex-1 flex-col"
+            value={filter}
+            onValueChange={setFilter}
+          >
             <TabsList variant="bordered" aria-label="Commit authors">
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="agent">Agents</TabsTrigger>
               <TabsTrigger value="human">People</TabsTrigger>
             </TabsList>
-            <TabsContent value={filter}>
+            <TabsContent className="flex flex-1 flex-col" value={filter}>
               <p
                 className="my-3 text-xs text-[var(--stipe-fg-muted)]"
                 title="J/K selects a commit; Enter opens it"
@@ -224,23 +239,24 @@ export function HistoryTab({
                 · newest first · J K to move · Enter to open
               </p>
               {nodes.length === 0 ? (
-                <EmptyState
-                  variant="quiet"
-                  title="No matching commits"
-                  description="Try another search or author filter."
-                  actions={
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setFilter("all");
-                        setSearch("");
-                      }}
-                    >
-                      Show all history
-                    </Button>
-                  }
-                />
+                <div className="flex-1">
+                  <EmptyState
+                    variant="list"
+                    visual={<Sigil name="bonsai" size={20} />}
+                    title="No matching commits"
+                    description="Try another search or author filter."
+                    actionList={[
+                      {
+                        label: "Show all history",
+                        icon: <RotateCcw />,
+                        onSelect: () => {
+                          setFilter("all");
+                          setSearch("");
+                        },
+                      },
+                    ]}
+                  />
+                </div>
               ) : (
                 <CommitTree
                   compact={!wide}
