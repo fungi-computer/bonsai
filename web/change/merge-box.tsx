@@ -1,7 +1,8 @@
 import { Button } from "@fungi.computer/caps/components/button";
 import { DataListHeading } from "@fungi.computer/caps/components/data-list";
 import { Status } from "@fungi.computer/caps/components/status";
-import type { ChangeDetail } from "../../shared/contract.js";
+import { actorLabel } from "../format.js";
+import type { Agent, ChangeDetail } from "../../shared/contract.js";
 import { relativeTime } from "../../shared/presentation.js";
 import { readiness, type ReadinessLine } from "../readiness.js";
 import "./change.css";
@@ -10,14 +11,20 @@ import "./change.css";
 export function MergeBox({
   detail,
   sourceOwner,
+  actors,
   moved,
   reload,
 }: {
   detail: ChangeDetail;
   sourceOwner: string;
+  actors: readonly Agent[];
   moved?: string;
   reload?: () => void;
 }) {
+  const name = (id: string) => {
+    const actor = actors.find((item) => item.id === id);
+    return actorLabel(actor?.name ?? id, actor?.you);
+  };
   const settled =
     detail.change.state === "merged" || detail.change.state === "closed";
   const lines: ReadinessLine[] = settled
@@ -26,8 +33,8 @@ export function MergeBox({
           kind: "policy",
           label:
             detail.change.state === "merged"
-              ? `Merged by ${detail.change.mergedBy ?? "unknown person"}`
-              : `Closed by ${detail.change.closedBy ?? "unknown person"}`,
+              ? `Merged by ${detail.change.mergedBy === null ? "unknown person" : name(detail.change.mergedBy)}`
+              : `Closed by ${detail.change.closedBy === null ? "unknown person" : name(detail.change.closedBy)}`,
           tone: detail.change.state === "merged" ? "success" : "neutral",
         },
         ...detail.review.approvals
@@ -39,12 +46,12 @@ export function MergeBox({
             kind: "approval",
             label:
               approval.kind === "changes_requested"
-                ? `${approval.actor} requested changes on this head`
-                : `${approval.actor} approved this head`,
+                ? `${name(approval.actor)} requested changes on this head`
+                : `${name(approval.actor)} approved this head`,
             tone: approval.kind === "changes_requested" ? "error" : "success",
           })),
       ]
-    : readiness(detail, sourceOwner);
+    : readiness(detail, sourceOwner, name);
   return (
     <aside
       className="change-merge-box"
@@ -55,9 +62,11 @@ export function MergeBox({
           ? detail.change.state === "merged"
             ? "Merged"
             : "Closed"
-          : detail.change.mergeable.allowed && moved === undefined
-            ? "Ready to merge"
-            : "Not ready"}
+          : detail.change.state === "merging"
+            ? "Merging…"
+            : detail.change.mergeable.allowed && moved === undefined
+              ? "Ready to merge"
+              : "Not ready"}
       </DataListHeading>
       {moved === undefined ? null : (
         <div className="change-moved">

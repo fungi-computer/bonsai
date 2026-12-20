@@ -64,7 +64,11 @@
 .change-merge-box {
   padding: var(--spacing-md);
 }
-.change-readiness-row .caps-status,
+.change-readiness-row .caps-status {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.change-readiness-row .caps-status > span,
 .change-check-name {
   min-width: 0;
   overflow: hidden;
