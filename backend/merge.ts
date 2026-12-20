@@ -39,8 +39,8 @@ import type {
 import type { AppMethodCallContext } from "@fungi.computer/puffball/app-method-runtime";
 import {
   actorLane,
+  memberLaneSchema,
   mayEnqueueBackground,
-  backgroundSyncRefusalSchema,
   backgroundOriginSchema,
   type BackgroundBinding,
 } from "@fungi.computer/puffball/background-replay";
@@ -60,7 +60,7 @@ export const mergeJobSchema = z.strictObject({
   number: changeRecord.shape.number,
   head: changeRecord.shape.head,
   leaseId: z.string().min(1).max(128),
-  lane: backgroundSyncRefusalSchema.shape.lane,
+  lane: memberLaneSchema,
   step: z.number().int().nonnegative(),
   /** How many full merge attempts this lease has made; bounds stale-CAS retry. */
   attempt: z.number().int().min(1).max(3),

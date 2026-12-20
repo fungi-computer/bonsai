@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.25.11
+
+### Patch Changes
+
+- Changes since 0.25.10:
+
+  - fix(puffball): refuse background lanes by member id, not lane text
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.46.6
+  - @fungi.computer/nacre@0.18.6
+  - @fungi.computer/oyster@0.88.7
+  - @fungi.computer/puffball@0.26.9
+  - @fungi.computer/trellis@0.38.14
+  - @fungi.computer/agar-browser@0.3.49
+  - @fungi.computer/braid@0.9.11
+  - @fungi.computer/workflows-wire@0.7.108
+
 ## 0.25.10
 
 ### Patch Changes
