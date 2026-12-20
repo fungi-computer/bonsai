@@ -1,5 +1,31 @@
 # @fungi.computer/bonsai
 
+## 0.25.0
+
+### Minor Changes
+
+- Changes since 0.24.26:
+
+  - feat(chrome): publish App views in one window bar
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.46.0
+  - @fungi.computer/caps@0.24.0
+  - @fungi.computer/nacre@0.18.0
+  - @fungi.computer/oyster@0.87.19
+  - @fungi.computer/sigils@0.4.0
+  - @fungi.computer/trellis@0.38.6
+  - @fungi.computer/agar-browser@0.3.43
+  - @fungi.computer/braid@0.9.5
+  - @fungi.computer/workflows-wire@0.7.102
+
 ## 0.24.26
 
 ### Patch Changes
