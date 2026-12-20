@@ -74,6 +74,10 @@ has the details.
 
 ## Reference
 
+The Change readiness panel uses Bonsai's actor directory to name reviewers and
+merge owners, with **You** for the current member. A running merge reads
+**Merging…**, and long readiness facts stay within the panel.
+
 ### Get it
 
 Bonsai installs with the other starter Apps. On a deployed Oyster (see the

@@ -594,6 +594,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
               select={select}
             />
             <MergeBox
+              actors={agents.data?.agents ?? []}
               detail={frozen ?? detail.data}
               sourceOwner={sourceOwner}
               {...(movedHead

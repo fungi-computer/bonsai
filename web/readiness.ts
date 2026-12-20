@@ -1,5 +1,5 @@
 import type { ChangeDetail, PolicyDecision } from "../shared/contract.js";
-import { shortHash } from "./format.js";
+import { actorLabel, shortHash } from "./format.js";
 
 /** The one plain-language owner of the backend's policy refusal reasons. */
 export function policyMessage(
@@ -46,6 +46,7 @@ export type ReadinessLine = {
 export function readiness(
   detail: ChangeDetail,
   sourceOwner = detail.change.sourceRepo,
+  name: (actor: string) => string = actorLabel,
 ): ReadinessLine[] {
   const { change, review } = detail;
   const conflict =
@@ -99,7 +100,7 @@ export function readiness(
   ))
     lines.push({
       kind: "approval",
-      label: `${request.actor} requested changes${request.head === change.head ? " on this head" : " before the latest push"}`,
+      label: `${name(request.actor)} requested changes${request.head === change.head ? " on this head" : " before the latest push"}`,
       tone: request.head === change.head ? "error" : "neutral",
     });
   const currentApprovals = review.approvals.filter(
@@ -111,7 +112,7 @@ export function readiness(
     for (const approval of currentApprovals)
       lines.push({
         kind: "approval",
-        label: `${approval.actor} approved this head`,
+        label: `${name(approval.actor)} approved this head`,
         tone: "success",
       });
   else if (conflict)
@@ -137,7 +138,7 @@ export function readiness(
   ))
     lines.push({
       kind: "approval",
-      label: `${approval.actor} approved before the latest push`,
+      label: `${name(approval.actor)} approved before the latest push`,
       tone: "neutral",
     });
   if (change.state === "merging") {
@@ -146,7 +147,7 @@ export function readiness(
       label: `Merging into ${change.targetRef}`,
       tone: "info",
     };
-    if (change.lease) lease.detail = `Started by ${change.lease.by}`;
+    if (change.lease) lease.detail = `Started by ${name(change.lease.by)}`;
     lines.push(lease);
   }
   const reason = change.mergeable.allowed ? null : change.mergeable.reason;
