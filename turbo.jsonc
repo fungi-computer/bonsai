@@ -20,17 +20,25 @@
     // Trellis App's templates; the storyboard template test builds Prints'
     // and Inkcap's method catalogs from their sources; the merge test loads
     // the celld runtime adapters; the browser proofs launch Chromium through
-    // the proof runner's isolated namespace.
+    // the proof runner's isolated namespace. The packed-Trellis test reads the
+    // tarballs the Bonsai and Trellis pack tasks leave.
     "test:unit": {
       "dependsOn": [
         "build",
+        "pack",
+        "@fungi.computer/trellis#pack",
         "@fungi.computer/shed#build",
         "@fungi.computer/inkcap#build",
         "@fungi.computer/prints#build",
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tooling/proof-runner/process-group.{mjs,d.mts}",
+        "$TURBO_ROOT$/tooling/proof-runner/process-{group.{mjs,d.mts},tree.mjs}",
+        // The packed-Trellis test reads its tarballs through the stranger
+        // reader, which loads the command runner and the cutover contract.
+        "$TURBO_ROOT$/tooling/repository/src/core/{command-runner,fs-errors,types}.ts",
+        "$TURBO_ROOT$/tooling/repository/src/cutover/{boundary,manifest,validator}.ts",
+        "$TURBO_ROOT$/cutover/schemas/*.schema.json",
         "$TURBO_ROOT$/tooling/deployment/journey/{error-text.d.mts,error-text.mjs,surface-driver.ts}",
         "$TURBO_ROOT$/tooling/repository/scripts/{test-file-pool,proof-budget}.{mjs,d.mts}",
         "$TURBO_ROOT$/tooling/proof-runner/proof-time-bound.sh",

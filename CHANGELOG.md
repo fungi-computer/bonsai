@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.25.8
+
+### Patch Changes
+
+- Changes since 0.25.7:
+
+  - fix(bonsai): hash the tarball reader's inputs for test:unit
+  - fix(tooling): read packed tarballs from the pack task in every proof
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.46.4
+  - @fungi.computer/oyster@0.88.4
+  - @fungi.computer/trellis@0.38.11
+  - @fungi.computer/agar-browser@0.3.47
+  - @fungi.computer/braid@0.9.9
+  - @fungi.computer/nacre@0.18.4
+  - @fungi.computer/workflows-wire@0.7.106
+  - @fungi.computer/watchdog@0.4.3
+  - @fungi.computer/puffball@0.26.8
+
 ## 0.25.7
 
 ### Patch Changes

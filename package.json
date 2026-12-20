@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/bonsai",
-  "version": "0.25.7",
+  "version": "0.25.8",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -9,21 +9,21 @@
     "seed:demo": "node --import tsx scripts/seed-demo.mjs"
   },
   "dependencies": {
-    "@fungi.computer/agar": "0.46.3",
-    "@fungi.computer/agar-browser": "0.3.46",
-    "@fungi.computer/braid": "0.9.8",
+    "@fungi.computer/agar": "0.46.4",
+    "@fungi.computer/agar-browser": "0.3.47",
+    "@fungi.computer/braid": "0.9.9",
     "@fungi.computer/cairn": "0.1.2",
     "@fungi.computer/caps": "0.24.1",
     "@fungi.computer/gills": "0.4.2",
     "@fungi.computer/issues": "0.4.2",
-    "@fungi.computer/nacre": "0.18.3",
-    "@fungi.computer/oyster": "0.88.3",
-    "@fungi.computer/puffball": "0.26.7",
+    "@fungi.computer/nacre": "0.18.4",
+    "@fungi.computer/oyster": "0.88.4",
+    "@fungi.computer/puffball": "0.26.8",
     "@fungi.computer/sigils": "0.4.1",
     "@fungi.computer/stipe": "0.1.4",
-    "@fungi.computer/trellis": "0.38.10",
-    "@fungi.computer/watchdog": "0.4.2",
-    "@fungi.computer/workflows-wire": "0.7.105",
+    "@fungi.computer/trellis": "0.38.11",
+    "@fungi.computer/watchdog": "0.4.3",
+    "@fungi.computer/workflows-wire": "0.7.106",
     "@pierre/diffs": "1.3.6",
     "@pierre/trees": "1.0.0-beta.6",
     "@tanstack/react-query": "5.102.8",
@@ -41,7 +41,7 @@
     "http-proxy-agent": "^9.1.0",
     "https-proxy-agent": "^9.1.0",
     "@fungi.computer/capnweb": "0.12.0-fungi.2",
-    "@fungi.computer/mycelium": "0.6.27",
+    "@fungi.computer/mycelium": "0.6.28",
     "@octokit/webhooks-methods": "^6.0.0",
     "@smithy/node-http-handler": "^4.12.1",
     "@modelcontextprotocol/client": "^2.0.0",
@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20260828.1",
-    "@fungi.computer/computer-contract": "0.6.58",
+    "@fungi.computer/computer-contract": "0.6.59",
     "@fungi.computer/gills": "0.4.2",
     "@tailwindcss/vite": "4.2.1",
     "@types/node": "24.13.3",
@@ -181,10 +181,7 @@
         "status": "not-applicable",
         "reason": "Bonsai documents itself in its README; it has no package API"
       },
-      "pack": {
-        "status": "not-applicable",
-        "reason": "Bonsai deploys as a Worker, not an npm package"
-      },
+      "pack": "required",
       "smoke": {
         "status": "not-applicable",
         "reason": "The preview deployment and browser shots exercise Bonsai"
