@@ -11,6 +11,7 @@ import {
 } from "@fungi.computer/watchdog";
 import {
   actorLane,
+  memberLane,
   backgroundSyncRefusalSchema,
   type BackgroundSyncRefusal,
   type BackgroundBinding,
@@ -174,16 +175,17 @@ export async function refuseBackground(
     projectQueuedFileEdit(bonsai, transition);
   });
   const settled: WatchdogSettledJob[] = [];
+  const lane = memberLane(refusal.memberId);
   const runtime = await openLaneRuntime(
     bonsai,
-    refusal.lane,
+    lane,
     () => Promise.resolve({ kind: "failed", reason: "access_changed" }),
     settled,
   );
   let result;
   do {
     result = await runtime.failLane({
-      lane: refusal.lane,
+      lane,
       reason: "access_changed",
     });
   } while (result.more);
