@@ -1,10 +1,9 @@
 import { useEffect } from "react";
-import { useChrome, type ChromeCrumb } from "@fungi.computer/agar/react";
 import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@fungi.computer/caps/components/tabs";
+  useChrome,
+  type ChromeParts,
+  type ChromeCrumb,
+} from "@fungi.computer/agar/react";
 import { inspectIssueTree } from "@fungi.computer/issues";
 import { gitCommands } from "./git-commands.js";
 import type { RepoDetail } from "../shared/contract.js";
@@ -26,66 +25,22 @@ const sections = [
   ["activity", "Activity", "a"],
 ] as const;
 
-function IssueCount({ repo, refName }: { repo: string; refName: string }) {
-  const files = useIssueFiles(repo, refName);
-  const count = files.data
-    ? inspectIssueTree(files.data.files).frontier.length
-    : 0;
-  return count > 0 ? <span className="bonsai-tab-count">{count}</span> : null;
-}
-
-export function RepoNavigation({
-  detail,
-  route,
-  changes,
-}: {
-  detail: RepoDetail | undefined;
-  route: Extract<Route, { page: "repo" }>;
-  changes: number;
-}) {
-  const { go } = useRouter();
-  const navigate = (tab: Extract<Route, { page: "repo" }>["tab"]) => {
-    go(href({ ...route, tab, file: null, path: "" }));
-  };
-  return (
-    <div className="bonsai-tab-shell">
-      <Tabs
-        className="bonsai-repo-tabs-root"
-        value={route.tab}
-        onValueChange={(value) => {
-          const section = sections.find((item) => item[0] === value);
-          if (section) navigate(section[0]);
-        }}
-      >
-        <TabsList aria-label="Repository sections" className="bonsai-repo-tabs">
-          {sections.map(([tab, label, key]) => (
-            <TabsTrigger key={tab} value={tab} title={`G ${key.toUpperCase()}`}>
-              {label}
-              {tab === "changes" && changes > 0 ? (
-                <span className="bonsai-tab-count">{changes}</span>
-              ) : null}
-              {tab === "issues" && detail ? (
-                <IssueCount
-                  repo={route.repo}
-                  refName={route.ref ?? detail.defaultBranch}
-                />
-              ) : null}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-    </div>
-  );
-}
-
 /** Register the repository path before a page adds its Change or issue crumb. */
 export function useRepositoryChrome(
   route: Extract<Route, { page: "repo" }>,
   detail: RepoDetail | undefined,
   forkRepo?: string,
+  changes = detail?.repo.openChanges ?? 0,
 ) {
   const { go } = useRouter();
   const repos = useRepos();
+  const files = useIssueFiles(
+    route.repo,
+    route.ref ?? detail?.defaultBranch ?? "main",
+  );
+  const issues = files.data
+    ? inspectIssueTree(files.data.files).frontier.length
+    : 0;
   const navigate = (tab: Extract<Route, { page: "repo" }>["tab"]) => {
     go(href({ ...route, tab, file: null, path: "" }));
   };
@@ -154,27 +109,40 @@ export function useRepositoryChrome(
         go(href({ ...route, repo: forkRepo }));
       },
     });
-  crumbs.push({
-    id: "section",
-    label:
-      sections.find((section) => section[0] === route.tab)?.[1] ?? "Settings",
-    select: () => {
-      navigate(route.tab);
-    },
-  });
+  if (route.tab === "settings")
+    crumbs.push({ id: "section", label: "Settings" });
   if (route.tab === "issues" && route.file !== null)
     crumbs.push({ id: "issue", label: route.file });
-  useChrome("repository", {
+  const views = {
+    items: sections.map(([id, label, key]) => {
+      const item = { id, label, hint: `G ${key.toUpperCase()}` };
+      const count = id === "changes" ? changes : id === "issues" ? issues : 0;
+      return count > 0 ? { ...item, count } : item;
+    }),
+    value: route.tab,
+    select: (id: string) => {
+      const section = sections.find((item) => item[0] === id);
+      if (section) navigate(section[0]);
+    },
+  };
+  let parts: ChromeParts = {
     crumbs,
+    primary:
+      detail && (route.tab === "code" || route.tab === "commits")
+        ? [
+            {
+              id: "clone",
+              label: "Clone",
+              hint: "Copy clone command · C",
+              variant: "primary",
+              run: () => {
+                copyClone(detail);
+              },
+            },
+          ]
+        : [],
     menu: detail
       ? [
-          {
-            id: "clone",
-            label: "Copy clone command",
-            run: () => {
-              copyClone(detail);
-            },
-          },
           {
             id: "settings",
             label: "Repository settings",
@@ -184,5 +152,7 @@ export function useRepositoryChrome(
           },
         ]
       : [],
-  });
+  };
+  if (route.tab !== "settings") parts = { ...parts, views };
+  useChrome("repository", parts);
 }

@@ -1,5 +1,6 @@
 /** Bonsai's data hooks: every call is an App method, parsed at this boundary. */
 import {
+  skipToken,
   useQuery,
   useQueryClient,
   useQueries,
@@ -63,10 +64,14 @@ export const useAgents = () =>
     queryFn: () => callMethod("actors.list", {}, agentPage),
   });
 
-export const useRepo = (name: string) =>
+export const useRepo = (name: string | null) =>
   useQuery({
     queryKey: ["repo", name],
-    queryFn: () => callMethod("repos.get", { repo: name }, repoDetail),
+    enabled: name !== null,
+    queryFn:
+      name === null
+        ? skipToken
+        : () => callMethod("repos.get", { repo: name }, repoDetail),
   });
 
 export const useFile = (name: string, ref: string, path: string | null) =>

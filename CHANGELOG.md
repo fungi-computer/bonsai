@@ -1,5 +1,20 @@
 # @fungi.computer/bonsai
 
+## 0.25.18
+
+### Patch Changes
+
+- Changes since 0.25.17:
+
+  - fix(bonsai): keep chrome callbacks explicit
+  - fix(bonsai): move repository views into the window header
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/caps@0.25.1
+  - @fungi.computer/oyster@0.88.14
+  - @fungi.computer/trellis@0.39.3
+
 ## 0.25.17
 
 ### Patch Changes
