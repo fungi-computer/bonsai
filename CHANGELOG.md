@@ -1,5 +1,17 @@
 # @fungi.computer/bonsai
 
+## 0.25.24
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/caps@0.27.1
+  - @fungi.computer/oyster@0.89.1
+  - @fungi.computer/trellis@0.41.1
+  - @fungi.computer/agar-browser@0.4.1
+
 ## 0.25.23
 
 ### Patch Changes
