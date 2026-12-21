@@ -10,7 +10,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@fungi.computer/caps/components/tabs";
-import { Screen } from "@fungi.computer/caps/components/surface";
+import { AppToolbar } from "@fungi.computer/caps/blocks/app-toolbar";
 import type { RepoDetail } from "../shared/contract.js";
 import { useGraph, useAgents, useCommitPages } from "./api.js";
 import { Failure, Loading, type AgentColors } from "./parts.js";
@@ -207,93 +207,94 @@ export function HistoryTab({
           : "bonsai-history-tab flex flex-1 flex-col"
       }
     >
-      {/* The repository nav already says "History"; no inner title repeats it. */}
-      <Screen data-tile="history" className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-w-0 flex-1 flex-col p-3">
-          <SearchInput
-            aria-label="Filter commits"
-            placeholder="Filter commits"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-            }}
+      <section
+        data-tile="history"
+        className="bonsai-history-list flex min-w-0 flex-1 flex-col"
+      >
+        <Tabs
+          className="flex min-h-0 flex-1 flex-col"
+          value={filter}
+          onValueChange={setFilter}
+        >
+          <AppToolbar
+            start={
+              <SearchInput
+                aria-label="Filter commits"
+                placeholder="Filter commits"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.currentTarget.value);
+                }}
+              />
+            }
+            end={
+              <TabsList variant="bordered" aria-label="Commit authors">
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="agent">Agents</TabsTrigger>
+                <TabsTrigger value="human">People</TabsTrigger>
+              </TabsList>
+            }
           />
-          <Tabs
-            className="flex flex-1 flex-col"
+          <TabsContent
+            className="!mt-0 flex min-h-0 flex-1 flex-col"
             value={filter}
-            onValueChange={setFilter}
+            data-chrome-content
           >
-            <TabsList variant="bordered" aria-label="Commit authors">
-              <TabsTrigger value="all">All</TabsTrigger>
-              <TabsTrigger value="agent">Agents</TabsTrigger>
-              <TabsTrigger value="human">People</TabsTrigger>
-            </TabsList>
-            <TabsContent className="flex flex-1 flex-col" value={filter}>
-              <p
-                className="my-3 text-xs text-[var(--stipe-fg-muted)]"
-                title="J/K selects a commit; Enter opens it"
-              >
-                {selectedRef === null
-                  ? "main + forks"
-                  : `${route.repo}/${selectedRef}`}{" "}
-                · newest first · J K to move · Enter to open
-              </p>
-              {nodes.length === 0 ? (
-                <div className="flex-1">
-                  <EmptyState
-                    variant="list"
-                    visual={<Sigil name="bonsai" size={20} />}
-                    title="No matching commits"
-                    description="Try another search or author filter."
-                    actionList={[
-                      {
-                        label: "Show all history",
-                        icon: <RotateCcw />,
-                        onSelect: () => {
-                          setFilter("all");
-                          setSearch("");
-                        },
+            {nodes.length === 0 ? (
+              <div className="flex-1">
+                <EmptyState
+                  variant="list"
+                  visual={<Sigil name="bonsai" size={20} />}
+                  title="No matching commits"
+                  description="Try another search or author filter."
+                  actionList={[
+                    {
+                      label: "Show all history",
+                      icon: <RotateCcw />,
+                      onSelect: () => {
+                        setFilter("all");
+                        setSearch("");
                       },
-                    ]}
-                  />
-                </div>
-              ) : (
-                <CommitTree
-                  compact={!wide}
-                  graph={shown}
-                  colors={colors}
-                  selected={current?.hash}
-                  onSelect={open}
+                    },
+                  ]}
                 />
-              )}
-              {pages.isError ? (
-                <Failure
-                  what="History pages"
-                  error={pages.error}
-                  retry={() => {
-                    void pages.refetch();
-                  }}
-                />
-              ) : null}
-              <p className="my-2 text-xs text-[var(--stipe-fg-muted)]">
-                Showing {nodes.length} of {history.length} loaded commits
-              </p>
-              {pages.hasNextPage ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={pages.isFetchingNextPage}
-                  onClick={() => {
-                    void pages.fetchNextPage();
-                  }}
-                >
-                  {pages.isFetchingNextPage ? "Loading…" : "Load older commits"}
-                </Button>
-              ) : null}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </Screen>
+              </div>
+            ) : (
+              <CommitTree
+                compact={!wide}
+                graph={shown}
+                colors={colors}
+                selected={current?.hash}
+                onSelect={open}
+              />
+            )}
+            {pages.isError ? (
+              <Failure
+                what="History pages"
+                error={pages.error}
+                retry={() => {
+                  void pages.refetch();
+                }}
+              />
+            ) : null}
+            <p className="my-2 text-xs text-[var(--stipe-fg-muted)]">
+              Showing {nodes.length} of {history.length} loaded commits
+            </p>
+            {pages.hasNextPage ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pages.isFetchingNextPage}
+                onClick={() => {
+                  void pages.fetchNextPage();
+                }}
+              >
+                {pages.isFetchingNextPage ? "Loading…" : "Load older commits"}
+              </Button>
+            ) : null}
+          </TabsContent>
+        </Tabs>
+      </section>
       {wide && current ? (
         <div className="sticky top-3 min-w-0">
           <CommitContent

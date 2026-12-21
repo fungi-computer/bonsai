@@ -63,13 +63,26 @@ body {
 }
 
 .bonsai-shell {
-  min-height: 100vh;
+  min-height: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.bonsai-shell > .bonsai-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  width: 100%;
+}
+.bonsai-shell > .caps-window-header,
+.bonsai-shell > .caps-app-status-bar {
+  flex: none;
 }
 
 .bonsai-page {
   max-width: 82rem;
   margin: 0 auto;
-  padding: var(--spacing-xl);
+  padding: 0 12px;
 }
 
 .bonsai-columns {
@@ -428,7 +441,7 @@ body {
     padding-block-start: var(--caps-touch-target, 2.75rem);
   }
   .bonsai-page {
-    padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-2xl);
+    padding: 0 12px;
   }
   .bonsai-repo-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -580,63 +593,6 @@ body {
   height: 100%;
 }
 
-.bonsai-tab-shell {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-width: 0;
-}
-.bonsai-repo-tabs-root {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.bonsai-tab-controls {
-  flex: none;
-}
-.bonsai-repo-tabs {
-  min-width: 0;
-  flex: 1 1 auto;
-  height: 36px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: 0;
-}
-.bonsai-repo-tabs .tab {
-  flex-wrap: nowrap;
-  flex: 0 0 auto;
-  height: 36px;
-  min-height: 36px;
-  padding: 0 var(--spacing-sm);
-  white-space: nowrap;
-  font-size: var(--text-sm);
-}
-.bonsai-tab-count {
-  margin-left: var(--spacing-xs);
-  color: var(--stipe-fg-muted);
-}
-.bonsai-repo-toolbar {
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-sm);
-}
-.bonsai-repo-toolbar select {
-  height: 28px;
-  min-height: 28px;
-  max-width: 200px;
-}
-.bonsai-repo-toolbar button {
-  height: 28px;
-  min-height: 28px;
-}
-
-.bonsai-repo-toolbar > .caps-select-shell {
-  width: 12.5rem;
-  flex: 0 1 12.5rem;
-}
-
 /* The shell explicitly opts a repository tab into filling its available height. */
 .bonsai-full-height-tab,
 .bonsai-full-height-tab > .bonsai-page,
@@ -655,5 +611,5 @@ body {
   padding-bottom: 0;
 }
 .bonsai-full-height-tab .bonsai-repo {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }

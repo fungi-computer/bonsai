@@ -1,10 +1,8 @@
 import { HistoryTab } from "./history-tab.js";
-import { RepoToolbar } from "./repo-toolbar.js";
 import { CodeTab } from "./code-tab.js";
-import { Card } from "@fungi.computer/caps/components/card";
 import { ActivityTab } from "./activity-tab.js";
 import { ChangesTab } from "./changes-tab.js";
-import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
+import { useRepositoryChrome } from "./repo-navigation.js";
 import { RepoSettings } from "./repo-settings.js";
 /** Bonsai's pages: the repository list, a repository, and a commit. */
 import { useMemo } from "react";
@@ -43,21 +41,14 @@ export function RepoPage({
 
 function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
   const detail = useRepo(route.repo);
-  useRepositoryChrome(route, detail.data);
-  const family = route.repo.split("--")[0] ?? route.repo;
-  const counts = useChangeCounts(family);
-  const openChanges = (counts.data?.open ?? 0) + (counts.data?.merging ?? 0);
+  const counts = useChangeCounts(route.repo.split("--")[0] ?? route.repo);
+  const changes = (counts.data?.open ?? 0) + (counts.data?.merging ?? 0);
+  useRepositoryChrome(route, detail.data, undefined, changes);
   const colors = useColors();
   if (detail.isPending || detail.isError)
     return (
       <div className="bonsai-repo">
-        <RepoNavigation
-          detail={detail.data}
-          route={route}
-          changes={openChanges}
-        />
-        <Card variant="outline" className="space-y-3 p-3">
-          <h1 className="caps-card-title">{route.repo}</h1>
+        <div>
           {detail.isPending ? (
             <Loading label="Loading repository" />
           ) : (
@@ -69,28 +60,21 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
               }}
             />
           )}
-        </Card>
+        </div>
       </div>
     );
   const tab = route.tab;
   return (
     <div className="bonsai-repo">
-      <RepoNavigation
-        detail={detail.data}
-        route={route}
-        changes={openChanges}
-      />
       <div className="min-w-0">
         <section className="bonsai-main">
           {tab === "code" ? (
             <>
-              <RepoToolbar route={route} detail={detail.data} />
               <CodeTab route={route} detail={detail.data} colors={colors} />
             </>
           ) : null}
           {tab === "commits" ? (
             <>
-              <RepoToolbar route={route} detail={detail.data} />
               <HistoryTab route={route} detail={detail.data} colors={colors} />
             </>
           ) : null}

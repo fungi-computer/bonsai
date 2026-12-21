@@ -1,3 +1,4 @@
+import { useRepositoryFooter } from "./repo-toolbar.js";
 import { HomePage } from "./home/home-page.js";
 import { ChangePage } from "./change/change-page.js";
 import { useAppContext, useWindowStatus } from "@fungi.computer/agar/react";
@@ -20,21 +21,13 @@ function Shell({ app }: { app: AppRoot | null }) {
   const { route } = useRouter();
   const live = useLive();
   const permissions = useAppContext(app)?.permissions;
-  // Bonsai's one status bar is the window footer: the Live/Connecting
-  // readout goes there, the same way Shed and Inkcap report their state.
-  useWindowStatus(app, [
-    {
-      kind: "text",
-      id: "live",
-      text: live.error ?? (live.connected ? "Live" : "Connecting"),
-      tone:
-        live.error !== null ? "error" : live.connected ? "success" : "neutral",
-    },
-  ]);
+  const footer = useRepositoryFooter(live);
+  useWindowStatus(app, footer.items, footer.activate);
   return (
     <HostGitAccess permissions={permissions}>
       <div className={pageShell(route)}>
         <Toaster />
+        {footer.dialog}
         <main className="bonsai-page">
           {route.page === "home" ? (
             <HomePage />

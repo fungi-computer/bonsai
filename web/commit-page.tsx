@@ -5,7 +5,7 @@ import { relativeTime } from "../shared/presentation.js";
 import { useAgents, useCommit, useChanges, useRepo } from "./api.js";
 import { agentColors, AgentName, Failure, Loading } from "./parts.js";
 import { actorLabel, shortHash } from "./format.js";
-import { RepoNavigation, useRepositoryChrome } from "./repo-navigation.js";
+import { useRepositoryChrome } from "./repo-navigation.js";
 import { DiffView } from "./views.js";
 import { href, Link, type Route } from "./router.js";
 function CommitReadState({
@@ -57,11 +57,6 @@ export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
   useChrome("commit", { crumbs: [{ id: "commit", label: shortHash(hash) }] });
   return (
     <div className="bonsai-repo">
-      <RepoNavigation
-        detail={repository.data}
-        route={route}
-        changes={repository.data?.repo.openChanges ?? 0}
-      />
       <CommitContent repo={repo} hash={hash} />
     </div>
   );

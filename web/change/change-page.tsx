@@ -30,7 +30,7 @@ import {
   changeStatusTone,
   relativeTime,
 } from "../../shared/presentation.js";
-import { RepoNavigation, useRepositoryChrome } from "../repo-navigation.js";
+import { useRepositoryChrome } from "../repo-navigation.js";
 import { Markdown } from "../views.js";
 import {
   Tabs,
@@ -126,9 +126,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   );
   const previous = index > 0 ? changes[index - 1] : undefined;
   const next = index >= 0 ? changes[index + 1] : undefined;
-  const openChangeCount = changes.filter(
-    (item) => item.state === "open" || item.state === "merging",
-  ).length;
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (
@@ -340,18 +337,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   if (detail.isPending || detail.isError)
     return (
       <div className="space-y-3">
-        <RepoNavigation
-          detail={repoDetail.data}
-          route={{
-            page: "repo",
-            repo,
-            tab: "changes",
-            ref: null,
-            path: "",
-            file: null,
-          }}
-          changes={openChangeCount}
-        />
         <section
           className="change-loading"
           aria-label={`Change #${String(number)}`}
@@ -507,18 +492,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   );
   return (
     <div className="change-page">
-      <RepoNavigation
-        detail={repoDetail.data}
-        route={{
-          page: "repo",
-          repo,
-          tab: "changes",
-          ref: null,
-          path: "",
-          file: null,
-        }}
-        changes={openChangeCount}
-      />
       <header className="change-title-block">
         <div className="change-title-line">
           <h1>{change.title}</h1>

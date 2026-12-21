@@ -46,10 +46,20 @@
 }
 
 .bonsai-history-tab [role="tablist"] {
-  margin-top: 8px;
+  margin-top: 0;
 }
 
 .bonsai-history-tab [role="tab"] {
   padding-inline: 12px;
   font-size: 12px;
+}
+
+.bonsai-history-list {
+  border-right: 1px solid var(--color-base-300);
+}
+.bonsai-history-tab .caps-app-toolbar {
+  flex: none;
+}
+.bonsai-history-tab .caps-app-toolbar [role="tab"] {
+  padding-inline: 8px;
 }

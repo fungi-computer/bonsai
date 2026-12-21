@@ -1,109 +1,93 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@fungi.computer/caps/components/button";
-import { CopyField } from "@fungi.computer/caps/components/copy-field";
+import { useEffect, useState } from "react";
 import {
-  Popover,
-  PopoverAnchor,
-} from "@fungi.computer/caps/components/popover";
+  statusText,
+  type AppStatusAction,
+  type AppStatusItem,
+} from "@fungi.computer/agar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@fungi.computer/caps/components/dialog";
 import { Select } from "@fungi.computer/caps/components/select";
-import type { RepoDetail } from "../shared/contract.js";
-import { href, useRouter, type Route } from "./router.js";
-import { gitCommands } from "./git-commands.js";
+import { useRepo, type LiveState } from "./api.js";
+import { href, useRouter } from "./router.js";
 
-/** Branch and clone controls belong with the Code and History they affect. */
-export function RepoToolbar({
-  detail,
-  route,
-}: {
-  detail: RepoDetail;
-  route: Extract<Route, { page: "repo" }>;
-}) {
-  const { go } = useRouter();
-  const allLanes = route.tab === "commits" && detail.repo.parent === null;
+/** The attachment and live readout share the App's one host-drawn footer. */
+export function useRepositoryFooter(live: LiveState) {
+  const { route, go } = useRouter();
   const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const popoverId = useId();
+  const selecting =
+    route.page === "repo" && (route.tab === "code" || route.tab === "commits");
   useEffect(() => {
-    if (!open) return;
-    const dismiss = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !anchor.current?.contains(event.target)
-      )
-        setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-  return (
-    <div
-      className="bonsai-repo-toolbar"
-      role="toolbar"
-      aria-label="Repository tools"
-    >
-      <Select
-        aria-label="Branch"
-        value={route.ref ?? (allLanes ? "" : detail.defaultBranch)}
-        onChange={(event) => {
-          go(
-            href({
-              ...route,
-              ref: event.target.value === "" ? null : event.target.value,
-              path: "",
-              file: null,
-            }),
-            { replace: true },
-          );
-        }}
-      >
-        {allLanes ? <option value="">All lanes</option> : null}
-        {detail.refs
-          .filter((ref) => ref.name.startsWith("refs/heads/"))
-          .map((ref) => (
-            <option key={ref.name} value={ref.name.slice(11)}>
-              {ref.name.slice(11)}
-            </option>
-          ))}
-      </Select>
-      <PopoverAnchor ref={anchor}>
-        <Button
-          variant="outline"
-          size="sm"
-          ref={trigger}
-          aria-controls={popoverId}
-          aria-expanded={open}
-          onClick={() => {
-            setOpen(!open);
-          }}
-        >
-          Clone
-        </Button>
-        <Popover
-          id={popoverId}
-          className="z-20 w-72 max-w-[calc(100vw-2rem)]"
-          open={open}
-          side="bottom"
-          role="region"
-          aria-label="Clone repository"
-        >
-          <CopyField
-            value={gitCommands(detail.cloneUrl, detail.defaultBranch).clone}
-            displayValue={detail.cloneUrl}
-            fieldLabel="Clone repository"
-          />
-        </Popover>
-      </PopoverAnchor>
-    </div>
-  );
+    if (!selecting) setOpen(false);
+  }, [selecting]);
+  const detail = useRepo(selecting ? route.repo : null);
+  const allLanes =
+    selecting && route.tab === "commits" && detail.data?.repo.parent === null;
+  const branch = selecting
+    ? (route.ref ?? (allLanes ? "" : (detail.data?.defaultBranch ?? "main")))
+    : "";
+  const items: AppStatusItem[] = [];
+  if (selecting && detail.data)
+    items.push({
+      id: "branch",
+      kind: "button",
+      text: statusText(branch || "All lanes"),
+      title: "Choose branch",
+      opens: "dialog",
+      expanded: open,
+    });
+  items.push({
+    kind: "text",
+    id: "live",
+    text: live.error ?? (live.connected ? "Live" : "Connecting"),
+    tone:
+      live.error !== null ? "error" : live.connected ? "success" : "neutral",
+  });
+  const activate = ({ itemId }: AppStatusAction) => {
+    if (itemId !== "branch" || !selecting || !detail.data) return false;
+    setOpen(true);
+    return true;
+  };
+  return {
+    items,
+    activate,
+    dialog:
+      selecting && detail.data ? (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent keepMounted={false}>
+            <DialogHeader>
+              <DialogTitle>Choose branch</DialogTitle>
+            </DialogHeader>
+            <Select
+              aria-label="Branch"
+              value={branch}
+              onChange={(event) => {
+                go(
+                  href({
+                    ...route,
+                    ref: event.target.value || null,
+                    path: "",
+                    file: null,
+                  }),
+                  { replace: true },
+                );
+                setOpen(false);
+              }}
+            >
+              {allLanes ? <option value="">All lanes</option> : null}
+              {detail.data.refs
+                .filter((ref) => ref.name.startsWith("refs/heads/"))
+                .map((ref) => (
+                  <option key={ref.name} value={ref.name.slice(11)}>
+                    {ref.name.slice(11)}
+                  </option>
+                ))}
+            </Select>
+          </DialogContent>
+        </Dialog>
+      ) : null,
+  };
 }
