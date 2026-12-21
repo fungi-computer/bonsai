@@ -13,7 +13,7 @@ import {
 import { AppToolbar } from "@fungi.computer/caps/blocks/app-toolbar";
 import type { RepoDetail } from "../shared/contract.js";
 import { useGraph, useAgents, useCommitPages } from "./api.js";
-import { Failure, Loading, type AgentColors } from "./parts.js";
+import { Failure, Loading, useReadFailure, type AgentColors } from "./parts.js";
 import { CommitTree, verticalHistory } from "./commit-tree.js";
 import { CommitContent } from "./commit-page.js";
 import { href, useRouter, type Route } from "./router.js";
@@ -34,7 +34,9 @@ export function HistoryTab({
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const [selected, setSelected] = useState<string | undefined>(route.commit);
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 1024px)").matches,
+  );
   useEffect(() => {
     const media = matchMedia("(min-width: 1024px)");
     const update = () => {
@@ -165,6 +167,21 @@ export function HistoryTab({
       document.removeEventListener("keydown", keydown);
     };
   }, [nodes, current, go, route.repo]);
+  useReadFailure(
+    "History graph",
+    graph.data === undefined ? null : graph.error,
+    graph.refetch,
+  );
+  useReadFailure(
+    "History actors",
+    actors.data === undefined ? null : actors.error,
+    actors.refetch,
+  );
+  useReadFailure(
+    "History pages",
+    pages.data === undefined ? null : pages.error,
+    pages.refetch,
+  );
   if (detail.empty)
     return (
       <div className="flex-1">
@@ -178,7 +195,7 @@ export function HistoryTab({
     );
   if (graph.isPending || actors.isPending)
     return <Loading label="Loading history" />;
-  if (graph.isError)
+  if (graph.isError && graph.data === undefined)
     return (
       <Failure
         what="History graph"
@@ -188,7 +205,7 @@ export function HistoryTab({
         }}
       />
     );
-  if (actors.isError)
+  if (actors.isError && actors.data === undefined)
     return (
       <Failure
         what="History actors"
@@ -268,7 +285,7 @@ export function HistoryTab({
                 onSelect={open}
               />
             )}
-            {pages.isError ? (
+            {pages.isError && pages.data === undefined ? (
               <Failure
                 what="History pages"
                 error={pages.error}

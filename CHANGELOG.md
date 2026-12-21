@@ -1,5 +1,23 @@
 # @fungi.computer/bonsai
 
+## 0.25.20
+
+### Patch Changes
+
+- Changes since 0.25.19:
+
+  - fix(bonsai): keep loaded views steady during refresh
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.46.8
+  - @fungi.computer/oyster@0.88.16
+  - @fungi.computer/trellis@0.39.5
+  - @fungi.computer/agar-browser@0.3.51
+  - @fungi.computer/braid@0.9.13
+  - @fungi.computer/nacre@0.18.8
+  - @fungi.computer/workflows-wire@0.7.110
+
 ## 0.25.19
 
 ### Patch Changes

@@ -6,13 +6,23 @@ import { repositoryDeletion } from "../shared/repository-deletion.js";
 import { callMethod } from "./transport.js";
 import { useRouter } from "./router.js";
 import { AppBuildPanel } from "./app-build-panel.js";
-import { Failure, Loading, reportCaughtError } from "./parts.js";
+import {
+  Failure,
+  Loading,
+  reportCaughtError,
+  useReadFailure,
+} from "./parts.js";
 import "./repo-settings.css";
 
 /** Keep cleanup retry usable after the public repository entry is withdrawn. */
 export function RepoSettings({ repo }: { repo: string }) {
   const { go } = useRouter();
   const detail = useRepo(repo);
+  useReadFailure(
+    "Repository settings",
+    detail.data === undefined ? null : detail.error,
+    detail.refetch,
+  );
   const route = {
     page: "repo",
     repo,
@@ -36,7 +46,7 @@ export function RepoSettings({ repo }: { repo: string }) {
         {detail.isPending ? (
           <Loading label="Loading repository settings" />
         ) : null}
-        {detail.isError ? (
+        {detail.isError && detail.data === undefined ? (
           <Failure
             what="Repository settings"
             error={detail.error}

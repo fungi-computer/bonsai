@@ -18,6 +18,7 @@ import { useChange, useQueue } from "../api.js";
 import {
   AgentName,
   Failure,
+  useReadFailure,
   Loading,
   reportCaughtError,
   type AgentColors,
@@ -36,6 +37,11 @@ const keyOf = (change: Change) => `${change.repo}#${String(change.number)}`;
 
 function Preview({ change }: { change: Change }) {
   const detail = useChange(change.repo, change.number);
+  useReadFailure(
+    "Repository",
+    detail.data === undefined ? null : detail.error,
+    detail.refetch,
+  );
   const { go } = useRouter();
   return (
     <aside className="bonsai-queue-preview" aria-label="Change preview">
@@ -45,7 +51,7 @@ function Preview({ change }: { change: Change }) {
       </p>
       {detail.isPending ? (
         <Loading label="Loading Change preview" />
-      ) : detail.isError ? (
+      ) : detail.isError && detail.data === undefined ? (
         <Failure
           what="Repository"
           error={detail.error}
