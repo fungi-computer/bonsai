@@ -3,7 +3,13 @@ import { useChrome } from "@fungi.computer/agar/react";
 import { Card } from "@fungi.computer/caps/components/card";
 import { relativeTime } from "../shared/presentation.js";
 import { useAgents, useCommit, useChanges, useRepo } from "./api.js";
-import { agentColors, AgentName, Failure, Loading } from "./parts.js";
+import {
+  agentColors,
+  AgentName,
+  Failure,
+  Loading,
+  useReadFailure,
+} from "./parts.js";
 import { actorLabel, shortHash } from "./format.js";
 import { useRepositoryChrome } from "./repo-navigation.js";
 import { DiffView } from "./views.js";
@@ -81,7 +87,12 @@ export function CommitContent({
   );
   const agents = useAgents();
   const colors = useMemo(() => agentColors(agents.data?.agents), [agents.data]);
-  if (detail.isPending || detail.isError)
+  useReadFailure(
+    "Commit",
+    detail.data === undefined ? null : detail.error,
+    detail.refetch,
+  );
+  if (detail.data === undefined)
     return (
       <CommitReadState
         repo={repo}

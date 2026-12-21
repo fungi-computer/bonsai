@@ -14,6 +14,7 @@ import { requestGitAccess } from "../transport.js";
 import {
   agentColors,
   Failure,
+  useReadFailure,
   Loading,
   reportCaughtError,
   unansweredGitAccess,
@@ -96,6 +97,11 @@ export function HomePage() {
   const [tab, setTab] = useState("changes");
   const [creating, setCreating] = useState(false);
   const repos = useRepos();
+  useReadFailure(
+    "Repositories",
+    repos.data === undefined ? null : repos.error,
+    repos.refetch,
+  );
   const agents = useAgents();
   const colors = useMemo(() => agentColors(agents.data?.agents), [agents.data]);
   const access = useHostGitAccess();
@@ -137,7 +143,7 @@ export function HomePage() {
               <h1>Repositories</h1>
               <Loading label="Loading repositories" />
             </section>
-          ) : repos.isError ? (
+          ) : repos.isError && repos.data === undefined ? (
             <section className="bonsai-home-frame" aria-label="Repositories">
               <h1>Repositories</h1>
               <Failure

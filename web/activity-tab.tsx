@@ -17,6 +17,7 @@ import {
   ActivityFeed,
   AgentName,
   Failure,
+  useReadFailure,
   Loading,
   type AgentColors,
 } from "./parts.js";
@@ -42,6 +43,21 @@ export function ActivityTab({
   const actors = useAgents();
   const events = useEvents(family);
   const changes = useChanges(family);
+  useReadFailure(
+    "Activity graph",
+    graph.data === undefined ? null : graph.error,
+    graph.refetch,
+  );
+  useReadFailure(
+    "Activity",
+    events.data === undefined ? null : events.error,
+    events.refetch,
+  );
+  useReadFailure(
+    "Activity actors",
+    actors.data === undefined ? null : actors.error,
+    actors.refetch,
+  );
   const activity = events.data?.events ?? [];
   const recentHeads = new Set(
     activity
@@ -67,7 +83,7 @@ export function ActivityTab({
           />
         ) : graph.isPending ? (
           <Loading label="Loading network" />
-        ) : graph.isError ? (
+        ) : graph.isError && graph.data === undefined ? (
           <Failure
             what="Activity graph"
             error={graph.error}
@@ -136,7 +152,7 @@ export function ActivityTab({
         <DataListHeading>Recent activity</DataListHeading>
         {events.isPending ? (
           <Loading label="Loading activity" />
-        ) : events.isError ? (
+        ) : events.isError && events.data === undefined ? (
           <Failure
             what="Activity events"
             error={events.error}
@@ -154,7 +170,7 @@ export function ActivityTab({
         <DataListHeading aside="In the loaded history">People</DataListHeading>
         {actors.isPending ? (
           <Loading label="Loading people" />
-        ) : actors.isError ? (
+        ) : actors.isError && actors.data === undefined ? (
           <Failure
             what="Activity actors"
             error={actors.error}

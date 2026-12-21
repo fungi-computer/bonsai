@@ -7,7 +7,13 @@ import { RepoSettings } from "./repo-settings.js";
 /** Bonsai's pages: the repository list, a repository, and a commit. */
 import { useMemo } from "react";
 import { useAgents, useRepo, useChangeCounts, type LiveState } from "./api.js";
-import { agentColors, Failure, Loading, type AgentColors } from "./parts.js";
+import {
+  agentColors,
+  Failure,
+  Loading,
+  useReadFailure,
+  type AgentColors,
+} from "./parts.js";
 import { type Route } from "./router.js";
 import { IssuesPanel } from "./issues-panel.js";
 
@@ -45,7 +51,12 @@ function RepoContent({ route, live }: { route: RepoRoute; live: LiveState }) {
   const changes = (counts.data?.open ?? 0) + (counts.data?.merging ?? 0);
   useRepositoryChrome(route, detail.data, undefined, changes);
   const colors = useColors();
-  if (detail.isPending || detail.isError)
+  useReadFailure(
+    "Page",
+    detail.data === undefined ? null : detail.error,
+    detail.refetch,
+  );
+  if (detail.data === undefined)
     return (
       <div className="bonsai-repo">
         <div>

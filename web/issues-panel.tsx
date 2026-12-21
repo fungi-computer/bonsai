@@ -23,7 +23,12 @@ import {
 import { useMemo, useState } from "react";
 import { firstIssuePath, writeFirstIssue } from "./first-issue.js";
 import { useFile, useFilesEditor, useIssueFiles } from "./api.js";
-import { Failure, Loading, reportCaughtError } from "./parts.js";
+import {
+  Failure,
+  Loading,
+  reportCaughtError,
+  useReadFailure,
+} from "./parts.js";
 import "./issues-panel.css";
 import { href, Link } from "./router.js";
 import { Markdown } from "./views.js";
@@ -120,6 +125,16 @@ export function IssuesPanel({
   const files = useIssueFiles(repo, refName);
   const firstPath = firstIssuePath.slice("issues/".length);
   const first = useFile(repo, refName, firstIssuePath);
+  useReadFailure(
+    "Issue files",
+    files.data === undefined ? null : files.error,
+    files.refetch,
+  );
+  useReadFailure(
+    "Issues",
+    first.data === undefined ? null : first.error,
+    first.refetch,
+  );
   const saved = first.data?.pending;
   const pending = saved?.state !== "synced" ? saved : undefined;
   const visibleFiles = useMemo(() => {
@@ -176,7 +191,7 @@ export function IssuesPanel({
         <Loading label="Loading issues" />
       </section>
     );
-  if (files.isError)
+  if (files.isError && files.data === undefined)
     return (
       <section aria-label="Issues" className="bonsai-issues-state">
         <Failure
@@ -188,7 +203,7 @@ export function IssuesPanel({
         />
       </section>
     );
-  if (first.isError)
+  if (first.isError && first.data === undefined)
     return (
       <section aria-label="Issues" className="bonsai-issues-state">
         <Failure

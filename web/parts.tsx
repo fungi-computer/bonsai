@@ -1,3 +1,4 @@
+import type { QueryObserverResult } from "@tanstack/react-query";
 import { z } from "zod";
 import { describeAppError } from "@fungi.computer/agar/errors";
 import { relativeTime } from "../shared/presentation.js";
@@ -359,6 +360,32 @@ export function reportCaughtError(
 export const unansweredGitAccess =
   "The host did not answer the Git access request.";
 
+/** Read errors share one notice per real cause; retained views stay in place. */
+export function useReadFailure(
+  what: string,
+  cause: unknown,
+  retry?: QueryObserverResult["refetch"],
+) {
+  const reason = requestFailureText(cause) ?? "the server did not answer.";
+  const message = `${what} didn't load: ${reason}`;
+  const hasCause = cause !== null && cause !== undefined;
+  useEffect(() => {
+    if (!hasCause) return;
+    const options: NonNullable<Parameters<typeof toast.error>[1]> = {
+      id: reason,
+    };
+    if (retry)
+      options.action = {
+        label: "Retry",
+        onClick: (event) => {
+          event.preventDefault();
+          void retry();
+        },
+      };
+    toast.error(message, options);
+  }, [hasCause, reason, message, retry]);
+}
+
 /** Names what failed to load; the toast carries the real cause once. */
 export function Failure({
   what,
@@ -369,11 +396,7 @@ export function Failure({
   error: unknown;
   retry?: () => void;
 }) {
-  const cause = requestFailureText(error) ?? "the server did not answer.";
-  const message = `${what} didn't load: ${cause}`;
-  useEffect(() => {
-    toast.error(message, { id: message });
-  }, [message]);
+  useReadFailure(what, error ?? new Error("the server did not answer."));
   return (
     <EmptyState
       variant="quiet"

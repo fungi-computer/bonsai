@@ -17,6 +17,7 @@ import {
   Loading,
   Failure,
   reportCaughtError,
+  useReadFailure,
   type AgentColors,
 } from "./parts.js";
 import { QuickSetup } from "./quick-setup.js";
@@ -44,7 +45,9 @@ export function CodeTab({
   colors: AgentColors;
 }) {
   const { go } = useRouter();
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 1024px)").matches,
+  );
   const [treeOpen, setTreeOpen] = useState(false);
   const [rawPath, setRawPath] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -91,10 +94,20 @@ export function CodeTab({
       reportCaughtError(new Error(syncMessage));
     }
   }, [syncMessage, pending]);
+  useReadFailure(
+    "Files",
+    files.data === undefined ? null : files.error,
+    files.refetch,
+  );
+  useReadFailure(
+    "File",
+    file.data === undefined ? null : file.error,
+    file.refetch,
+  );
   if (detail.empty) return <QuickSetup detail={detail} />;
   const tree = files.isPending ? (
     <Loading label="Loading files" />
-  ) : files.isError ? (
+  ) : files.isError && files.data === undefined ? (
     <Failure
       what="Files"
       error={files.error}
@@ -179,7 +192,7 @@ export function CodeTab({
           </nav>
           {files.isPending ? (
             <Loading label="Loading files" />
-          ) : files.isError ? (
+          ) : files.isError && files.data === undefined ? (
             <Failure
               what="Files"
               error={files.error}
@@ -365,7 +378,7 @@ export function CodeTab({
             ) : null}
             {file.isPending ? (
               <Loading label="Loading file" />
-            ) : file.isError ? (
+            ) : file.isError && file.data === undefined ? (
               <Failure
                 what="File"
                 error={file.error}
