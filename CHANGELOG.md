@@ -1,12 +1,15 @@
 # @fungi.computer/bonsai
 
-## 0.25.15
+## 0.25.16
 
 ### Patch Changes
 
+- Republish current source after an earlier publication advanced npm beyond the
+  source version.
 - Updated dependencies
-  - @fungi.computer/oyster@0.88.11
-  - @fungi.computer/trellis@0.39.1
+- Updated dependencies
+  - @fungi.computer/oyster@0.88.12
+  - @fungi.computer/trellis@0.39.2
 
 ## 0.25.14
 
