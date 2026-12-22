@@ -185,7 +185,7 @@ export function CodeTab({
             </Link>
             {route.path ? <span> / {route.path}</span> : null}
             {files.data ? (
-              <span className="ml-auto text-[var(--stipe-fg-muted)]">
+              <span className="shrink-0 whitespace-nowrap text-(--stipe-fg-muted)">
                 {fileCount} {fileCount === 1 ? "file" : "files"}
               </span>
             ) : null}

@@ -83,7 +83,7 @@ body {
 .bonsai-page {
   max-width: 82rem;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 12px;
 }
 
 .bonsai-columns {
@@ -373,13 +373,9 @@ body {
 }
 .bonsai-markdown {
   max-width: none;
-  padding: var(--spacing-lg) var(--spacing-xl);
+  padding: var(--spacing-lg) 0;
 }
 
-/* The change description starts at the meta line's edge. */
-.bonsai-change-body > .bonsai-markdown {
-  padding-inline: 0;
-}
 .bonsai-change-list .list-row {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -436,9 +432,6 @@ body {
   /* Zoom buttons get their own row above the lanes instead of covering them. */
   .bonsai-network {
     padding-block-start: var(--caps-touch-target, 2.75rem);
-  }
-  .bonsai-page {
-    padding: 0 12px;
   }
   .bonsai-repo-row {
     grid-template-columns: minmax(0, 1fr) auto;

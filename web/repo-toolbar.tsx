@@ -39,13 +39,13 @@ export function useRepositoryFooter(live: LiveState) {
       opens: "dialog",
       expanded: open,
     });
-  items.push({
-    kind: "text",
-    id: "live",
-    text: live.error ?? (live.connected ? "Live" : "Connecting"),
-    tone:
-      live.error !== null ? "error" : live.connected ? "success" : "neutral",
-  });
+  if (live.error !== null || !live.connected)
+    items.push({
+      kind: "text",
+      id: "live",
+      text: live.error ?? "Connecting",
+      tone: live.error !== null ? "error" : "neutral",
+    });
   const activate = ({ itemId }: AppStatusAction) => {
     if (itemId !== "branch" || !selecting || !detail.data) return false;
     setOpen(true);

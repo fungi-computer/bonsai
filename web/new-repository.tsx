@@ -95,7 +95,7 @@ export function NewRepositoryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bonsai-new-repository">
-        <DialogHeader className="mb-4">
+        <DialogHeader>
           <DialogTitle>New repository</DialogTitle>
           <DialogDescription>
             Pick a short name. Lowercase letters, digits and dashes work.

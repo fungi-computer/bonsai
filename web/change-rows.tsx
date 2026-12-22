@@ -39,7 +39,10 @@ export function ChangeRows({
             <span className="bonsai-change-number">#{change.number}</span>
             <span className="bonsai-change-title">{change.title}</span>
             <AgentName name={change.openedBy} colors={colors} />
-            <span className="bonsai-change-source">
+            <span
+              className="bonsai-change-source"
+              title={`${change.sourceRepo}/${change.sourceRef} → ${change.targetRef}`}
+            >
               <span className="bonsai-change-source-repo">
                 <bdi dir="ltr">{change.sourceRepo}</bdi>
               </span>
