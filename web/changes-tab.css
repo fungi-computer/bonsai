@@ -7,7 +7,7 @@
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .bonsai-changes-controls [role="tablist"],
 .bonsai-changes-controls [role="tab"] {
@@ -40,7 +40,6 @@
   background: var(--stipe-surface-raised);
 }
 .bonsai-change-title,
-.bonsai-change-source-repo,
 .bonsai-change-row .bonsai-agent-name {
   min-width: 0;
   overflow: hidden;
@@ -52,22 +51,21 @@
   font-family: var(--font-mono);
 }
 .bonsai-change-source {
-  display: flex;
+  display: block;
+  direction: ltr;
   min-width: 0;
-}
-.bonsai-change-source-repo {
-  direction: rtl;
-  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bonsai-change-source-refs {
-  flex-shrink: 0;
   white-space: pre;
 }
 .bonsai-change-source,
 .bonsai-change-distance,
 .bonsai-change-row time {
   color: var(--stipe-fg-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .bonsai-change-distance,
 .bonsai-change-row time {
@@ -106,5 +104,5 @@
 .bonsai-changes-count {
   margin-left: 6px;
   color: var(--stipe-fg-muted);
-  font-size: 11px;
+  font-size: 12px;
 }

@@ -127,7 +127,13 @@ export function useRepositoryChrome(
   const views = {
     items: sections.map(([id, label, key]) => {
       const item = { id, label, hint: `G ${key.toUpperCase()}` };
-      const count = id === "changes" ? changes : id === "issues" ? issues : 0;
+      // The active Changes pane already names each state's count beside its label.
+      const count =
+        id === "changes" && route.tab !== "changes"
+          ? changes
+          : id === "issues"
+            ? issues
+            : 0;
       return count > 0 ? { ...item, count } : item;
     }),
     value: route.tab,
@@ -145,7 +151,6 @@ export function useRepositoryChrome(
               id: "clone",
               label: "Clone",
               hint: "Copy clone command · C",
-              variant: "primary",
               run: () => {
                 copyClone(detail);
               },
