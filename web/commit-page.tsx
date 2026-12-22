@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useChrome } from "@fungi.computer/agar/react";
-import { Card } from "@fungi.computer/caps/components/card";
 import { relativeTime } from "../shared/presentation.js";
 import { useAgents, useCommit, useChanges, useRepo } from "./api.js";
 import {
@@ -13,32 +12,25 @@ import {
 import { actorLabel, shortHash } from "./format.js";
 import { useRepositoryChrome } from "./repo-navigation.js";
 import { DiffView } from "./views.js";
-import { href, Link, type Route } from "./router.js";
+import { href, Link } from "./router.js";
 function CommitReadState({
-  repo,
-  hash,
   pending,
   error,
   retry,
 }: {
-  repo: string;
-  hash: string;
   pending: boolean;
   error: unknown;
   retry: () => void;
 }) {
   return (
     <div className="space-y-3">
-      <Card variant="outline" className="space-y-3 p-3">
-        <h1 className="caps-card-title">
-          {repo} · Commit {shortHash(hash)}
-        </h1>
+      <section aria-label="Commit">
         {pending ? (
           <Loading label="Loading commit" />
         ) : (
           <Failure what="Commit" error={error} retry={retry} />
         )}
-      </Card>
+      </section>
     </div>
   );
 }
@@ -47,16 +39,8 @@ function CommitReadState({
 export function CommitPage({ repo, hash }: { repo: string; hash: string }) {
   const family = repo.split("--")[0] ?? repo;
   const repository = useRepo(family);
-  const route: Extract<Route, { page: "repo" }> = {
-    page: "repo",
-    repo: family,
-    tab: "commits",
-    ref: null,
-    path: "",
-    file: null,
-  };
   useRepositoryChrome(
-    route,
+    { page: "commit", repo: family, hash },
     repository.data,
     repo === family ? undefined : repo,
   );
@@ -95,8 +79,6 @@ export function CommitContent({
   if (detail.data === undefined)
     return (
       <CommitReadState
-        repo={repo}
-        hash={hash}
         pending={detail.isPending}
         error={detail.error}
         retry={() => {

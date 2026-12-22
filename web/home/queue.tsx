@@ -185,7 +185,6 @@ export function Queue({ colors }: { colors: AgentColors }) {
   );
   return (
     <section aria-label="Changes" className="bonsai-home-frame">
-      <h1>Changes</h1>
       {queue.error && queue.data.length === 0 ? (
         <Failure
           what="Review queue"

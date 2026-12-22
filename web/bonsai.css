@@ -69,6 +69,7 @@ body {
   flex-direction: column;
 }
 .bonsai-shell > .bonsai-page {
+  --caps-data-list-heading-inset: 0px;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -170,10 +171,6 @@ body {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-/* The rows below have no row padding, so the label starts at their edge. */
-.bonsai-working-heading {
-  padding-inline: 0;
 }
 .bonsai-working li {
   display: grid;
