@@ -42,7 +42,6 @@ export function RepoSettings({ repo }: { repo: string }) {
   return (
     <div className="bonsai-settings-page">
       <div className="bonsai-settings">
-        <h1>Repository settings</h1>
         {detail.isPending ? (
           <Loading label="Loading repository settings" />
         ) : null}

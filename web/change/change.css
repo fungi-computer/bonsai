@@ -123,22 +123,6 @@
 .change-diff-pane {
   min-width: 0;
 }
-.change-tab-list.tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  height: 32px;
-  min-height: 0;
-  overflow-x: auto;
-  gap: var(--spacing-sm);
-}
-.change-tab-list.tabs > .tab {
-  height: 32px;
-  min-height: 0;
-  flex: 0 0 auto;
-  padding-block: 0;
-  font-size: var(--text-xs);
-  line-height: 1;
-}
 .change-review-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -167,7 +151,21 @@
   overflow: hidden;
 }
 .change-diff-toolbar.tabs {
+  display: flex;
   justify-content: flex-end;
+  flex-wrap: nowrap;
+  height: 32px;
+  min-height: 0;
+  overflow-x: auto;
+  gap: var(--spacing-sm);
+}
+.change-diff-toolbar.tabs > .tab {
+  height: 32px;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding-block: 0;
+  font-size: var(--text-xs);
+  line-height: 1;
 }
 .change-phone-actions {
   position: fixed;
@@ -204,8 +202,7 @@
   white-space: nowrap;
 }
 .change-loading {
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-base-300);
+  min-width: 0;
 }
 @media (min-width: 1024px) {
   .change-review-grid {

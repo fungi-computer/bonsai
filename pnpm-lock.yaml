@@ -42,8 +42,8 @@ importers:
         specifier: 0.12.0-fungi.2
         version: 0.12.0-fungi.2
       '@fungi.computer/caps':
-        specifier: 0.27.1
-        version: 0.27.1(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.3)(effect@4.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 0.27.2
+        version: 0.27.2(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.3)(effect@4.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@fungi.computer/gills':
         specifier: 0.4.2
         version: 0.4.2
@@ -57,8 +57,8 @@ importers:
         specifier: 0.18.11
         version: 0.18.11(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-query@5.102.8(react@18.3.1))(google-auth-library@10.9.1(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
       '@fungi.computer/oyster':
-        specifier: 0.89.2
-        version: 0.89.2(@aws-sdk/client-bedrock-runtime@3.1194.0)(@cloudflare/workers-types@5.20260828.1)(@fungi.computer/cairn@0.1.2)(@fungi.computer/capnweb@0.12.0-fungi.2)(@fungi.computer/mycelium@0.6.31(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4))(@fungi.computer/puffball@0.26.11(supports-color@10.2.2))(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(@octokit/webhooks-methods@6.0.0)(@smithy/node-http-handler@4.14.2)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(effect@4.0.2)(hono@4.13.27)(http-proxy-agent@9.1.0(supports-color@10.2.2))(https-proxy-agent@9.1.0(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(unicorn-magic@0.3.0)(zod@4.4.3)
+        specifier: 0.89.3
+        version: 0.89.3(@aws-sdk/client-bedrock-runtime@3.1194.0)(@cloudflare/workers-types@5.20260828.1)(@fungi.computer/cairn@0.1.2)(@fungi.computer/capnweb@0.12.0-fungi.2)(@fungi.computer/mycelium@0.6.31(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4))(@fungi.computer/puffball@0.26.11(supports-color@10.2.2))(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(@octokit/webhooks-methods@6.0.0)(@smithy/node-http-handler@4.14.2)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(effect@4.0.2)(hono@4.13.27)(http-proxy-agent@9.1.0(supports-color@10.2.2))(https-proxy-agent@9.1.0(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(unicorn-magic@0.3.0)(zod@4.4.3)
       '@fungi.computer/puffball':
         specifier: 0.26.11
         version: 0.26.11(supports-color@10.2.2)
@@ -69,8 +69,8 @@ importers:
         specifier: 0.1.4
         version: 0.1.4
       '@fungi.computer/trellis':
-        specifier: 0.41.1
-        version: 0.41.1(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.102.8(react@18.3.1))(@types/json-schema@7.0.15)(@types/react-dom@18.3.3(@types/react@18.3.3))(@types/react@18.3.3)(debug@4.4.3(supports-color@10.2.2))(google-auth-library@10.9.1(supports-color@10.2.2))(hono@4.13.27)(supports-color@10.2.2)(typescript@5.9.3)(undici@8.14.1)(web-tree-sitter@0.25.10)(ws@8.23.4)
+        specifier: 0.41.2
+        version: 0.41.2(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.102.8(react@18.3.1))(@types/json-schema@7.0.15)(@types/react-dom@18.3.3(@types/react@18.3.3))(@types/react@18.3.3)(debug@4.4.3(supports-color@10.2.2))(google-auth-library@10.9.1(supports-color@10.2.2))(hono@4.13.27)(supports-color@10.2.2)(typescript@5.9.3)(undici@8.14.1)(web-tree-sitter@0.25.10)(ws@8.23.4)
       '@fungi.computer/watchdog':
         specifier: 0.4.3
         version: 0.4.3
@@ -88,10 +88,10 @@ importers:
         version: 6.0.0
       '@pierre/diffs':
         specifier: 1.3.6
-        version: 1.3.6(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 1.3.6(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@pierre/trees':
         specifier: 1.0.0-beta.6
-        version: 1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.1)
+        version: 1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.2)
       '@smithy/node-http-handler':
         specifier: ^4.12.1
         version: 4.14.2
@@ -734,8 +734,8 @@ packages:
   '@fungi.computer/capnweb@0.12.0-fungi.2':
     resolution: {integrity: sha512-Xao8WLIHZs/Swc+nah6YG4z/gZt8sE7FHz+esE0r510bRu6S2vjgGaV+D8euzG7/2PVWQnoDvMs4PYB8aKocnw==}
 
-  '@fungi.computer/caps@0.27.1':
-    resolution: {integrity: sha512-iUBinhAd0cunDicxqrXqdZy+aSk7bI5i/L7HQHI1JdInHhoLbHrvFzetUrL1hwKofZ+v+HlbAQkdNDoX90ZrAA==}
+  '@fungi.computer/caps@0.27.2':
+    resolution: {integrity: sha512-0slOif/uzUdkHJ1nuOsG7pc9bgcz3Q8cdYztKFU2K26asK2eIPDh75NV04CZTEYGfF8B6EUlgV5blT9Fx88c5g==}
     peerDependencies:
       '@tanstack/react-form': ^1.33.2
       effect: 4.0.2
@@ -789,8 +789,8 @@ packages:
   '@fungi.computer/nacre@0.18.11':
     resolution: {integrity: sha512-GfzmE6gJVbwWXMuYipN6X/fvho9IM+fv1mt7Nqx4yLluP9RxZXvEP1DHV8dtfQ5D8qbhQ3GmBYe7wuHiXS4kNA==}
 
-  '@fungi.computer/oyster@0.89.2':
-    resolution: {integrity: sha512-8wmAKzKehsWt2hQu7CYGrabEfTKli1/miVtwcY4wDKCQuQLbMZpq6QdgRV6e1KmjwsYJGIWJ1tinU9q35mz5Bw==}
+  '@fungi.computer/oyster@0.89.3':
+    resolution: {integrity: sha512-MxrxA6Rd1rfYsloaVFtBZQbvwlwQoxGvhK5tZgsC0D2wI+VqFyFcQ/ezwpa8aggOCJkvidYBStJnd8+g38DRWA==}
     engines: {node: '>=24.2'}
     hasBin: true
     peerDependencies:
@@ -869,27 +869,27 @@ packages:
       react:
         optional: true
 
-  '@fungi.computer/spore-native-darwin-arm64@0.31.16':
-    resolution: {integrity: sha512-+IEEbM6zRZeuSa/i+D+bI3JfO25Frzf0Z00G+bVaFM8Kx6h5j6woYhumcwahVYIid8Oot9c2xI93JL8MucqpCg==}
+  '@fungi.computer/spore-native-darwin-arm64@0.31.17':
+    resolution: {integrity: sha512-kyiaKfnpgBPLMIM1gecspDQ7iLhp1eztHMcBuPqy5PY6ZQyM494ORHrvzgVNhE1HK4eY7JY1IE73DVIUtAfAbA==}
     cpu: [arm64]
     os: [darwin]
     hasBin: true
 
-  '@fungi.computer/spore-native-darwin-x64@0.31.16':
-    resolution: {integrity: sha512-VFZRQWt/oe8LoV9VG5RST9Gwep5N+Pamihh6p9WDeNwkzOofAmy7j04x7UpooIBf0V+q9dNpZIHO2SX9P7USKQ==}
+  '@fungi.computer/spore-native-darwin-x64@0.31.17':
+    resolution: {integrity: sha512-33r3wkD/X3zfgKpkp9QUeRi0FVLT2mIjOuis4lymayKM6PobeGjlkZt+eUU3gkyXwwNebZ3tLuOGbpunGvuUkg==}
     cpu: [x64]
     os: [darwin]
     hasBin: true
 
-  '@fungi.computer/spore-native-linux-arm64@0.31.16':
-    resolution: {integrity: sha512-gMMOvwUQ2LNDc26NmYjOG0C1wJxcMxXF6lGHmJ+gX2f+1arfvRRdFCQzLzQzfgaBMvKzmHv14MBX1/5maWQTtA==}
+  '@fungi.computer/spore-native-linux-arm64@0.31.17':
+    resolution: {integrity: sha512-N8T6fiCxKXMaXZ4laFbW7xEr4H1KD2o7YMaY2WsnF01jEgHQrD4C4smkerkwHRgKT3KpquHOd2Tyr1Digod77w==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
     hasBin: true
 
-  '@fungi.computer/spore-native-linux-x64@0.31.16':
-    resolution: {integrity: sha512-bYAS1mbPu2v3eLwDCgaoVAS9drOWTB5Sb1vM3nL6QRX7JQ9ZglV52rfFkJREOXUJLW9vPyan84hgfSyJLAg75A==}
+  '@fungi.computer/spore-native-linux-x64@0.31.17':
+    resolution: {integrity: sha512-xwSCfM7he2+EbfBNCjCu+aBCjptumYQ8AOk52oQYGsyDl7px80DjaCgO/tGnyffnv8XmWzpnmU5kzrBjFCVE6g==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
@@ -906,8 +906,8 @@ packages:
   '@fungi.computer/stipe@0.1.4':
     resolution: {integrity: sha512-2gOpt4PkS0uTkOdvgx1ubIP5qHAnscy4bx7nFrf3q82dBjRlxE+sAr914fS0KZ/dyhFRgxFVcZsgbKQLoa50xA==}
 
-  '@fungi.computer/trellis@0.41.1':
-    resolution: {integrity: sha512-PFu8SEzR63eXuMdsTmkeENgfn41emsBEogng8fh4yGFnRvcv93pqyUY0tG6S60sE/t14cagLEvsem18DaFbzdA==}
+  '@fungi.computer/trellis@0.41.2':
+    resolution: {integrity: sha512-seYyxWuCvpY3kAMz0CGlzVjUPA6fKFcC3sze+u58klrJ1HjNAQDTG/Msric6LESknOGt3bheM+1JV3njlC38bQ==}
 
   '@fungi.computer/veil@0.14.13':
     resolution: {integrity: sha512-ffDtuZV8LXH/FmXb8/5cvpqhuT0ZB7qRFltZn9GRnLcG9a0l7gIQRSVbRztQBUDb4z8EBsBeAw6E4QPeNG2bkg==}
@@ -1767,36 +1767,36 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@shikijs/core@4.6.1':
-    resolution: {integrity: sha512-uYEPnOiM5pR40dS6J1GpG3iL36M3VW884FTArGwI9rDqo9rYcEVyHhNHxiXVh/z0K3kcUC/m3cBVlQtzGCO/Ig==}
+  '@shikijs/core@4.6.2':
+    resolution: {integrity: sha512-aIK0Gcv4wavgrUWv9eJNLD4LD4njEMHyMVuThPBrF5RFUQqNC0qrUCBS6cYyNhpAKa+MmJIRmOYjbG8DOlHpnw==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-javascript@4.6.1':
-    resolution: {integrity: sha512-d7Vncc6tOchNie/VwtPpGZwQkG3JObZssJW0Hx9/0aPYYxmYCHznV5nwr8UkYOIDqBcPgAluLQyVlvPnJCSpaQ==}
+  '@shikijs/engine-javascript@4.6.2':
+    resolution: {integrity: sha512-Y3dDtYpstlQCOVl2jN0muPdUztRHaLfIlvWJhnFpGnRRXvqUyWXQFJ4LYYYAeALyAeYcVh7Gos0xmrER68Y15Q==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-oniguruma@4.6.1':
-    resolution: {integrity: sha512-wunjYWBE9BPCWoGzS/kKFBJ9u0sX1a9nnxngZVXqvkF4/VwYwNmeBGxGKh329jNW6Y1U1B5mNyySedWVMPIPbA==}
+  '@shikijs/engine-oniguruma@4.6.2':
+    resolution: {integrity: sha512-jISmFiLMvyWTtEgWzw8MDyYC4PqD65M3VbCkK+w6O4ONSREbM6Kqv0rjpWFEtv7Hyu5gpxhDABopUXFBAC5IMw==}
     engines: {node: '>=20'}
 
-  '@shikijs/langs@4.6.1':
-    resolution: {integrity: sha512-i03/MF+GCF4BlafJuojpJEcq6oDXNSRJ3BECJbts/C+s/EZG7m/T76RVxzOZloiKgxLyEt4pmfOvXgl2fJno7Q==}
+  '@shikijs/langs@4.6.2':
+    resolution: {integrity: sha512-6oD2NFlFHN3op7t7i+/1OJuFUfPomd7kYujKsmfTZHIzkT7hlcRjTBnNKvErWwCSym9CXYgviVwPX0qfNNiX4Q==}
     engines: {node: '>=20'}
 
-  '@shikijs/primitive@4.6.1':
-    resolution: {integrity: sha512-iOKuil68JfiDNmdbPojpOCv0tuznlJVy2vQJv5RBrREw7mpQIedcvzMLjk+kWoHzIor80Xqq2BEv30QFnhc4fQ==}
+  '@shikijs/primitive@4.6.2':
+    resolution: {integrity: sha512-Q/fvCknSwFaOPqomnjzKIWu0sK5FxH1RGDCpPFW0mgK9Mhvy4ZDrMGVBAS9Bo8fX1hAcAs3DY9CwXxIQmojN1A==}
     engines: {node: '>=20'}
 
-  '@shikijs/themes@4.6.1':
-    resolution: {integrity: sha512-o2HwYlLvvxmVug8UGrCTrMhgRhNSya393fgH5gZR2KKthhAUCmTHmUdME/qIGtSKlmWCtyoi8CCTjtpFEdTJJA==}
+  '@shikijs/themes@4.6.2':
+    resolution: {integrity: sha512-XRPGjV21IKOTTV8IkK5odxmxRBKyDaxKu3RSEbXjvfrQPbxP/UD9cwTHiuEM53OMVbsaB+AsssXLp7HSH16e4w==}
     engines: {node: '>=20'}
 
-  '@shikijs/transformers@4.6.1':
-    resolution: {integrity: sha512-jV7tp1xu0LDI3AXDCU8UVV+6+e9HCY2hso2KxtLbDo66xePxiYa3SxIQ2UAw7DtkYW588bZ8P1by13fx/GBRZQ==}
+  '@shikijs/transformers@4.6.2':
+    resolution: {integrity: sha512-DOq2ont0ngZo+yoFr357qsbdozOpz2m+FzTMmc3s+xNYo/sl7SH6NMC5P5iFblELg/SGxeMinsFRoD0Tfnl/nQ==}
     engines: {node: '>=20'}
 
-  '@shikijs/types@4.6.1':
-    resolution: {integrity: sha512-0YTw9HSOBrPd+z8JzPr/z5HUWd8MqDDnud3zPtovcjtn+qxdEr03eWNRIN63PFDPZHfWeDEsi1J8r15LuENaPA==}
+  '@shikijs/types@4.6.2':
+    resolution: {integrity: sha512-L3ljQcDJRvB7LR98L1zNoXLtuXmBi1tInkCVxvdLPjaO5fMhmJ8IFeWqlYhzzF/VOVAzyELSlfxRclejbFpX7g==}
     engines: {node: '>=20'}
 
   '@shikijs/vscode-textmate@10.1.0':
@@ -3308,8 +3308,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.19:
-    resolution: {integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==}
+  minimatch@11.0.20:
+    resolution: {integrity: sha512-X7fy4MvfXcAfczUoo+PJm3HGgJQW6AeDXTjrfTSj3CQe7kWrSP34FataWix0jI5+nyhWFoLtnP9nuyKWjpOqhw==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -3718,8 +3718,8 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
-  shiki@4.6.1:
-    resolution: {integrity: sha512-5DTMpgkOtBExDcBueXJZ/KcJ9CJtmrlg43cRn/5NMpAHqVfArgwFWatKpG4aJw48t3lv+/8edZ/i/ieYpzaIRA==}
+  shiki@4.6.2:
+    resolution: {integrity: sha512-ti3J7Z+mrvRh563Z4FZeC5HLTKGCECDlMcVhtMuOGgEOcY24OGqMIavgUAMFURjqc9OiU1v5MLz+9LLXi/cnZw==}
     engines: {node: '>=20'}
 
   siginfo@2.0.0:
@@ -4675,7 +4675,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.19
+      minimatch: 11.0.20
     transitivePeerDependencies:
       - supports-color
 
@@ -4819,7 +4819,7 @@ snapshots:
 
   '@fungi.computer/capnweb@0.12.0-fungi.2': {}
 
-  '@fungi.computer/caps@0.27.1(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.3)(effect@4.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@fungi.computer/caps@0.27.2(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.3)(effect@4.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@fungi.computer/stipe': 0.1.4
@@ -5047,7 +5047,7 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@fungi.computer/oyster@0.89.2(@aws-sdk/client-bedrock-runtime@3.1194.0)(@cloudflare/workers-types@5.20260828.1)(@fungi.computer/cairn@0.1.2)(@fungi.computer/capnweb@0.12.0-fungi.2)(@fungi.computer/mycelium@0.6.31(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4))(@fungi.computer/puffball@0.26.11(supports-color@10.2.2))(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(@octokit/webhooks-methods@6.0.0)(@smithy/node-http-handler@4.14.2)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(effect@4.0.2)(hono@4.13.27)(http-proxy-agent@9.1.0(supports-color@10.2.2))(https-proxy-agent@9.1.0(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(unicorn-magic@0.3.0)(zod@4.4.3)':
+  '@fungi.computer/oyster@0.89.3(@aws-sdk/client-bedrock-runtime@3.1194.0)(@cloudflare/workers-types@5.20260828.1)(@fungi.computer/cairn@0.1.2)(@fungi.computer/capnweb@0.12.0-fungi.2)(@fungi.computer/mycelium@0.6.31(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4))(@fungi.computer/puffball@0.26.11(supports-color@10.2.2))(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(@octokit/webhooks-methods@6.0.0)(@smithy/node-http-handler@4.14.2)(@types/node@24.13.3)(debug@4.4.3(supports-color@10.2.2))(effect@4.0.2)(hono@4.13.27)(http-proxy-agent@9.1.0(supports-color@10.2.2))(https-proxy-agent@9.1.0(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(unicorn-magic@0.3.0)(zod@4.4.3)':
     dependencies:
       '@cfworker/json-schema': 4.1.1
       '@fungi.computer/cordyceps': 0.5.4
@@ -5078,10 +5078,10 @@ snapshots:
       '@fungi.computer/capnweb': 0.12.0-fungi.2
       '@fungi.computer/mycelium': 0.6.31(@smithy/signature-v4@5.7.6)(@types/json-schema@7.0.15)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
       '@fungi.computer/puffball': 0.26.11(supports-color@10.2.2)
-      '@fungi.computer/spore-native-darwin-arm64': 0.31.16
-      '@fungi.computer/spore-native-darwin-x64': 0.31.16
-      '@fungi.computer/spore-native-linux-arm64': 0.31.16
-      '@fungi.computer/spore-native-linux-x64': 0.31.16
+      '@fungi.computer/spore-native-darwin-arm64': 0.31.17
+      '@fungi.computer/spore-native-darwin-x64': 0.31.17
+      '@fungi.computer/spore-native-linux-arm64': 0.31.17
+      '@fungi.computer/spore-native-linux-x64': 0.31.17
       '@modelcontextprotocol/client': 2.6.0
       '@modelcontextprotocol/server': 2.6.0
       '@octokit/webhooks-methods': 6.0.0
@@ -5229,16 +5229,16 @@ snapshots:
     optionalDependencies:
       react: 18.3.1
 
-  '@fungi.computer/spore-native-darwin-arm64@0.31.16':
+  '@fungi.computer/spore-native-darwin-arm64@0.31.17':
     optional: true
 
-  '@fungi.computer/spore-native-darwin-x64@0.31.16':
+  '@fungi.computer/spore-native-darwin-x64@0.31.17':
     optional: true
 
-  '@fungi.computer/spore-native-linux-arm64@0.31.16':
+  '@fungi.computer/spore-native-linux-arm64@0.31.17':
     optional: true
 
-  '@fungi.computer/spore-native-linux-x64@0.31.16':
+  '@fungi.computer/spore-native-linux-x64@0.31.17':
     optional: true
 
   '@fungi.computer/sprite@0.2.5(react@18.3.1)':
@@ -5255,14 +5255,14 @@ snapshots:
       tailwindcss: 4.2.1
       zod: 4.4.3
 
-  '@fungi.computer/trellis@0.41.1(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.102.8(react@18.3.1))(@types/json-schema@7.0.15)(@types/react-dom@18.3.3(@types/react@18.3.3))(@types/react@18.3.3)(debug@4.4.3(supports-color@10.2.2))(google-auth-library@10.9.1(supports-color@10.2.2))(hono@4.13.27)(supports-color@10.2.2)(typescript@5.9.3)(undici@8.14.1)(web-tree-sitter@0.25.10)(ws@8.23.4)':
+  '@fungi.computer/trellis@0.41.2(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.102.8(react@18.3.1))(@types/json-schema@7.0.15)(@types/react-dom@18.3.3(@types/react@18.3.3))(@types/react@18.3.3)(debug@4.4.3(supports-color@10.2.2))(google-auth-library@10.9.1(supports-color@10.2.2))(hono@4.13.27)(supports-color@10.2.2)(typescript@5.9.3)(undici@8.14.1)(web-tree-sitter@0.25.10)(ws@8.23.4)':
     dependencies:
       '@cfworker/json-schema': 4.1.1
       '@fungi.computer/agar': 0.48.0(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-query@5.102.8(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)
       '@fungi.computer/agar-browser': 0.4.1(@tanstack/react-query@5.102.8(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
       '@fungi.computer/braid': 0.9.16(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-query@5.102.8(react@18.3.1))(@types/json-schema@7.0.15)(google-auth-library@10.9.1(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
       '@fungi.computer/cairn': 0.1.2
-      '@fungi.computer/caps': 0.27.1(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.3)(effect@4.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fungi.computer/caps': 0.27.2(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@tanstack/react-form@1.33.6(@types/react@18.3.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.3)(effect@4.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@fungi.computer/maosaico': 0.3.3(@types/react@18.3.3)(react@18.3.1)
       '@fungi.computer/puffball': 0.26.11(supports-color@10.2.2)
       '@fungi.computer/shiitake-extensions': 0.17.84(@opentui/keymap@0.5.10(react@18.3.1)(typescript@5.9.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.6)(@tanstack/react-query@5.102.8(react@18.3.1))(@types/json-schema@7.0.15)(debug@4.4.3(supports-color@10.2.2))(google-auth-library@10.9.1(supports-color@10.2.2))(hono@4.13.27)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.4)
@@ -5850,41 +5850,41 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@pierre/diffs@1.3.6(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@pierre/diffs@1.3.6(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@pierre/theme': 2.0.0
-      '@pierre/theming': 1.0.1(@pierre/theme@2.0.0)(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.1)
-      '@shikijs/transformers': 4.6.1
+      '@pierre/theming': 1.0.1(@pierre/theme@2.0.0)(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.2)
+      '@shikijs/transformers': 4.6.2
       diff: 9.0.0
       hast-util-to-html: 9.0.5
       lru_map: 0.4.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      shiki: 4.6.1
+      shiki: 4.6.2
     transitivePeerDependencies:
       - '@shikijs/themes'
 
   '@pierre/theme@2.0.0': {}
 
-  '@pierre/theming@1.0.0(@pierre/theme@2.0.0)(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.1)':
+  '@pierre/theming@1.0.0(@pierre/theme@2.0.0)(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.2)':
     optionalDependencies:
       '@pierre/theme': 2.0.0
-      '@shikijs/themes': 4.6.1
+      '@shikijs/themes': 4.6.2
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      shiki: 4.6.1
+      shiki: 4.6.2
 
-  '@pierre/theming@1.0.1(@pierre/theme@2.0.0)(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.1)':
+  '@pierre/theming@1.0.1(@pierre/theme@2.0.0)(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.2)':
     optionalDependencies:
       '@pierre/theme': 2.0.0
-      '@shikijs/themes': 4.6.1
+      '@shikijs/themes': 4.6.2
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      shiki: 4.6.1
+      shiki: 4.6.2
 
-  '@pierre/trees@1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.1)':
+  '@pierre/trees@1.0.0-beta.6(@pierre/theme@2.0.0)(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.2)':
     dependencies:
-      '@pierre/theming': 1.0.0(@pierre/theme@2.0.0)(@shikijs/themes@4.6.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.1)
+      '@pierre/theming': 1.0.0(@pierre/theme@2.0.0)(@shikijs/themes@4.6.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(shiki@4.6.2)
       preact: 11.0.0-beta.0
       preact-render-to-string: 6.6.5(preact@11.0.0-beta.0)
       react: 18.3.1
@@ -5993,45 +5993,45 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@shikijs/core@4.6.1':
+  '@shikijs/core@4.6.2':
     dependencies:
-      '@shikijs/primitive': 4.6.1
-      '@shikijs/types': 4.6.1
+      '@shikijs/primitive': 4.6.2
+      '@shikijs/types': 4.6.2
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
       hast-util-to-html: 9.0.7
 
-  '@shikijs/engine-javascript@4.6.1':
+  '@shikijs/engine-javascript@4.6.2':
     dependencies:
-      '@shikijs/types': 4.6.1
+      '@shikijs/types': 4.6.2
       '@shikijs/vscode-textmate': 10.1.0
       oniguruma-to-es: 4.3.6
 
-  '@shikijs/engine-oniguruma@4.6.1':
+  '@shikijs/engine-oniguruma@4.6.2':
     dependencies:
-      '@shikijs/types': 4.6.1
+      '@shikijs/types': 4.6.2
       '@shikijs/vscode-textmate': 10.1.0
 
-  '@shikijs/langs@4.6.1':
+  '@shikijs/langs@4.6.2':
     dependencies:
-      '@shikijs/types': 4.6.1
+      '@shikijs/types': 4.6.2
 
-  '@shikijs/primitive@4.6.1':
+  '@shikijs/primitive@4.6.2':
     dependencies:
-      '@shikijs/types': 4.6.1
+      '@shikijs/types': 4.6.2
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
-  '@shikijs/themes@4.6.1':
+  '@shikijs/themes@4.6.2':
     dependencies:
-      '@shikijs/types': 4.6.1
+      '@shikijs/types': 4.6.2
 
-  '@shikijs/transformers@4.6.1':
+  '@shikijs/transformers@4.6.2':
     dependencies:
-      '@shikijs/core': 4.6.1
-      '@shikijs/types': 4.6.1
+      '@shikijs/core': 4.6.2
+      '@shikijs/types': 4.6.2
 
-  '@shikijs/types@4.6.1':
+  '@shikijs/types@4.6.2':
     dependencies:
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
@@ -7601,7 +7601,7 @@ snapshots:
     dependencies:
       brace-expansion: 5.1.6
 
-  minimatch@11.0.19:
+  minimatch@11.0.20:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.9
       brace-expansion: 5.1.6
@@ -8010,14 +8010,14 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
-  shiki@4.6.1:
+  shiki@4.6.2:
     dependencies:
-      '@shikijs/core': 4.6.1
-      '@shikijs/engine-javascript': 4.6.1
-      '@shikijs/engine-oniguruma': 4.6.1
-      '@shikijs/langs': 4.6.1
-      '@shikijs/themes': 4.6.1
-      '@shikijs/types': 4.6.1
+      '@shikijs/core': 4.6.2
+      '@shikijs/engine-javascript': 4.6.2
+      '@shikijs/engine-oniguruma': 4.6.2
+      '@shikijs/langs': 4.6.2
+      '@shikijs/themes': 4.6.2
+      '@shikijs/types': 4.6.2
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 

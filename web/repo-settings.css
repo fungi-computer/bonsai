@@ -5,13 +5,9 @@
 .bonsai-settings {
   width: 100%;
   max-width: 720px;
-  margin: 24px auto;
+  margin: 0 auto;
   display: grid;
   gap: 32px;
-}
-.bonsai-settings h1 {
-  font-size: 20px;
-  font-weight: 700;
 }
 .bonsai-settings h2 {
   font-size: var(--text-base);
@@ -78,7 +74,6 @@
 }
 @media (max-width: 640px) {
   .bonsai-settings {
-    margin: 16px auto;
     gap: 24px;
   }
   .bonsai-build-form {

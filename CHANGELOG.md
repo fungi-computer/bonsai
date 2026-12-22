@@ -1,5 +1,23 @@
 # @fungi.computer/bonsai
 
+## 0.25.26
+
+### Patch Changes
+
+- Changes since 0.25.25:
+
+  - fix(bonsai): align sections and clarify first-run actions
+  - fix(bonsai): remove narrow settings title spacing
+  - fix(bonsai): keep diff controls compact during chrome cleanup
+  - fix(bonsai): finish home and review window views
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/caps@0.27.2
+  - @fungi.computer/oyster@0.89.3
+  - @fungi.computer/trellis@0.41.2
+  - @fungi.computer/agar-browser@0.4.1
+
 ## 0.25.25
 
 ### Patch Changes

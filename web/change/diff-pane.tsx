@@ -56,10 +56,7 @@ export function DiffPane({
           setMode(value === "split" ? "split" : "unified");
         }}
       >
-        <TabsList
-          aria-label="Diff layout"
-          className="change-tab-list change-diff-toolbar"
-        >
+        <TabsList aria-label="Diff layout" className="change-diff-toolbar">
           <TabsTrigger value="unified">Unified</TabsTrigger>
           <TabsTrigger value="split">Split</TabsTrigger>
         </TabsList>

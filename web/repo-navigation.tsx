@@ -27,11 +27,22 @@ const sections = [
 
 /** Register the repository path before a page adds its Change or issue crumb. */
 export function useRepositoryChrome(
-  route: Extract<Route, { page: "repo" }>,
+  current: Extract<Route, { page: "repo" | "change" | "commit" }>,
   detail: RepoDetail | undefined,
   forkRepo?: string,
   changes = detail?.repo.openChanges ?? 0,
 ) {
+  const route: Extract<Route, { page: "repo" }> =
+    current.page === "repo"
+      ? current
+      : {
+          page: "repo",
+          repo: current.repo,
+          tab: current.page === "change" ? "changes" : "commits",
+          ref: null,
+          path: "",
+          file: null,
+        };
   const { go } = useRouter();
   const repos = useRepos();
   const files = useIssueFiles(
@@ -153,6 +164,7 @@ export function useRepositoryChrome(
         ]
       : [],
   };
-  if (route.tab !== "settings") parts = { ...parts, views };
+  if (current.page === "repo" && route.tab !== "settings")
+    parts = { ...parts, views };
   useChrome("repository", parts);
 }

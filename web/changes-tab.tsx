@@ -53,7 +53,6 @@ export function ChangesTab({
   );
   return (
     <section className="bonsai-changes-tab" aria-label="Repository Changes">
-      <h1 className="sr-only">Changes</h1>
       <Tabs
         value={state}
         onValueChange={(value) => {

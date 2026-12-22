@@ -32,12 +32,6 @@ import {
 } from "../../shared/presentation.js";
 import { useRepositoryChrome } from "../repo-navigation.js";
 import { Markdown } from "../views.js";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@fungi.computer/caps/components/tabs";
 import { ChangeFileList } from "./file-list.js";
 import { ChecksTab } from "./checks-tab.js";
 import { DiffPane } from "./diff-pane.js";
@@ -46,6 +40,11 @@ import { useViewedFiles } from "./use-viewed-files.js";
 import type { ChangeDetail } from "../../shared/contract.js";
 
 const emptyFiles: ChangeDetail["diff"]["files"] = [];
+const reviewViews = [
+  { id: "files", label: "Files" },
+  { id: "commits", label: "Commits" },
+  { id: "checks", label: "Checks" },
+] as const;
 
 function mergeMessage(result: MergeResult, head: string): string {
   switch (result.kind) {
@@ -155,10 +154,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
       document.removeEventListener("keydown", keydown);
     };
   }, [previous, next, go, pending]);
-  useRepositoryChrome(
-    { page: "repo", repo, tab: "changes", ref: null, path: "", file: null },
-    repoDetail.data,
-  );
+  useRepositoryChrome({ page: "change", repo, number }, repoDetail.data);
   const [frozen, setFrozen] = useState<ChangeDetail | null>(null);
   const [movedHead, setMovedHead] = useState<string | null>(null);
   const [tab, setTab] = useState("files");
@@ -208,7 +204,29 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
     detail.isSuccess && visible?.change.state === "merged"
       ? visible.change.mergedCommit
       : null;
+  const currentChecks =
+    visible?.review.checks.filter(
+      (check) => check.head === visible.change.head,
+    ) ?? [];
+  const reviewCounts = visible
+    ? {
+        files: visible.diff.files.length + visible.diff.omittedFiles,
+        commits: visible.commits.length,
+        checks: currentChecks.length,
+      }
+    : null;
   useChrome("change", {
+    views: {
+      items: reviewViews.map((view) =>
+        reviewCounts === null
+          ? view
+          : { ...view, count: reviewCounts[view.id] },
+      ),
+      value: tab,
+      select: (id) => {
+        if (reviewViews.some((view) => view.id === id)) setTab(id);
+      },
+    },
     crumbs: [{ id: "change", label: `#${String(number)}` }],
     status:
       detail.isSuccess &&
@@ -341,9 +359,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
           className="change-loading"
           aria-label={`Change #${String(number)}`}
         >
-          <h1>
-            {repo} · Change #{number}
-          </h1>
           {detail.isPending ? (
             <Loading label="Loading change" />
           ) : (
@@ -358,7 +373,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
         </section>
       </div>
     );
-  const { change, commits, diff, review } = frozen ?? detail.data;
+  const { change, commits, diff } = frozen ?? detail.data;
   const conflict = change.conflict;
   // A settled background merge always leaves a typed mergeFailure (caught
   // below -- access_changed, sync_failed, or head_moved) or a conflict
@@ -464,9 +479,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
     )?.owner ?? change.sourceRepo;
   const merged = change.state === "merged";
   const closed = change.state === "closed";
-  const currentChecks = review.checks.filter(
-    (check) => check.head === change.head,
-  );
   const activeFile =
     selected && diff.files.some((file) => file.path === selected)
       ? selected
@@ -537,85 +549,80 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
         ) : null}
         {displayedOutcome ? <ActionOutcome message={displayedOutcome} /> : null}
       </header>
-      <Tabs value={tab} onValueChange={setTab} className="change-tabs">
-        <TabsList aria-label="Change review" className="change-tab-list">
-          <TabsTrigger value="files">
-            Files {diff.files.length + diff.omittedFiles}
-          </TabsTrigger>
-          <TabsTrigger value="commits">Commits {commits.length}</TabsTrigger>
-          <TabsTrigger value="checks">
-            Checks {currentChecks.length}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="files">
-          <div className="change-review-grid">
-            <div className="change-file-sidebar">
-              {wide ? (
-                fileList
-              ) : (
-                <details>
-                  <summary>
-                    Files · {diff.files.length + diff.omittedFiles}
-                  </summary>
-                  {fileList}
-                </details>
-              )}
+      <div className="change-tabs">
+        {tab === "files" ? (
+          <section aria-label="Changed files">
+            <div className="change-review-grid">
+              <div className="change-file-sidebar">
+                {wide ? (
+                  fileList
+                ) : (
+                  <details>
+                    <summary>
+                      Files · {diff.files.length + diff.omittedFiles}
+                    </summary>
+                    {fileList}
+                  </details>
+                )}
+              </div>
+              <DiffPane
+                files={diff.files}
+                selected={activeFile}
+                select={select}
+              />
+              <MergeBox
+                actors={agents.data?.agents ?? []}
+                detail={frozen ?? detail.data}
+                sourceOwner={sourceOwner}
+                {...(movedHead
+                  ? {
+                      moved: `Merge stopped: ${change.sourceRepo}/${change.sourceRef} moved to ${shortHash(movedHead)} after you opened it. Review the new commit first.`,
+                      reload: () => {
+                        void reload();
+                      },
+                    }
+                  : {})}
+              />
             </div>
-            <DiffPane
-              files={diff.files}
-              selected={activeFile}
-              select={select}
-            />
-            <MergeBox
-              actors={agents.data?.agents ?? []}
-              detail={frozen ?? detail.data}
-              sourceOwner={sourceOwner}
-              {...(movedHead
-                ? {
-                    moved: `Merge stopped: ${change.sourceRepo}/${change.sourceRef} moved to ${shortHash(movedHead)} after you opened it. Review the new commit first.`,
-                    reload: () => {
-                      void reload();
-                    },
-                  }
-                : {})}
-            />
-          </div>
-          {diff.omittedFiles > 0 ? (
-            <p>
-              {diff.omittedFiles} {diff.omittedFiles === 1 ? "file" : "files"}{" "}
-              omitted from this bounded diff.
-            </p>
-          ) : null}
-        </TabsContent>
-        <TabsContent value="commits">
-          <DataList density="compact">
-            {commits.map(({ commit, agent }) => (
-              <DataRow key={commit.hash} className="change-commit-row">
-                <Link
-                  to={href({
-                    page: "commit",
-                    repo: change.sourceRepo,
-                    hash: commit.hash,
-                  })}
-                  title={firstLine(commit.message)}
-                >
-                  {firstLine(commit.message)}
-                </Link>
-                <span>
-                  {actorLabel(
-                    agent ?? commit.author.name,
-                    colors.get(agent ?? commit.author.name)?.you,
-                  )}
-                </span>
-                <InlineCode>{shortHash(commit.hash)}</InlineCode>
-              </DataRow>
-            ))}
-          </DataList>
-        </TabsContent>
-        <TabsContent value="checks" forceMount>
+            {diff.omittedFiles > 0 ? (
+              <p>
+                {diff.omittedFiles} {diff.omittedFiles === 1 ? "file" : "files"}{" "}
+                omitted from this bounded diff.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+        {tab === "commits" ? (
+          <section aria-label="Change commits">
+            <DataList density="compact">
+              {commits.map(({ commit, agent }) => (
+                <DataRow key={commit.hash} className="change-commit-row">
+                  <Link
+                    to={href({
+                      page: "commit",
+                      repo: change.sourceRepo,
+                      hash: commit.hash,
+                    })}
+                    title={firstLine(commit.message)}
+                  >
+                    {firstLine(commit.message)}
+                  </Link>
+                  <span>
+                    {actorLabel(
+                      agent ?? commit.author.name,
+                      colors.get(agent ?? commit.author.name)?.you,
+                    )}
+                  </span>
+                  <InlineCode>{shortHash(commit.hash)}</InlineCode>
+                </DataRow>
+              ))}
+            </DataList>
+          </section>
+        ) : null}
+        <section aria-label="Change checks" hidden={tab !== "checks"}>
           <ChecksTab detail={frozen ?? detail.data} active={tab === "checks"} />
-        </TabsContent>
-      </Tabs>
+        </section>
+      </div>
       {!wide && !merged && !closed ? (
         <div className="change-phone-actions" aria-label="Review actions">
           <Button

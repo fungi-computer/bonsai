@@ -11,7 +11,6 @@ export function Repositories({ repos }: { repos: readonly RepoSummary[] }) {
   );
   return (
     <section aria-label="Repositories" className="bonsai-home-frame">
-      <h1>Repositories</h1>
       <p className="bonsai-home-summary">
         {repos.length} {repos.length === 1 ? "repository" : "repositories"} ·{" "}
         {openChanges} open {openChanges === 1 ? "change" : "changes"}

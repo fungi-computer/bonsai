@@ -2,23 +2,9 @@
   min-width: 0;
   font-size: 13px;
 }
-.bonsai-home-tabs {
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-}
-.bonsai-home-tabs [role="tab"] {
-  height: 36px;
-  min-height: 36px;
-}
 .bonsai-home-frame {
   min-width: 0;
-  padding-block: 16px;
-}
-.bonsai-home-frame h1 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 8px;
+  display: flow-root;
 }
 .bonsai-home-summary {
   color: var(--stipe-fg-muted);
@@ -49,7 +35,7 @@
   align-items: center;
   gap: 8px;
   text-align: left;
-  padding-inline: 8px;
+  padding-inline: 0;
   border-radius: 4px;
 }
 .bonsai-queue-row:hover {
@@ -164,7 +150,6 @@
 .bonsai-home-first-run {
   display: flex;
   flex-direction: column;
-  min-height: 60dvh;
 }
 .bonsai-queue-list > button {
   min-height: 0;

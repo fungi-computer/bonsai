@@ -1,12 +1,5 @@
 import { useMemo, useState } from "react";
-import { useChrome } from "@fungi.computer/agar/react";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@fungi.computer/caps/components/tabs";
-import { FolderGit2, ShieldCheck } from "lucide-react";
+import { useChrome, type ChromeCommand } from "@fungi.computer/agar/react";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { useAgents, useRepos } from "../api.js";
 import { useHostGitAccess } from "../host-access.js";
@@ -23,6 +16,21 @@ import { NewRepositoryDialog } from "../new-repository.js";
 import { Queue } from "./queue.js";
 import { Repositories } from "./repositories.js";
 import "./home.css";
+
+function repositoryCreation(
+  create: () => void,
+  disabled: boolean,
+): ChromeCommand {
+  return {
+    id: "new-repository",
+    label: "New repository",
+    variant: "primary",
+    disabled,
+    run: () => {
+      if (!disabled) create();
+    },
+  };
+}
 
 function FirstRun({
   missing,
@@ -55,6 +63,21 @@ function FirstRun({
       setAsking(false);
     }
   }
+  useChrome("first-repository", {
+    primary: needsAccess
+      ? [
+          {
+            id: "approve-git-access",
+            label: asking ? "Waiting for Git access…" : "Approve Git access",
+            variant: "primary",
+            disabled: asking,
+            run: () => {
+              if (!asking) void approve();
+            },
+          },
+        ]
+      : [repositoryCreation(create, creating)],
+  });
   return (
     <div className="bonsai-home-first-run">
       <EmptyState
@@ -65,29 +88,6 @@ function FirstRun({
             ? "Approve Git access first, then create a repository for your agents."
             : "Keep files and their history, with a separate working copy for each agent."
         }
-        actionList={[
-          ...(needsAccess
-            ? [
-                {
-                  label: asking
-                    ? "Waiting for Git access…"
-                    : "Approve Git access",
-                  icon: <ShieldCheck />,
-                  pending: asking,
-                  onSelect: () => {
-                    void approve();
-                  },
-                },
-              ]
-            : []),
-          {
-            label: "New repository",
-            icon: <FolderGit2 />,
-            disabled: needsAccess,
-            pending: creating,
-            onSelect: create,
-          },
-        ]}
       />
     </div>
   );
@@ -107,68 +107,62 @@ export function HomePage() {
   const access = useHostGitAccess();
   const hasRepos = (repos.data?.repos.length ?? 0) > 0;
   useChrome("home", {
+    views: {
+      items: [
+        { id: "changes", label: "Changes" },
+        { id: "repositories", label: "Repositories" },
+      ],
+      value: tab,
+      select: (id) => {
+        if (id === "changes" || id === "repositories") setTab(id);
+      },
+    },
     primary:
       hasRepos && access !== "missing"
         ? [
-            {
-              id: "new-repository",
-              label: "New repository",
-              variant:
-                tab === "repositories" && !creating ? "primary" : "outline",
-              run: () => {
-                setCreating(true);
-              },
-            },
+            repositoryCreation(() => {
+              setCreating(true);
+            }, creating),
           ]
         : [],
   });
   return (
     <div className="bonsai-home">
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList aria-label="Bonsai sections" className="bonsai-home-tabs">
-          <TabsTrigger value="changes">Changes</TabsTrigger>
-          <TabsTrigger value="repositories">Repositories</TabsTrigger>
-        </TabsList>
-        <TabsContent value={tab}>
-          {access === "missing" ? (
-            <FirstRun
-              missing
-              creating={creating}
-              create={() => {
-                setCreating(true);
-              }}
-            />
-          ) : repos.isPending ? (
-            <section className="bonsai-home-frame" aria-label="Repositories">
-              <h1>Repositories</h1>
-              <Loading label="Loading repositories" />
-            </section>
-          ) : repos.isError && repos.data === undefined ? (
-            <section className="bonsai-home-frame" aria-label="Repositories">
-              <h1>Repositories</h1>
-              <Failure
-                what="Repositories"
-                error={repos.error}
-                retry={() => {
-                  void repos.refetch();
-                }}
-              />
-            </section>
-          ) : !hasRepos ? (
-            <FirstRun
-              missing={false}
-              creating={creating}
-              create={() => {
-                setCreating(true);
-              }}
-            />
-          ) : tab === "repositories" ? (
-            <Repositories repos={repos.data.repos} />
-          ) : (
-            <Queue colors={colors} />
-          )}
-        </TabsContent>
-      </Tabs>
+      {access === "missing" ? (
+        <FirstRun
+          missing
+          creating={creating}
+          create={() => {
+            setCreating(true);
+          }}
+        />
+      ) : repos.isPending ? (
+        <section className="bonsai-home-frame" aria-label="Repositories">
+          <Loading label="Loading repositories" />
+        </section>
+      ) : repos.isError && repos.data === undefined ? (
+        <section className="bonsai-home-frame" aria-label="Repositories">
+          <Failure
+            what="Repositories"
+            error={repos.error}
+            retry={() => {
+              void repos.refetch();
+            }}
+          />
+        </section>
+      ) : !hasRepos ? (
+        <FirstRun
+          missing={false}
+          creating={creating}
+          create={() => {
+            setCreating(true);
+          }}
+        />
+      ) : tab === "repositories" ? (
+        <Repositories repos={repos.data.repos} />
+      ) : (
+        <Queue colors={colors} />
+      )}
       <NewRepositoryDialog open={creating} onOpenChange={setCreating} />
     </div>
   );
