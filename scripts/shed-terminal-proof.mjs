@@ -107,6 +107,8 @@ const worker = spawn(
   `${repository}node_modules/.bin/wrangler`,
   [
     "dev",
+    "--inspector-port",
+    "0",
     "--config",
     `${root}wrangler.celld.jsonc`,
     "--local",
