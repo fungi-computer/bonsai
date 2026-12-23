@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.25.34
+
+### Patch Changes
+
+- Changes since 0.25.33:
+
+  - fix(hub): bind native proof inspectors atomically
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.49.2
+  - @fungi.computer/caps@0.27.5
+  - @fungi.computer/oyster@0.90.2
+  - @fungi.computer/puffball@0.26.13
+  - @fungi.computer/trellis@0.41.6
+  - @fungi.computer/agar-browser@0.4.5
+  - @fungi.computer/braid@0.9.20
+  - @fungi.computer/nacre@0.19.2
+  - @fungi.computer/workflows-wire@0.7.117
+
 ## 0.25.33
 
 ### Patch Changes

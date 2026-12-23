@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global URL, process, fetch, AbortSignal, setTimeout, console */
 // Prove Bonsai end to end on a local runtime: start the standalone Oyster
 // with `wrangler dev --config ../../packages/oyster/deploy/wrangler.celld.jsonc` (Artifacts over REST),
 // install Bonsai, create a repository, push, fork, push to the fork, merge,
@@ -84,6 +85,8 @@ const wrangler = spawn(
   `${root}../../node_modules/.bin/wrangler`,
   [
     "dev",
+    "--inspector-port",
+    "0",
     "--config",
     `${root}../../packages/oyster/deploy/wrangler.celld.jsonc`,
     "--local",
