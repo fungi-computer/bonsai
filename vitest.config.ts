@@ -1,12 +1,10 @@
+import { hangLimits } from "../../tooling/repository/scripts/test-limits.mjs";
 import { defineConfig } from "vitest/config";
 
 /**
  * These files drive real `git` subprocesses (init, http-backend pushes, clones,
  * plumbing reads) through Agar's real-Git test kit. Each Git spawn costs a few
- * milliseconds idle and tens under CI load, so a test that is about 1 s on an
- * idle box crosses the 5 s default when the gate runs at several times
- * oversubscription. They get their own project and timeout; the fast unit
- * tests keep Vitest's default.
+ * milliseconds idle and tens under CI load, so they get their own project.
  */
 const realGit = [
   "test/background-runtime.test.ts",
@@ -24,9 +22,11 @@ const realGit = [
 
 export default defineConfig({
   test: {
+    ...hangLimits,
     projects: [
       {
         test: {
+          ...hangLimits,
           name: "unit",
           include: ["test/**/*.test.ts"],
           exclude: realGit,
@@ -35,11 +35,10 @@ export default defineConfig({
       },
       {
         test: {
+          ...hangLimits,
           name: "real-git",
           include: realGit,
           environment: "node",
-          testTimeout: 30_000,
-          hookTimeout: 30_000,
         },
       },
     ],

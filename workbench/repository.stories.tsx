@@ -61,3 +61,45 @@ export function History() {
     </QueryClientProvider>
   );
 }
+
+/** On the Hub an empty repository offers no command that cannot work there. */
+export function EmptyOnTheHub() {
+  return <Empty cloneUrl="https://fungi.example/teams/t/apps/b/git/pond.git" />;
+}
+
+/** On an Oyster the commands work as pasted. */
+export function EmptyOnOyster() {
+  return <Empty cloneUrl="http://127.0.0.1:29800/git/bonsai/pond.git" />;
+}
+
+function Empty({ cloneUrl }: { cloneUrl: string }) {
+  const [client] = useState(() => {
+    const filled = historyClient();
+    const detail = fixture.repositories[0];
+    filled.setQueryData(["repo", repo], { ...detail, cloneUrl, empty: true });
+    return filled;
+  });
+  const [host] = useState(createProofHost);
+  return (
+    <QueryClientProvider client={client}>
+      <RouterProvider navigation={host.navigation}>
+        <div className="caps-app-canvas">
+          <host.ProofHeader />
+          <main className="bonsai-page">
+            <RepoPage
+              route={{
+                page: "repo",
+                repo,
+                tab: "code",
+                ref: null,
+                path: "",
+                file: null,
+              }}
+              live={{ connected: true, error: null, fresh: new Set() }}
+            />
+          </main>
+        </div>
+      </RouterProvider>
+    </QueryClientProvider>
+  );
+}

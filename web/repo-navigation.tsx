@@ -11,10 +11,8 @@ import { useIssueFiles, useRepos } from "./api.js";
 import { reportCaughtError } from "./parts.js";
 import { href, useRouter, type Route } from "./router.js";
 
-function copyClone(detail: RepoDetail) {
-  navigator.clipboard
-    .writeText(gitCommands(detail.cloneUrl, detail.defaultBranch).clone)
-    .catch(reportCaughtError);
+function copyClone(command: string) {
+  navigator.clipboard.writeText(command).catch(reportCaughtError);
 }
 
 const sections = [
@@ -44,6 +42,10 @@ export function useRepositoryChrome(
           file: null,
         };
   const { go } = useRouter();
+  // Absent where no command would work, so no button promises one.
+  const clone = detail
+    ? (gitCommands(detail.cloneUrl, detail.defaultBranch)?.clone ?? null)
+    : null;
   const repos = useRepos();
   const files = useIssueFiles(
     route.repo,
@@ -83,7 +85,7 @@ export function useRepositoryChrome(
         chordAt = 0;
         if (key === "c") {
           event.preventDefault();
-          if (detail) copyClone(detail);
+          if (clone !== null) copyClone(clone);
         }
       }
     };
@@ -145,14 +147,14 @@ export function useRepositoryChrome(
   let parts: ChromeParts = {
     crumbs,
     primary:
-      detail && (route.tab === "code" || route.tab === "commits")
+      clone !== null && (route.tab === "code" || route.tab === "commits")
         ? [
             {
               id: "clone",
               label: "Clone",
               hint: "Copy clone command · C",
               run: () => {
-                copyClone(detail);
+                copyClone(clone);
               },
             },
           ]

@@ -1,5 +1,30 @@
 # @fungi.computer/bonsai
 
+## 0.25.37
+
+### Patch Changes
+
+- Changes since 0.25.36:
+
+  - fix(bonsai): show Git commands only where they work
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/braid@0.9.23
+  - @fungi.computer/caps@0.27.8
+  - @fungi.computer/oyster@0.92.0
+  - @fungi.computer/trellis@0.41.9
+  - @fungi.computer/watchdog@0.4.4
+  - @fungi.computer/workflows-wire@0.7.120
+  - @fungi.computer/agar-browser@0.4.8
+  - @fungi.computer/agar@0.49.5
+  - @fungi.computer/puffball@0.26.15
+  - @fungi.computer/nacre@0.19.5
+
 ## 0.25.36
 
 ### Patch Changes
