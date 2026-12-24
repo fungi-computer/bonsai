@@ -1,3 +1,4 @@
+import { useRepositoryCommands } from "../commands.js";
 import { policyMessage } from "../readiness.js";
 import { useChrome, type ChromeCommand } from "@fungi.computer/agar/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -125,35 +126,18 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   );
   const previous = index > 0 ? changes[index - 1] : undefined;
   const next = index >= 0 ? changes[index + 1] : undefined;
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        pending !== null
-      )
-        return;
-      if (
-        event.target instanceof HTMLElement &&
-        event.target.closest(
-          "input,textarea,select,[contenteditable=true],[role=textbox]",
-        )
-      )
-        return;
-      const target =
-        event.key === "[" ? previous : event.key === "]" ? next : undefined;
-      if (!target) return;
-      event.preventDefault();
-      go(href({ page: "change", repo: target.repo, number: target.number }));
-    };
-    document.addEventListener("keydown", keydown);
-    return () => {
-      document.removeEventListener("keydown", keydown);
-    };
-  }, [previous, next, go, pending]);
+  const navigateChange = (target: typeof previous) =>
+    target && pending === null
+      ? () => {
+          go(
+            href({ page: "change", repo: target.repo, number: target.number }),
+          );
+        }
+      : undefined;
+  useRepositoryCommands({
+    "previous-change": navigateChange(previous),
+    "next-change": navigateChange(next),
+  });
   useRepositoryChrome({ page: "change", repo, number }, repoDetail.data);
   const [frozen, setFrozen] = useState<ChangeDetail | null>(null);
   const [movedHead, setMovedHead] = useState<string | null>(null);

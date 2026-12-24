@@ -26,6 +26,7 @@ export class ApiError extends Error {
 }
 
 export type Connection = Readonly<{
+  commands?: AppRoot["commands"];
   capabilities: AppRoot["capabilities"];
   /** The host's permission request, when this host can ask on Bonsai's behalf. */
   ui?: Pick<AppRoot["ui"], "requestAppPermissions"> | undefined;
@@ -116,4 +117,9 @@ export async function callMethod<S extends z.ZodType>(
   const failure = errorBody.safeParse(result);
   if (failure.success) throw new ApiError(400, failure.data.error);
   return schema.parse(jsonValue.parse(result));
+}
+
+/** The current repository window's command host. */
+export function repositoryCommands() {
+  return connection?.commands;
 }

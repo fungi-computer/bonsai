@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/bonsai",
-  "version": "0.25.38",
+  "version": "0.26.0",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -9,21 +9,21 @@
     "seed:demo": "node --import tsx scripts/seed-demo.mjs"
   },
   "dependencies": {
-    "@fungi.computer/agar": "0.49.6",
-    "@fungi.computer/agar-browser": "0.4.9",
-    "@fungi.computer/braid": "0.9.24",
+    "@fungi.computer/agar": "0.50.0",
+    "@fungi.computer/agar-browser": "0.5.0",
+    "@fungi.computer/braid": "0.9.25",
     "@fungi.computer/cairn": "0.1.2",
-    "@fungi.computer/caps": "0.27.8",
+    "@fungi.computer/caps": "0.27.9",
     "@fungi.computer/gills": "0.4.2",
     "@fungi.computer/issues": "0.4.2",
-    "@fungi.computer/nacre": "0.19.6",
-    "@fungi.computer/oyster": "0.93.0",
-    "@fungi.computer/puffball": "0.26.15",
+    "@fungi.computer/nacre": "0.20.0",
+    "@fungi.computer/oyster": "0.94.0",
+    "@fungi.computer/puffball": "0.27.0",
     "@fungi.computer/sigils": "0.4.1",
     "@fungi.computer/stipe": "0.1.5",
-    "@fungi.computer/trellis": "0.41.10",
-    "@fungi.computer/watchdog": "0.4.4",
-    "@fungi.computer/workflows-wire": "0.7.121",
+    "@fungi.computer/trellis": "0.41.11",
+    "@fungi.computer/watchdog": "0.4.5",
+    "@fungi.computer/workflows-wire": "0.7.122",
     "@pierre/diffs": "1.3.6",
     "@pierre/trees": "1.0.0-beta.6",
     "@tanstack/react-query": "5.102.8",
@@ -36,21 +36,21 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "zod": "4.4.3",
-    "hono": "^4.13.5",
-    "unicorn-magic": "^0.3.0",
-    "http-proxy-agent": "^9.1.0",
-    "https-proxy-agent": "^9.1.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1127.0",
     "@fungi.computer/capnweb": "0.12.0-fungi.3",
-    "@fungi.computer/mycelium": "0.6.37",
-    "@octokit/webhooks-methods": "^6.0.0",
-    "@smithy/node-http-handler": "^4.12.1",
+    "@fungi.computer/mycelium": "0.6.38",
     "@modelcontextprotocol/client": "^2.0.0",
     "@modelcontextprotocol/server": "^2.0.0",
-    "@aws-sdk/client-bedrock-runtime": "^3.1127.0"
+    "@octokit/webhooks-methods": "^6.0.0",
+    "@smithy/node-http-handler": "^4.12.1",
+    "hono": "^4.13.5",
+    "http-proxy-agent": "^9.1.0",
+    "https-proxy-agent": "^9.1.0",
+    "unicorn-magic": "^0.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20260828.1",
-    "@fungi.computer/computer-contract": "0.6.71",
+    "@fungi.computer/computer-contract": "0.7.0",
     "@fungi.computer/gills": "0.4.2",
     "@tailwindcss/vite": "4.2.1",
     "@types/node": "24.13.3",
@@ -164,7 +164,247 @@
             ]
           }
         ]
-      }
+      },
+      "commands": [
+        {
+          "id": "code",
+          "title": "Show code",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "gc",
+                "<leader>c"
+              ],
+              "order": 0
+            },
+            "palette": {
+              "order": 0
+            }
+          }
+        },
+        {
+          "id": "commits",
+          "title": "Show history",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "gh",
+                "<leader>t"
+              ],
+              "order": 1
+            },
+            "palette": {
+              "order": 1
+            }
+          }
+        },
+        {
+          "id": "changes",
+          "title": "Show changes",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "gx",
+                "<leader>x"
+              ],
+              "order": 2
+            },
+            "palette": {
+              "order": 2
+            }
+          }
+        },
+        {
+          "id": "issues",
+          "title": "Show issues",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "gi",
+                "<leader>i"
+              ],
+              "order": 3
+            },
+            "palette": {
+              "order": 3
+            }
+          }
+        },
+        {
+          "id": "activity",
+          "title": "Show activity",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "ga",
+                "<leader>a"
+              ],
+              "order": 4
+            },
+            "palette": {
+              "order": 4
+            }
+          }
+        },
+        {
+          "id": "settings",
+          "title": "Repository settings",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "gs",
+                "<leader>s"
+              ],
+              "order": 22
+            },
+            "palette": {
+              "order": 22
+            }
+          }
+        },
+        {
+          "id": "clone",
+          "title": "Copy clone command",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "c",
+                "<leader>y"
+              ],
+              "order": 21
+            },
+            "palette": {
+              "order": 21
+            }
+          }
+        },
+        {
+          "id": "next-commit",
+          "title": "Next commit",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "j",
+                "<leader>j"
+              ],
+              "order": 10
+            },
+            "palette": {
+              "order": 10
+            }
+          }
+        },
+        {
+          "id": "previous-commit",
+          "title": "Previous commit",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "k",
+                "<leader>k"
+              ],
+              "order": 11
+            },
+            "palette": {
+              "order": 11
+            }
+          }
+        },
+        {
+          "id": "open-commit",
+          "title": "Open commit",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "return",
+                "<leader>e"
+              ],
+              "order": 20
+            },
+            "palette": {
+              "order": 20
+            }
+          }
+        },
+        {
+          "id": "previous-change",
+          "title": "Previous change",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "[",
+                "<leader>p"
+              ],
+              "order": 13
+            },
+            "palette": {
+              "order": 13
+            }
+          }
+        },
+        {
+          "id": "next-change",
+          "title": "Next change",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "]",
+                "<leader>n"
+              ],
+              "order": 12
+            },
+            "palette": {
+              "order": 12
+            }
+          }
+        },
+        {
+          "id": "next-file",
+          "title": "Next file",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "j",
+                "<leader>j"
+              ],
+              "order": 14
+            },
+            "palette": {
+              "order": 14
+            }
+          }
+        },
+        {
+          "id": "previous-file",
+          "title": "Previous file",
+          "category": "Repository",
+          "projections": {
+            "bindings": {
+              "values": [
+                "k",
+                "<leader>k"
+              ],
+              "order": 15
+            },
+            "palette": {
+              "order": 15
+            }
+          }
+        }
+      ]
     }
   },
   "author": "Levi <levi@technomancy.dev>",

@@ -1,5 +1,6 @@
 import { Sigil } from "@fungi.computer/sigils";
 import { RotateCcw } from "lucide-react";
+import { useRepositoryCommands } from "./commands.js";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { SearchInput } from "@fungi.computer/caps/components/input";
@@ -132,55 +133,32 @@ export function HistoryTab({
         }),
       );
   };
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        (event.target instanceof HTMLElement &&
-          event.target.closest(
-            "input,textarea,select,[contenteditable=true],[role=tab]",
-          ))
-      )
-        return;
-      const index = nodes.findIndex((node) => node.hash === current?.hash);
-      if (event.key === "j" || event.key === "k") {
-        const next =
-          nodes[
-            Math.max(
-              0,
-              Math.min(nodes.length - 1, index + (event.key === "j" ? 1 : -1)),
-            )
-          ];
-        if (next) {
-          event.preventDefault();
+  const index = nodes.findIndex((node) => node.hash === current?.hash);
+  const previous = nodes[index - 1];
+  const next = nodes[index + 1];
+  useRepositoryCommands({
+    "previous-commit": previous
+      ? () => {
+          setSelected(previous.hash);
+        }
+      : undefined,
+    "next-commit": next
+      ? () => {
           setSelected(next.hash);
         }
-      } else if (
-        event.key === "Enter" &&
-        current &&
-        !(
-          event.target instanceof HTMLElement &&
-          event.target.closest("a,button")
-        )
-      ) {
-        event.preventDefault();
-        go(
-          href({
-            page: "commit",
-            repo: current.origin ?? route.repo,
-            hash: current.hash,
-          }),
-        );
-      }
-    };
-    document.addEventListener("keydown", keydown);
-    return () => {
-      document.removeEventListener("keydown", keydown);
-    };
-  }, [nodes, current, go, route.repo]);
+      : undefined,
+    "open-commit": current
+      ? () => {
+          go(
+            href({
+              page: "commit",
+              repo: current.origin ?? route.repo,
+              hash: current.hash,
+            }),
+          );
+        }
+      : undefined,
+  });
   useReadFailure(
     "History graph",
     graph.data === undefined ? null : graph.error,
