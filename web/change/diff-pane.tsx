@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useRepositoryCommands } from "../commands.js";
+import { useState } from "react";
 import {
   Tabs,
   TabsList,
@@ -18,36 +19,21 @@ export function DiffPane({
   select: (path: string) => void;
 }) {
   const [mode, setMode] = useState<"unified" | "split">("unified");
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        !(event.key === "j" || event.key === "k")
-      )
-        return;
-      if (
-        event.target instanceof HTMLElement &&
-        event.target.closest(
-          "input,textarea,select,[contenteditable=true],[role=textbox]",
-        )
-      )
-        return;
-      const position = files.findIndex((file) => file.path === selected);
-      const next = files[position + (event.key === "j" ? 1 : -1)];
-      if (next) {
-        event.preventDefault();
-        select(next.path);
-      }
-    };
-    document.addEventListener("keydown", keydown);
-    return () => {
-      document.removeEventListener("keydown", keydown);
-    };
-  }, [files, selected, select]);
+  const position = files.findIndex((file) => file.path === selected);
+  const previous = files[position - 1];
+  const next = files[position + 1];
+  useRepositoryCommands({
+    "previous-file": previous
+      ? () => {
+          select(previous.path);
+        }
+      : undefined,
+    "next-file": next
+      ? () => {
+          select(next.path);
+        }
+      : undefined,
+  });
   return (
     <section className="change-diff-pane" aria-label="Diff">
       <Tabs

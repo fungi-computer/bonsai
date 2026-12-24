@@ -1,5 +1,38 @@
 # @fungi.computer/bonsai
 
+## 0.26.0
+
+### Minor Changes
+
+- Changes since 0.25.38:
+
+  - fix(agar-browser): create preview commands without a page
+  - fix(bonsai): group shortcuts by view, movement and action
+  - fix(bonsai): shorten the changed-file shortcut names to fit a phone
+  - feat(bonsai): register repository navigation commands
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.5.0
+  - @fungi.computer/agar@0.50.0
+  - @fungi.computer/braid@0.9.25
+  - @fungi.computer/caps@0.27.9
+  - @fungi.computer/nacre@0.20.0
+  - @fungi.computer/oyster@0.94.0
+  - @fungi.computer/puffball@0.27.0
+  - @fungi.computer/trellis@0.41.11
+  - @fungi.computer/watchdog@0.4.5
+  - @fungi.computer/workflows-wire@0.7.122
+
 ## 0.25.38
 
 ### Patch Changes
