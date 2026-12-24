@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.25.38
+
+### Patch Changes
+
+- Changes since 0.25.37:
+
+  - fix(bonsai): open the change of a lane that is being merged
+  - fix(bonsai): show the linked commit in history, even an older one
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.4.9
+  - @fungi.computer/agar@0.49.6
+  - @fungi.computer/oyster@0.93.0
+  - @fungi.computer/trellis@0.41.10
+  - @fungi.computer/braid@0.9.24
+  - @fungi.computer/nacre@0.19.6
+  - @fungi.computer/workflows-wire@0.7.121
+  - @fungi.computer/caps@0.27.8
+
 ## 0.25.37
 
 ### Patch Changes

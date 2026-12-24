@@ -67,7 +67,7 @@ export function CommitContent({
     (change) =>
       change.sourceRepo === repo &&
       change.head === hash &&
-      change.state === "open",
+      (change.state === "open" || change.state === "merging"),
   );
   const agents = useAgents();
   const colors = useMemo(() => agentColors(agents.data?.agents), [agents.data]);

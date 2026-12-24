@@ -1,3 +1,5 @@
+import { useEffect, useReducer } from "react";
+import { DataListHeading } from "@fungi.computer/caps/components/data-list";
 import { relativeTime } from "../shared/presentation.js";
 import type { Activity } from "../shared/contract.js";
 import { AgentName, type AgentColors } from "./parts.js";
@@ -66,38 +68,43 @@ export function WorkingNow({
   const working = useWorkingNow(events);
   if (working.length === 0) return null;
   return (
-    <ul className="bonsai-working">
-      {working.map((item) => {
-        const areas = [...new Set([...item.paths].map(areaOf))].slice(0, 4);
-        return (
-          <li key={item.agent} data-agent-slot={colors.get(item.agent)?.color}>
-            <div className="min-w-0">
-              <p className="truncate">
-                <AgentName name={item.agent} colors={colors} />{" "}
-                <span className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-                  on
-                </span>{" "}
-                <span className="font-mono text-sm bonsai-ref">
-                  {item.repo.includes("--")
-                    ? `${actorLabel(item.agent, colors.get(item.agent)?.you)}/`
-                    : ""}
-                  {item.ref}
-                </span>
-                {areas.length > 0 ? (
+    <section aria-label="Working now">
+      <DataListHeading>Working now</DataListHeading>
+      <ul className="bonsai-working">
+        {working.map((item) => {
+          const areas = [...new Set([...item.paths].map(areaOf))].slice(0, 4);
+          return (
+            <li
+              key={item.agent}
+              data-agent-slot={colors.get(item.agent)?.color}
+            >
+              <div className="min-w-0">
+                <p className="truncate">
+                  <AgentName name={item.agent} colors={colors} />{" "}
                   <span className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
-                    {" · "}
-                    {areas.join(", ")}
+                    on
+                  </span>{" "}
+                  <span className="font-mono text-sm bonsai-ref">
+                    {item.repo.includes("--")
+                      ? `${actorLabel(item.agent, colors.get(item.agent)?.you)}/`
+                      : ""}
+                    {item.ref}
                   </span>
-                ) : null}
-              </p>
-            </div>
-            <time className="text-xs text-[var(--stipe-fg-muted)] bonsai-feed-time">
-              {relativeTime(item.at)}
-            </time>
-          </li>
-        );
-      })}
-    </ul>
+                  {areas.length > 0 ? (
+                    <span className="text-sm text-[var(--stipe-fg-muted)] bonsai-muted">
+                      {" · "}
+                      {areas.join(", ")}
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+              <time className="text-xs text-[var(--stipe-fg-muted)] bonsai-feed-time">
+                {relativeTime(item.at)}
+              </time>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
-import { useEffect, useReducer } from "react";
