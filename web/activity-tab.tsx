@@ -109,7 +109,7 @@ export function ActivityTab({
                 (item) =>
                   item.sourceRepo === lane.repo &&
                   item.sourceRef === lane.ref &&
-                  item.state === "open",
+                  (item.state === "open" || item.state === "merging"),
               );
               if (change)
                 go(
@@ -144,10 +144,7 @@ export function ActivityTab({
           />
         )}
       </section>
-      <section aria-label="Working now">
-        <DataListHeading>Working now</DataListHeading>
-        <WorkingNow events={activity} colors={colors} />
-      </section>
+      <WorkingNow events={activity} colors={colors} />
       <section aria-label="Recent activity">
         <DataListHeading>Recent activity</DataListHeading>
         {events.isPending ? (

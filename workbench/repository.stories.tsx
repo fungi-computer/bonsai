@@ -8,6 +8,7 @@ import { RouterProvider } from "../web/router.js";
 export default { title: "Bonsai" };
 
 const repo = "koi-pond";
+const olderHash = "0123456789abcdef0123456789abcdef01234567";
 
 function historyClient() {
   const client = new QueryClient({
@@ -29,10 +30,32 @@ function historyClient() {
     );
     client.setQueryData(["commit", node?.origin ?? repo, row.commit.hash], row);
   }
+  const [first] = fixture.commitDetails;
+  if (!first) throw new Error("Missing Koi Pond commits");
+  client.setQueryData(["commit", repo, olderHash], {
+    ...first,
+    commit: { ...first.commit, hash: olderHash, message: "Dig the first pond" },
+  });
+  client.setQueryData(["events", repo], fixture.activity);
+  client.setQueryData(["changes", repo], fixture.changes);
   return client;
 }
 
-export function History() {
+export const History = () => <Repository />;
+
+/** A link names a commit older than the pages read so far. */
+export const HistoryOlderCommit = () => <Repository commit={olderHash} />;
+
+/** Nobody pushed in the last 15 minutes: no empty Working now heading. */
+export const ActivityQuiet = () => <Repository tab="activity" />;
+
+function Repository({
+  commit,
+  tab = "commits",
+}: {
+  commit?: string;
+  tab?: "commits" | "activity";
+}) {
   const [client] = useState(historyClient);
   const [host] = useState(createProofHost);
   const main = fixture.graph.lanes.find((lane) => lane.canonical);
@@ -47,8 +70,8 @@ export function History() {
               route={{
                 page: "repo",
                 repo,
-                tab: "commits",
-                commit: main.head,
+                tab,
+                commit: commit ?? main.head,
                 ref: null,
                 path: "",
                 file: null,

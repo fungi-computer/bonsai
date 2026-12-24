@@ -16,7 +16,8 @@ import { useGraph, useAgents, useCommitPages } from "./api.js";
 import { Failure, Loading, useReadFailure, type AgentColors } from "./parts.js";
 import { CommitTree, verticalHistory } from "./commit-tree.js";
 import { CommitContent } from "./commit-page.js";
-import { href, useRouter, type Route } from "./router.js";
+import { shortHash } from "./format.js";
+import { href, Link, useRouter, type Route } from "./router.js";
 import "./history-tab.css";
 export function HistoryTab({
   route,
@@ -106,7 +107,20 @@ export function HistoryTab({
       ),
     [history, filter, actors.data, query],
   );
-  const current = nodes.find((node) => node.hash === selected) ?? nodes[0];
+  // A link can name a commit older than the pages read so far. It is shown
+  // itself, never the newest one in its place.
+  const beyond =
+    selected !== undefined && !history.some((node) => node.hash === selected)
+      ? selected
+      : null;
+  const current =
+    beyond === null
+      ? (nodes.find((node) => node.hash === selected) ?? nodes[0])
+      : undefined;
+  const shownCommit =
+    beyond === null
+      ? current && { repo: current.origin ?? route.repo, hash: current.hash }
+      : { repo: route.repo, hash: beyond };
   const open = (node: (typeof nodes)[number]) => {
     if (wide) setSelected(node.hash);
     else
@@ -219,7 +233,7 @@ export function HistoryTab({
   return (
     <div
       className={
-        current
+        shownCommit
           ? "bonsai-history-tab grid items-start gap-3 lg:grid-cols-[55fr_45fr]"
           : "bonsai-history-tab flex flex-1 flex-col"
       }
@@ -257,6 +271,17 @@ export function HistoryTab({
             value={filter}
             data-chrome-content
           >
+            {beyond === null || pages.isPending ? null : (
+              <p className="my-2 text-xs text-[var(--stipe-fg-muted)]">
+                <Link
+                  className="underline"
+                  to={href({ page: "commit", repo: route.repo, hash: beyond })}
+                >
+                  Commit <code>{shortHash(beyond)}</code>
+                </Link>{" "}
+                is not in the list below yet.
+              </p>
+            )}
             {nodes.length === 0 ? (
               <div className="flex-1">
                 <EmptyState
@@ -312,13 +337,9 @@ export function HistoryTab({
           </TabsContent>
         </Tabs>
       </section>
-      {wide && current ? (
+      {wide && shownCommit ? (
         <div className="sticky top-3 min-w-0">
-          <CommitContent
-            repo={current.origin ?? route.repo}
-            hash={current.hash}
-            preview
-          />
+          <CommitContent {...shownCommit} preview />
         </div>
       ) : null}
     </div>
