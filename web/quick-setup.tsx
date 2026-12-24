@@ -2,9 +2,21 @@ import { CopyField } from "@fungi.computer/caps/components/copy-field";
 import type { RepoDetail } from "../shared/contract.js";
 import { gitCommands } from "./git-commands.js";
 
-/** GitHub-style Quick setup for an empty repository: every line works as copied. */
+/** GitHub-style Quick setup for an empty repository: every line works as copied, or none is shown. */
 export function QuickSetup({ detail }: { detail: RepoDetail }) {
   const commands = gitCommands(detail.cloneUrl, detail.defaultBranch);
+  if (commands === null)
+    return (
+      <div className="space-y-2" aria-label="Quick setup">
+        <p>
+          This repository is empty. An Agent or a Trellis workflow with access
+          to it can add the first files.
+        </p>
+        <p className="text-sm">
+          Cloning to your own computer isn't available here yet.
+        </p>
+      </div>
+    );
   return (
     <div className="space-y-6" aria-label="Quick setup">
       <p>This repository is empty. Push your code to start it.</p>

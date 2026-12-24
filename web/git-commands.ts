@@ -20,8 +20,16 @@ function helper(key: string): string {
   return `git -c credential.helper='!f() { echo username=oyster; echo "password=${key}"; }; f'`;
 }
 
-/** Copy-ready commands; the clone URL is the one the host produced for this Oyster. */
-export function gitCommands(cloneUrl: string, branch: string): GitCommands {
+/**
+ * Copy-ready commands; the clone URL is the one the host produced for this
+ * Oyster. The Hub's address (`/teams/…`) answers only Git inside a Team's own
+ * Computers, so no command pasted elsewhere works there and none is given.
+ */
+export function gitCommands(
+  cloneUrl: string,
+  branch: string,
+): GitCommands | null {
+  if (new URL(cloneUrl).pathname.startsWith("/teams/")) return null;
   return {
     key: "export OYSTER_OWNER_KEY=$(cat .oyster-owner)",
     clone: `${helper("${OYSTER_OWNER_KEY:-$(cat .oyster-owner)}")} clone ${cloneUrl}`,
