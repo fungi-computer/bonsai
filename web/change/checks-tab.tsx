@@ -118,8 +118,10 @@ export function ChecksTab({
           onClick={() => {
             void rerun();
           }}
+          loading={pending}
+          loadingLabel="Requesting…"
         >
-          {pending ? "Requesting…" : "Run checks again"}
+          Run checks again
         </Button>
       </div>
       {awaiting ? (

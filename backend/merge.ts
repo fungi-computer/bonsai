@@ -81,7 +81,10 @@ function savedReviewHashes(
     copy.head !== row.head ||
     copy.value.target !== row.target
   )
-    throw new AppMethodRefusal("unavailable", "The review copy is rebuilding");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "This Change is being updated. Try again in a moment.",
+    );
   return copy.value.aheadHashes;
 }
 
@@ -118,7 +121,7 @@ export function queueMergeChange(
   if (source.kind !== "ready")
     throw new AppMethodRefusal(
       "unavailable",
-      "The source repository copy is rebuilding",
+      "The source repository is being updated. Try again in a moment.",
     );
   return bonsai.state.transition(key, digest, mergeResult, () => {
     const row = bonsai.state.requireChange(input.repo, input.number);

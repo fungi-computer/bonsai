@@ -147,12 +147,13 @@ export function ChangesTab({
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={query.isFetchingNextPage}
                       onClick={() => {
                         void query.fetchNextPage();
                       }}
+                      loading={query.isFetchingNextPage}
+                      loadingLabel="Loading…"
                     >
-                      {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                      Load more
                     </Button>
                   ) : null}
                 </div>

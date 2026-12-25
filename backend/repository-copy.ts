@@ -1,6 +1,9 @@
 /** Mutable read copies share one durable repository-ref readiness gate. */
 import { readCopyFrame } from "./git.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
+import {
+  AppMethodFault,
+  AppMethodRefusal,
+} from "@fungi.computer/agar/backend-definition";
 import type { Bonsai } from "./service.js";
 import type { RepoDetail } from "../shared/contract.js";
 
@@ -15,7 +18,7 @@ export function readRepositoryRefs(
   if (bonsai.state.repositoryRefStatus(repo).pending || copy.kind !== "ready")
     throw new AppMethodRefusal(
       "unavailable",
-      "Repository refs are rebuilding.",
+      "This repository is being updated. Try again in a moment.",
     );
   return copy.value;
 }
@@ -35,7 +38,11 @@ export async function refreshRepositoryCopy(
     return { repo: summary, ...saved.value };
   const info = await bonsai.store.info(name);
   if (info === null)
-    throw new AppMethodRefusal("not_found", "Repository storage is missing");
+    throw new AppMethodFault(
+      "not_found",
+      "the repository couldn't be read",
+      "Repository storage is missing",
+    );
   const refs = await bonsai.store.refs(name);
   const value = {
     defaultBranch: info.defaultBranch,
@@ -55,7 +62,7 @@ export async function refreshRepositoryCopy(
   )
     throw new AppMethodRefusal(
       "unavailable",
-      "Repository refs changed during rebuild.",
+      "The repository changed while we were reading it. Try again.",
     );
   return { repo: summary, ...value };
 }

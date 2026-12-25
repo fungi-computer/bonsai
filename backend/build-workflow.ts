@@ -22,6 +22,17 @@ export type RepositoryWorkflowSource =
   typeof repositoryWorkflowSourceSchema.Type;
 export type BuildWorkflowRunReply = ReturnType<typeof runReply.parse>;
 
+/** The Workflow host's own reason, without its closing period. */
+function whyNotStarted(reply: BuildWorkflowRunReply): string {
+  const reason =
+    "error" in reply
+      ? reply.error
+      : reply.kind === "invalid"
+        ? reply.issues.map(({ message }) => message).join("; ")
+        : "this request was already used for another build";
+  return reason.replace(/\.+$/u, "") || "the Workflow host gave no reason";
+}
+
 export type BuildWorkflowBindings = Readonly<{
   APPS?: Readonly<{
     repository(input: {
@@ -44,7 +55,7 @@ async function buildSource(env: BuildWorkflowBindings, repo: string) {
   if (env.APPS === undefined)
     throw new AppMethodRefusal(
       "unavailable",
-      "App source lookup is unavailable",
+      "This server can't look up App source.",
     );
   const source = S.decodeUnknownSync(
     S.NullOr(
@@ -78,7 +89,10 @@ async function requestBuildWorkflow(
   input: AppBuildWorkflowInput,
 ) {
   if (env.WORKFLOWS === undefined)
-    throw new AppMethodRefusal("unavailable", "Workflow access is not granted");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "Bonsai isn't allowed to run Workflows. A Team owner or admin can allow it in the App's permissions.",
+    );
   const stock = S.decodeUnknownSync(workflowDefinitionSchema)(
     template.definition,
   );
@@ -106,13 +120,18 @@ async function requestBuildWorkflow(
   if (
     !("kind" in response) ||
     (response.kind !== "started" && response.kind !== "replay")
-  )
-    throw new AppMethodRefusal(
-      "kind" in response && response.kind === "invalid"
-        ? "invalid"
-        : "unavailable",
-      "Build Workflow refused: " + JSON.stringify(response).slice(0, 2000),
+  ) {
+    console.warn(
+      JSON.stringify({ event: "bonsai_build_not_started", response }),
     );
+    // Trying again cannot help a definition the host found invalid.
+    const invalid = "kind" in response && response.kind === "invalid";
+    const why = `The build didn't start: ${whyNotStarted(response)}.`;
+    throw new AppMethodRefusal(
+      invalid ? "invalid" : "unavailable",
+      invalid ? why : `${why} Try again.`,
+    );
+  }
   return response;
 }
 
@@ -151,7 +170,10 @@ export async function startManualBuildWorkflow(
 /** Discover host-owned runs after a push, without materializing a trigger ledger. */
 export async function readBuildWorkflowRuns(env: BuildWorkflowBindings) {
   if (env.WORKFLOWS === undefined)
-    throw new AppMethodRefusal("unavailable", "Workflow access is not granted");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "Bonsai isn't allowed to run Workflows. A Team owner or admin can allow it in the App's permissions.",
+    );
   return runsReplySchema.parse(
     await env.WORKFLOWS.runs({ workflowId: template.id }),
   );

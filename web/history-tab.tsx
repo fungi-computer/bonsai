@@ -304,12 +304,13 @@ export function HistoryTab({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={pages.isFetchingNextPage}
                 onClick={() => {
                   void pages.fetchNextPage();
                 }}
+                loading={pages.isFetchingNextPage}
+                loadingLabel="Loading…"
               >
-                {pages.isFetchingNextPage ? "Loading…" : "Load older commits"}
+                Load older commits
               </Button>
             ) : null}
           </TabsContent>

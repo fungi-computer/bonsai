@@ -6,6 +6,8 @@ import { mountApp } from "@fungi.computer/agar-browser/react";
 import type { AppRoot } from "@fungi.computer/agar";
 import { QueryClient } from "@tanstack/react-query";
 import { StrictMode } from "react";
+import { OpenFromTeam } from "@fungi.computer/caps/blocks/open-from-team";
+import { Sigil } from "@fungi.computer/sigils";
 import { Toaster } from "@fungi.computer/caps/components/toaster";
 import "@fungi.computer/caps/fonts.css";
 import "./bonsai.css";
@@ -61,6 +63,13 @@ mountApp(
   { name: productName, queryClient: client },
   ({ app, status }) => {
     if (status === "connecting") return null;
+    if (status === "standalone")
+      return (
+        <OpenFromTeam
+          icon={<Sigil name="bonsai" />}
+          title="Bonsai can't show repositories here"
+        />
+      );
     connect(app);
     return (
       <StrictMode>

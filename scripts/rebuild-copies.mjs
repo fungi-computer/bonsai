@@ -1,4 +1,4 @@
-import { copyRebuildPage } from "../shared/contract.ts";
+import { copyRebuildPage } from "@fungi.computer/agar/roles/files";
 
 const origin = process.env.BONSAI_URL;
 const key = process.env.BONSAI_KEY;

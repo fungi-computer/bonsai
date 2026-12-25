@@ -10,6 +10,7 @@ import {
   type GitPushQuestion,
   type GitPushVerdict,
   type AppGitPushFact,
+  type AppGitPushOutcome,
 } from "@fungi.computer/agar/git";
 import { DurableObject } from "cloudflare:workers";
 import { gitStore, type GitBinding } from "./git.js";
@@ -56,7 +57,7 @@ class BonsaiFacet extends DurableObject<BonsaiEnv> {
     return refuseBackground(this.bonsai, refusal);
   }
 
-  onGitPush(fact: AppGitPushFact): Promise<void> {
+  onGitPush(fact: AppGitPushFact): Promise<AppGitPushOutcome> {
     return receivePush(this.bonsai, this.env, fact);
   }
 
