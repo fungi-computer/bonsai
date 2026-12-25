@@ -46,7 +46,10 @@ import { commitFiles } from "@fungi.computer/agar/git-commit";
 import { forkOwnerSlug } from "../shared/actors.js";
 import { repoNameProblem } from "../shared/repo-name.js";
 import { changeCopyKey, drainOutbox } from "./state.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
+import {
+  AppMethodFault,
+  AppMethodRefusal,
+} from "@fungi.computer/agar/backend-definition";
 import { reconcilePush } from "./changes.js";
 import { refreshChangeCopy } from "./change-copy.js";
 import { refreshRepositoryCopy } from "./repository-copy.js";
@@ -239,6 +242,12 @@ export async function branchOptions(
   );
 }
 
+/**
+ * How long one attempt holds a project's name: just over the longest time a host
+ * gives one App call. An attempt that broke off frees the name after that.
+ */
+const CREATION_MS = 120_000;
+
 export async function createRepo(
   bonsai: Bonsai,
   actor: BonsaiActor,
@@ -247,11 +256,30 @@ export async function createRepo(
   if (actor.kind !== "human")
     throw new AppMethodRefusal("forbidden", "Only people create repositories");
   assertRepoName(input.name);
-  bonsai.state.assertRepoAvailable(input.name);
-  const revision = bonsai.state.repositoryRefStatus(input.name).revision;
-  const info = await bonsai.store.create(input.name, input.description);
-  if (input.readme === true) await commitReadme(bonsai, actor, input, info);
-  return recordRepo(bonsai, actor, input, info.defaultBranch, revision);
+  const attempt = replayKey();
+  bonsai.state.beginRepoCreation(input.name, attempt, Date.now() + CREATION_MS);
+  try {
+    const revision = bonsai.state.repositoryRefStatus(input.name).revision;
+    const info = await bonsai.store.create(input.name, input.description);
+    if (input.readme === true) await commitReadme(bonsai, actor, input, info);
+    return await recordRepo(
+      bonsai,
+      actor,
+      input,
+      info.defaultBranch,
+      revision,
+      () => {
+        if (!bonsai.state.endRepoCreation(input.name, attempt))
+          throw new AppMethodRefusal(
+            "conflict",
+            `This took too long, and the project ${input.name} was created or claimed by someone else meanwhile.`,
+          );
+      },
+    );
+  } catch (cause) {
+    bonsai.state.endRepoCreation(input.name, attempt);
+    throw cause;
+  }
 }
 
 /** The README a new repository starts with: its name and, when given, its purpose. */
@@ -281,7 +309,9 @@ async function commitReadme(
     message: "Add README",
     author: { name: actor.name, email: `${actor.name}@bonsai.invalid` },
   });
-  if (outcome.kind === "stale")
+  // Where Bonsai has no such project yet, the content is from an attempt that
+  // broke off after writing it: this one takes the project over as it stands.
+  if (outcome.kind === "stale" && bonsai.state.repo(input.name) !== null)
     throw new AppMethodRefusal(
       "conflict",
       "The new repository changed while its README was written",
@@ -305,7 +335,11 @@ export async function recordAppFork(
 ): Promise<RepoSummary> {
   const info = await bonsai.store.info(input.name);
   if (info === null)
-    throw new AppMethodRefusal("unavailable", "The forked source is missing");
+    throw new AppMethodFault(
+      "unavailable",
+      "the repository couldn't be read",
+      "The forked source is missing",
+    );
   return recordRepo(bonsai, actor, input, info.defaultBranch, revision);
 }
 
@@ -321,6 +355,7 @@ async function recordRepo(
   input: { name: string; description: string },
   defaultBranch: string,
   revision: number,
+  settle?: () => void,
 ): Promise<RepoSummary> {
   const refs = await bonsai.store.refs(input.name);
   const cloneUrl = await bonsai.store.cloneUrl(input.name);
@@ -334,6 +369,7 @@ async function recordRepo(
       data: {},
     },
     () => {
+      settle?.();
       bonsai.state.assertRepoAvailable(input.name, revision);
       bonsai.state.registerRepo({
         name: input.name,
@@ -569,8 +605,23 @@ function pushActor(writer: AppGitPushFact["writer"]): BonsaiActor {
   if (writer.kind === "installation" && writer.onBehalfOf === null)
     return { name: writer.installationId, kind: "agent" };
   const actor = writer.kind === "actor" ? writer.actor : writer.onBehalfOf;
-  if (actor === null)
-    throw new AppMethodRefusal("invalid", "Push caller unavailable");
+  if (actor === null) {
+    // A push arrives as an event, past the method boundary that logs faults.
+    console.error(
+      JSON.stringify({
+        event: "app_method_fault",
+        level: "error",
+        app: "bonsai",
+        method: "git.push",
+        detail: "Push caller unavailable",
+      }),
+    );
+    throw new AppMethodFault(
+      "invalid",
+      "the push wasn't recorded",
+      "Push caller unavailable",
+    );
+  }
   switch (actor.kind) {
     case "member":
       return { name: actor.memberId, kind: "human" };
@@ -581,23 +632,68 @@ function pushActor(writer: AppGitPushFact["writer"]): BonsaiActor {
   }
 }
 
+/** How often one delivery starts again because another push landed first. */
+const PUSH_TRIES = 3;
+
+/** How long a push waits for the creation of its project, and how often it looks. */
+const CREATION_WAIT = { ms: 10_000, every: 250 };
+
+/**
+ * A new project's README is a push too, and it can arrive before the creation
+ * that wrote it is done. False when that creation takes longer, or broke off.
+ */
+async function created(bonsai: Bonsai, repo: string): Promise<boolean> {
+  const until = Date.now() + CREATION_WAIT.ms;
+  for (;;) {
+    const creation = bonsai.state.repoCreation(repo);
+    if (creation === null || bonsai.state.repo(repo) !== null) return true;
+    if (!creation.live || Date.now() >= until) return false;
+    await new Promise((resolve) => setTimeout(resolve, CREATION_WAIT.every));
+  }
+}
+
+/** The receipt that says a push was taken in; its events carry the same key. */
+const pushKey = (fact: AppGitPushFact): string => `push:${fact.eventId}`;
+
+/**
+ * What became of a push: taken in, taken in while the host has not accepted all
+ * its events, or not taken in because others kept landing first or its project
+ * is still being created.
+ */
+export type ObservedPush =
+  "taken-in" | "owes-events" | "overtaken" | "being-created";
+
 /**
  * A push the host accepted for one of Bonsai's repositories. Records which
  * commits are new work (commits Bonsai already saw elsewhere, such as a fork
  * catching up with main, are not), the paths touched, and emits git.push.
+ *
+ * Pushes run beside each other. The first of two to one project (a repository
+ * and its forks) lands; the other reads Git again and tries once more.
  */
 export async function observePush(
   bonsai: Bonsai,
-  fact: AppGitPushFact,
-): Promise<void> {
-  await readCopyFrame(bonsai.store, (store) => {
-    const runtime = { ...bonsai, store };
-    return observePushFrame(
-      { ...runtime, store: projectionStore(runtime) },
-      fact,
-    );
-  });
-  await drainOutbox(bonsai);
+  raw: AppGitPushFact,
+): Promise<ObservedPush> {
+  const fact = appGitPushFactSchema.parse(raw);
+  if (!(await created(bonsai, fact.repository))) return "being-created";
+  for (let tried = 0; tried < PUSH_TRIES; tried += 1) {
+    const landed = await readCopyFrame(bonsai.store, (store) => {
+      const runtime = { ...bonsai, store };
+      return observePushFrame(
+        { ...runtime, store: projectionStore(runtime) },
+        fact,
+      );
+    });
+    if (!landed) continue;
+    const sent = await drainOutbox(bonsai, { push: pushKey(fact) });
+    // The host may hold an event whose answer was lost. It accepts that one
+    // again only from this push, and until then it blocks what a save sends.
+    return sent.kind === "deferred" && bonsai.state.owesEvents(pushKey(fact))
+      ? "owes-events"
+      : "taken-in";
+  }
+  return "overtaken";
 }
 
 /** A new branch's paths are the ones it changes from the repository's
@@ -713,14 +809,14 @@ export async function pushOvertaken(
   });
 }
 
+/** Take one push in, or answer false when another push to its project landed meanwhile. */
 async function observePushFrame(
   bonsai: Bonsai,
-  raw: AppGitPushFact,
-): Promise<void> {
-  const fact = appGitPushFactSchema.parse(raw);
-  const key = `push:${fact.eventId}`;
+  fact: AppGitPushFact,
+): Promise<boolean> {
+  const key = pushKey(fact);
   const digest = JSON.stringify(fact);
-  if (bonsai.state.receipt(key, digest, recordedResult) !== null) return;
+  if (bonsai.state.receipt(key, digest, recordedResult) !== null) return true;
   const repo = known(bonsai, fact.repository).name;
   const refsRevision = bonsai.state.invalidateRepositoryRefs(repo);
   invalidateGraphCommitCopies(bonsai, repo);
@@ -731,6 +827,8 @@ async function observePushFrame(
   const pathsByRef = new Map<string, string[]>();
   const canonical = bonsai.state.canonicalOf(repo);
   const summary = known(bonsai, canonical);
+  // All that follows is worked out from this state of the project.
+  const newestPush = bonsai.state.newestPush(canonical);
   // Every read crosses to the host and back, so those that do not need each
   // other's answer leave together: one delivery of a push has a short time.
   const [target, own, urls, heads] = await Promise.all([
@@ -747,7 +845,11 @@ async function observePushFrame(
   if (target.info === null)
     throw new AppMethodRefusal("not_found", "The target repository is missing");
   if (repoStanding.info === null)
-    throw new AppMethodRefusal("not_found", "Repository storage is missing");
+    throw new AppMethodFault(
+      "not_found",
+      "the repository couldn't be read",
+      "Repository storage is missing",
+    );
   const info = target.info;
   const repoInfo = repoStanding.info;
   const repoRefs = repoStanding.refs;
@@ -786,7 +888,11 @@ async function observePushFrame(
   const cloneUrls = new Map(urls);
   const cloneUrl = cloneUrls.get(repo);
   if (cloneUrl === undefined)
-    throw new AppMethodRefusal("not_found", "Repository storage is missing");
+    throw new AppMethodFault(
+      "not_found",
+      "the repository couldn't be read",
+      "Repository storage is missing",
+    );
   const targetHistory = new Map<string, ReadonlySet<string>>();
   for (const { ref, after } of fact.updates) {
     const reachable = heads.get(after)?.reachable;
@@ -810,42 +916,25 @@ async function observePushFrame(
   const beforeCopies = new Set(
     bonsai.state.changeIndex(canonical).map(changeCopyKey),
   );
+  // Nothing waits between this question and the end of the transaction.
+  if (bonsai.state.newestPush(canonical) !== newestPush) return false;
   bonsai.state.transition(key, digest, recordedResult, () => {
-    if (bonsai.state.repositoryRefStatus(repo).revision !== refsRevision)
-      throw new AppMethodRefusal(
-        "unavailable",
-        "Repository refs changed during push preparation.",
-      );
-    const metadata = {
-      defaultBranch: repoInfo.defaultBranch,
-      refs: repoRefs.filter((ref) => ref.name !== "HEAD"),
-      cloneUrl,
-      empty: repoRefs.length === 0,
-    };
-    const defaultUpdate = fact.updates.find(
-      (update) => update.ref === `refs/heads/${repoInfo.defaultBranch}`,
+    // The refs as Git had them when this frame read them. Where a push that began
+    // later has announced newer ones this does nothing: that push, or the next
+    // reader, publishes, and until then the copy counts as being updated.
+    bonsai.state.publishRepositoryRefs(
+      repo,
+      refsRevision,
+      repoRefs.find(
+        (ref) => ref.name === `refs/heads/${repoInfo.defaultBranch}`,
+      )?.hash ?? null,
+      {
+        defaultBranch: repoInfo.defaultBranch,
+        refs: repoRefs.filter((ref) => ref.name !== "HEAD"),
+        cloneUrl,
+        empty: repoRefs.length === 0,
+      },
     );
-    if (defaultUpdate !== undefined)
-      bonsai.state.repositoryCopies.apply(repo, {
-        ...defaultUpdate,
-        value: metadata,
-      });
-    else
-      bonsai.state.repositoryCopies.write(
-        repo,
-        repoRefs.find(
-          (ref) => ref.name === `refs/heads/${repoInfo.defaultBranch}`,
-        )?.hash ?? null,
-        metadata,
-      );
-    const ready = bonsai.state.repositoryCopies.read(repo);
-    if (ready.kind === "ready")
-      bonsai.state.publishRepositoryRefs(
-        repo,
-        refsRevision,
-        ready.head,
-        metadata,
-      );
     const seen = bonsai.state.origins(commits.map((commit) => commit.hash));
     bonsai.state.seeActor(actor.name, actor.kind);
     const newCommits = [
@@ -897,6 +986,7 @@ async function observePushFrame(
         defaultTarget,
       }),
     );
+    bonsai.state.announcedBy(key, events);
     return { result: true, events };
   });
   const changed = bonsai.state
@@ -932,6 +1022,7 @@ async function observePushFrame(
         throw error;
     }
   }
+  return true;
 }
 
 /** One selected foreground key shares a single frame and resumes after exhaustion. */

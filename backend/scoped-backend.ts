@@ -83,7 +83,11 @@ export const scopedAppBackend = defineAppBackend<
               parsed.repo !== undefined &&
               parsed.repo !== null
             )
-              state.assertKeyChange(parsed.repo, parsed.number);
+              state.assertKeyChange(
+                parsed.repo,
+                parsed.number,
+                method.policy.effect,
+              );
             const repository = parsed.repo ?? parsed.params?.repo;
             if (
               repository !== undefined &&

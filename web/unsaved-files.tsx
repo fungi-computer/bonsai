@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { Button } from "@fungi.computer/caps/components/button";
 import { DataList, DataRow } from "@fungi.computer/caps/components/data-list";
+import { toast } from "@fungi.computer/caps/components/toaster";
 import {
   unsavedFileResult,
   unsavedFiles,
@@ -14,6 +15,21 @@ import { reportCaughtError } from "./parts.js";
 import { callMethod } from "./transport.js";
 
 type UnsavedFile = z.output<typeof unsavedFiles>["files"][number];
+
+// Revisions waiting out their Undo: kept outside the row, which may be redrawn.
+const thrownAway = new Set<number>();
+const redraws = new Set<() => void>();
+function markThrown(revision: number, thrown: boolean): void {
+  if (thrown) thrownAway.add(revision);
+  else thrownAway.delete(revision);
+  for (const redraw of redraws) redraw();
+}
+function watchThrown(redraw: () => void): () => void {
+  redraws.add(redraw);
+  return () => {
+    redraws.delete(redraw);
+  };
+}
 
 /**
  * Text someone pressed Save on that never reached the project, because they may
@@ -57,6 +73,9 @@ function UnsavedRow({
   const client = useQueryClient();
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
+  const thrown = useSyncExternalStore(watchThrown, () =>
+    thrownAway.has(file.revision),
+  );
   const { path, revision } = file;
   const text = useQuery({
     queryKey: ["unsaved", repo, branch, path, revision],
@@ -95,8 +114,33 @@ function UnsavedRow({
           client.invalidateQueries({ queryKey: [key, repo] }),
         ),
       );
+      markThrown(revision, false);
     }
   };
+  // Nothing brings thrown text back, so it is only thrown once Undo has gone.
+  // A page closed before then keeps the text.
+  const throwAway = () => {
+    markThrown(revision, true);
+    let undone = false;
+    const commit = () => {
+      if (!undone) void settle("discard");
+    };
+    toast(`Threw away a member's change to ${path}`, {
+      id: `unsaved:${repo}:${String(revision)}`,
+      duration: 8000,
+      closeButton: true,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          undone = true;
+          markThrown(revision, false);
+        },
+      },
+      onAutoClose: commit,
+      onDismiss: commit,
+    });
+  };
+  if (thrown) return null;
   return (
     <>
       <DataRow className="bonsai-unsaved-row">
@@ -129,9 +173,7 @@ function UnsavedRow({
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => {
-              void settle("discard");
-            }}
+            onClick={throwAway}
           >
             Throw away
           </Button>

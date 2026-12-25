@@ -23,10 +23,10 @@ export function readCopyPageOffset(
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
     );
   } catch {
-    throw new AppMethodRefusal("invalid", "Invalid saved-copy cursor.");
+    throw new AppMethodRefusal("invalid", "This list changed. Reload it.");
   }
   if (decoded.scope !== scope)
-    throw new AppMethodRefusal("invalid", "Cursor belongs to another view.");
+    throw new AppMethodRefusal("invalid", "This list changed. Reload it.");
   if (decoded.snapshot !== snapshot)
     throw new AppMethodRefusal(
       "conflict",
@@ -43,7 +43,7 @@ export function sliceReadCopyPage<T>(
   snapshot: string | null,
 ) {
   if (offset > values.length)
-    throw new AppMethodRefusal("invalid", "Cursor is outside the saved page.");
+    throw new AppMethodRefusal("invalid", "This list changed. Reload it.");
   const items = values.slice(offset, offset + limit);
   const nextOffset = offset + items.length;
   const next =

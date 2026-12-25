@@ -27,6 +27,7 @@ import {
 import { getRepoDetail } from "./repository-copy.js";
 import { ReadCopyBudgetExceeded } from "@fungi.computer/agar/read-copy";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
+import { failedBuildSentence } from "./build-log-tail.js";
 import {
   backgroundRuntime,
   registerBackgroundProjector,
@@ -182,7 +183,9 @@ const bindingErrorBody = z.object({ error: z.string() });
 /** Translate a refused owner-route reply into the method's typed refusal. */
 function refuseBindingReply(reply: AppsBindingReply): never {
   const parsed = bindingErrorBody.safeParse(reply.body);
-  const message = parsed.success ? parsed.data.error : "Request refused";
+  const message = parsed.success
+    ? parsed.data.error
+    : "The server refused this without saying why. Try again.";
   throw new AppMethodRefusal(
     reply.status >= 500
       ? "unavailable"
@@ -296,11 +299,14 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: appRegistration,
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
           throw new AppMethodRefusal(
             "unavailable",
-            "App registration is unavailable",
+            "This server can't register Apps.",
           );
         const reply = await context.env.APPS.register(input);
         if (reply.status >= 400) refuseBindingReply(reply);
@@ -320,7 +326,7 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         if (!context.env?.APPS)
           throw new AppMethodRefusal(
             "unavailable",
-            "This Hub did not give Bonsai access to its App registry",
+            "Bonsai isn't allowed to register Apps. A Team owner or admin can allow it in the App's permissions.",
           );
         const reply = S.decodeUnknownSync(hubRepositoryAppReplySchema)(
           await context.env.APPS.repository(input),
@@ -368,7 +374,10 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: runReply,
       handler: (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         return startManualBuildWorkflow(context.env ?? {}, input);
       },
     }),
@@ -381,7 +390,10 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: runsReplySchema,
       handler: (_input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         return readBuildWorkflowRuns(context.env ?? {});
       },
     }),
@@ -394,11 +406,14 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: hostStatusReply,
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (context.env?.WORKFLOWS === undefined)
           throw new AppMethodRefusal(
             "unavailable",
-            "Workflow access is not granted",
+            "Bonsai isn't allowed to run Workflows. A Team owner or admin can allow it in the App's permissions.",
           );
         return hostStatusReply.parse(
           await context.env.WORKFLOWS.graphStatus(input),
@@ -430,9 +445,15 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       },
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
-          throw new AppMethodRefusal("unavailable", "Build is unavailable");
+          throw new AppMethodRefusal(
+            "unavailable",
+            "This server can't build Apps.",
+          );
         const request: Parameters<BonsaiAppsBinding["build"]>[0] = {
           appId: input.appId,
           sourceRevision: input.sourceRevision,
@@ -453,11 +474,14 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: appBuildObservation,
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.actor.kind !== "member" || caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
           throw new AppMethodRefusal(
             "unavailable",
-            "Build observation is unavailable",
+            "This server can't show the build.",
           );
         const reply = await context.env.APPS.buildObservation(input);
         if (reply.status >= 400) refuseBindingReply(reply);
@@ -476,9 +500,15 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       output: appBuildView.nullable(),
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
-          throw new AppMethodRefusal("unavailable", "Build is unavailable");
+          throw new AppMethodRefusal(
+            "unavailable",
+            "This server can't build Apps.",
+          );
         const reply = await context.env.APPS.buildStatus(input);
         if (reply.status >= 400) refuseBindingReply(reply);
         const build = appBuildView.nullable().parse(reply.body);
@@ -515,9 +545,15 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       },
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
-          throw new AppMethodRefusal("unavailable", "Build is unavailable");
+          throw new AppMethodRefusal(
+            "unavailable",
+            "This server can't build Apps.",
+          );
         const reply = await context.env.APPS.buildStatus({
           jobId: input.jobId,
         });
@@ -529,8 +565,7 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         if (build.status !== "succeeded" || build.release === null)
           throw new AppMethodRefusal(
             "invalid",
-            "The build did not pass" +
-              (build.detail === null ? "" : ": " + build.detail.slice(-2000)),
+            failedBuildSentence(build.detail),
           );
         const release = S.decodeUnknownSync(releaseSchema)(build.release);
         if (release.artifact.provenance.sourceRevision !== input.sourceRevision)
@@ -575,9 +610,15 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       },
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
-          throw new AppMethodRefusal("unavailable", "Install is unavailable");
+          throw new AppMethodRefusal(
+            "unavailable",
+            "This server can't install Apps.",
+          );
         const reply = await context.env.APPS.select(input);
         if (reply.status === 202) return pending(5000);
         if (reply.status >= 400) refuseBindingReply(reply);
@@ -652,6 +693,7 @@ const definition = defineAppBackend<BonsaiMethodContext>({
     "repos.create": defineAppMethod({
       description: "Create a canonical repository. People only.",
       effect: "write",
+      runsBeside: true,
       label: "Create a repository",
       requires: ["git.repository"],
       input: z.strictObject({
@@ -703,11 +745,14 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       }),
       handler: async (input, context, caller) => {
         if (caller.role !== "owner")
-          throw new AppMethodRefusal("forbidden", "Owner only");
+          throw new AppMethodRefusal(
+            "forbidden",
+            "Only the owner can do this.",
+          );
         if (!context.env?.APPS)
           throw new AppMethodRefusal(
             "unavailable",
-            "App source forking is unavailable",
+            "This server can't fork App source.",
           );
         service.assertRepoName(input.name);
         const revision = service.repoRevision(context.bonsai, input.name);
@@ -1235,13 +1280,17 @@ function withOutbox(
     },
     call: async (input, context, caller) => {
       const result = await method.call(input, context, caller);
-      await drainOutbox(context.bonsai);
+      await drainOutbox(
+        context.bonsai,
+        method.policy.runsBeside === true ? { push: null } : undefined,
+      );
       return result;
     },
   };
 }
 
 export const appBackend = defineAppBackend<BonsaiMethodContext>({
+  app: "bonsai",
   gills: [openChangesGill, recentCommitsGill],
   sync: { method: "sync" },
   events: definition.events,

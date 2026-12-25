@@ -283,12 +283,10 @@ export function AppBuildPanel({ repo }: { repo: string }) {
           onClick={() => {
             registration.mutate();
           }}
+          loading={registration.isPending}
+          loadingLabel="Registering…"
         >
-          {registration.isPending
-            ? "Registering…"
-            : selectedAppId
-              ? "Refresh App recipe"
-              : "Make this an App"}
+          {selectedAppId ? "Refresh App recipe" : "Make this an App"}
         </Button>
       </section>
       <section aria-labelledby="repository-build-title">
@@ -359,8 +357,10 @@ export function AppBuildPanel({ repo }: { repo: string }) {
               !selectedInstallationId ||
               busy
             }
+            loading={build.isPending}
+            loadingLabel="Starting Workflow…"
           >
-            {build.isPending ? "Starting Workflow…" : "Build & install"}
+            Build & install
           </Button>
         </form>
       </section>

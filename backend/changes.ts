@@ -87,7 +87,10 @@ async function describeChange(
         ? null
         : bonsai.state.copies.readBlob(rebuilt.detailHash);
     if (bytes === null)
-      throw new AppMethodRefusal("conflict", "Change copy is rebuilding.");
+      throw new AppMethodRefusal(
+        "conflict",
+        "This Change is being updated. Try again in a moment.",
+      );
     return describeChange(bonsai, actor, row, signal);
   }
   const objects = changeObjectsSchema.parse(

@@ -4,6 +4,14 @@ import { useChrome, type ChromeCommand } from "@fungi.computer/agar/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fungi.computer/caps/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@fungi.computer/caps/components/dialog";
 import { DataList, DataRow } from "@fungi.computer/caps/components/data-list";
 import { InlineCode } from "@fungi.computer/caps/components/inline-code";
 import type { ApprovalResult, MergeResult } from "../../shared/contract.js";
@@ -140,6 +148,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   });
   useRepositoryChrome({ page: "change", repo, number }, repoDetail.data);
   const [frozen, setFrozen] = useState<ChangeDetail | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [movedHead, setMovedHead] = useState<string | null>(null);
   const [tab, setTab] = useState("files");
   const [selected, setSelected] = useState<string | null>(null);
@@ -282,7 +291,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
                     disabled:
                       !visible.actions.close.allowed || pending !== null,
                     run: () => {
-                      void perform("close");
+                      setConfirmClose(true);
                     },
                   },
                 ]
@@ -368,9 +377,9 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   // snapshot; `sawMerging` tells the two apart.)
   const displayedOutcome =
     change.mergeFailure === "access_changed"
-      ? "Merge failed: access changed"
+      ? "Not merged: the merging member's access or the review rules changed. Someone who may merge can merge again."
       : change.mergeFailure === "sync_failed"
-        ? "Merge failed: source or target synchronization failed. Retry."
+        ? "Merge failed: source or target synchronization failed. Merge again."
         : change.mergeFailure === "head_moved"
           ? change.mergedCommit !== null
             ? `Merged as ${shortHash(change.mergedCommit)}. Review the new head before merging again.`
@@ -388,7 +397,7 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
                     change.head,
                   )
                 : sawMerging.current
-                  ? "The Change reopened without a merge, conflict or failure record."
+                  ? "Not merged, and no reason was recorded. Review the Change and merge again."
                   : outcome
             : outcome;
   const reviewActions = {
@@ -488,6 +497,31 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
   );
   return (
     <div className="change-page">
+      {/* Nothing reopens a closed Change, so this asks first. */}
+      <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
+        <DialogContent keepMounted={false}>
+          <DialogHeader>
+            <DialogTitle>Close change #{number}?</DialogTitle>
+            <DialogDescription>
+              A closed Change can&apos;t be reopened. Its branch stays.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <DialogClose render={<Button variant="ghost" />}>
+              Cancel
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmClose(false);
+                void perform("close");
+              }}
+            >
+              Close change
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <header className="change-title-block">
         <div className="change-title-line">
           <h1>{change.title}</h1>
@@ -618,8 +652,10 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             onClick={() => {
               void perform("approve");
             }}
+            loading={pending === "approve"}
+            loadingLabel="Approving…"
           >
-            {pending === "approve" ? "Approving…" : "Approve"}
+            Approve
           </Button>
           <Button
             size="sm"
@@ -630,8 +666,10 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             onClick={() => {
               void perform("merge");
             }}
+            loading={waitingForMerge}
+            loadingLabel="Merging…"
           >
-            {waitingForMerge ? "Merging…" : `Merge into ${change.targetRef}`}
+            {`Merge into ${change.targetRef}`}
           </Button>
         </div>
       ) : null}

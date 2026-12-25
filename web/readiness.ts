@@ -63,10 +63,11 @@ export function readiness(
           paths: conflict.paths,
           tone: "error",
         }
-      : {
+      : // Nothing checks for conflicts before a merge is tried: claim nothing.
+        {
           kind: "conflict",
-          label: `No conflicts with ${change.targetRef}`,
-          tone: "success",
+          label: "Conflicts are checked when you merge",
+          tone: "neutral",
         },
   ];
   const checks = review.checks.filter((check) => check.head === change.head);

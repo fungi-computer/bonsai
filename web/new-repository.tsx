@@ -80,9 +80,7 @@ export function NewRepositoryDialog({
         );
       } else if (outcome === "unavailable") {
         reportCaughtError(
-          new Error(
-            "Open this Oyster's App settings and allow Git for Bonsai.",
-          ),
+          new Error("Open Settings, then Apps, and allow Git for Bonsai."),
         );
       }
     } catch (error) {
@@ -152,8 +150,13 @@ export function NewRepositoryDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={creating || needsAccess}>
-              {creating ? "Creating…" : "Create repository"}
+            <Button
+              type="submit"
+              disabled={creating || needsAccess}
+              loading={creating}
+              loadingLabel="Creating…"
+            >
+              Create repository
             </Button>
           </DialogFooter>
         </form>

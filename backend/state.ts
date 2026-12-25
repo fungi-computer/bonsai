@@ -194,6 +194,8 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
     CREATE INDEX IF NOT EXISTS repos_parent_created ON repos(parent,created_at);
     CREATE TABLE IF NOT EXISTS repo_deletions (
       name TEXT PRIMARY KEY) STRICT;
+    CREATE TABLE IF NOT EXISTS repo_creations (
+      name TEXT PRIMARY KEY, attempt TEXT NOT NULL, until INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS repo_lifetimes (
       name TEXT PRIMARY KEY, generation INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS events (
@@ -207,6 +209,8 @@ export function ensureBonsaiTables(sql: WatchdogSqliteOwner["sql"]): void {
     CREATE TABLE IF NOT EXISTS outbox (
       event_id TEXT PRIMARY KEY, envelope TEXT NOT NULL, emitted INTEGER NOT NULL DEFAULT 0) STRICT;
     CREATE INDEX IF NOT EXISTS outbox_pending ON outbox(emitted);
+    CREATE TABLE IF NOT EXISTS push_events (
+      event_id TEXT PRIMARY KEY, push TEXT NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS commits (
       hash TEXT NOT NULL, repo TEXT NOT NULL, agent TEXT NOT NULL, at INTEGER NOT NULL,
       PRIMARY KEY (hash, repo)) STRICT;
@@ -320,8 +324,13 @@ export class BonsaiState {
     );
   }
 
-  /** Refuse before reading Git or saved content, including for a nonexistent ID. */
-  assertKeyChange(repo: string, number: number): void {
+  /** Refuse before reading Git or saved content. A missing ID is refused in the
+   * same words as another actor's, so a key cannot learn which IDs exist. */
+  assertKeyChange(
+    repo: string,
+    number: number,
+    effect: "read" | "write" | "external" = "read",
+  ): void {
     if (this.keyScope === undefined) return;
     const row = this.rows(
       changeRecord.pick({
@@ -337,7 +346,7 @@ export class BonsaiState {
     if (row === undefined || !this.visibleChange(row))
       throw new AppMethodRefusal(
         "forbidden",
-        "this change wasn't made by this key",
+        `This key can only ${effect === "read" ? "open" : "edit"} changes it made.`,
       );
   }
 
@@ -443,6 +452,7 @@ export class BonsaiState {
           "INSERT INTO repo_lifetimes(name, generation) VALUES (?,1) ON CONFLICT(name) DO UPDATE SET generation=generation+1",
           input.name,
         );
+      this.sql.exec("DELETE FROM repo_creations WHERE name = ?", input.name);
       this.sql.exec(
         "INSERT OR IGNORE INTO repos (name, description, parent, owner, created_at, owner_kind) VALUES (?, ?, ?, ?, ?, ?)",
         input.name,
@@ -466,8 +476,48 @@ export class BonsaiState {
     );
   }
 
-  /** Pending provider cleanup reserves the name; old publications cannot reuse it. */
+  /** The creation that holds a name; `live` ends by itself when its call must be over. */
+  repoCreation(name: string): Readonly<{ live: boolean }> | null {
+    const [row] = this.rows(
+      z.object({ until: z.number() }),
+      "SELECT until FROM repo_creations WHERE name = ?",
+      name,
+    );
+    return row === undefined ? null : { live: Date.now() < row.until };
+  }
+
+  /** Hold a name for one attempt; one that broke off gives way after its time. */
+  beginRepoCreation(name: string, attempt: string, until: number): void {
+    this.commit(() => {
+      this.assertRepoAvailable(name);
+      this.sql.exec(
+        "INSERT INTO repo_creations (name, attempt, until) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET attempt = excluded.attempt, until = excluded.until",
+        name,
+        attempt,
+        until,
+      );
+    });
+  }
+
+  /** Let the name go; false when another attempt has taken it over. */
+  endRepoCreation(name: string, attempt: string): boolean {
+    return (
+      this.rows(
+        z.object({ name: z.string() }),
+        "DELETE FROM repo_creations WHERE name = ? AND attempt = ? RETURNING name",
+        name,
+        attempt,
+      ).length > 0
+    );
+  }
+
+  /** Pending provider cleanup and a running creation reserve the name; old publications cannot reuse it. */
   assertRepoAvailable(name: string, revision?: number): void {
+    if (this.repoCreation(name)?.live === true)
+      throw new AppMethodRefusal(
+        "conflict",
+        `The project ${name} is being created right now. Try again in a moment.`,
+      );
     const pending =
       this.rows(
         z.object({ name: z.string() }),
@@ -1155,12 +1205,48 @@ export class BonsaiState {
     return row === undefined ? null : hookEvent.parse(JSON.parse(row.envelope));
   }
 
-  /** A delivery page, not a bound on how many envelopes a transition accepts. */
-  pendingEvents(): HookEvent[] {
-    return this.rows(
-      z.object({ envelope: z.string() }),
-      "SELECT envelope FROM outbox WHERE emitted = 0 ORDER BY rowid LIMIT 32",
-    ).map((row) => hookEvent.parse(JSON.parse(row.envelope)));
+  /** Which push made these events; the host knows them by the push that sends them. */
+  announcedBy(push: string, events: readonly HookEvent[]): void {
+    for (const event of events)
+      this.sql.exec(
+        "INSERT INTO push_events (event_id, push) VALUES (?, ?)",
+        event.data.eventId,
+        push,
+      );
+  }
+
+  /**
+   * A delivery page, not a bound on how many envelopes a transition accepts.
+   * A call that runs beside others names its push, or null for none, and leaves
+   * another push's events alone: that one may be sending them.
+   */
+  pendingEvents(beside?: Readonly<{ push: string | null }>): HookEvent[] {
+    const envelope = z.object({ envelope: z.string() });
+    const page =
+      beside === undefined
+        ? this.rows(
+            envelope,
+            "SELECT envelope FROM outbox WHERE emitted = 0 ORDER BY rowid LIMIT 32",
+          )
+        : this.rows(
+            envelope,
+            `SELECT envelope FROM outbox LEFT JOIN push_events USING (event_id)
+             WHERE emitted = 0 AND (push = ? OR push IS NULL)
+             ORDER BY push IS NULL, outbox.rowid LIMIT 32`,
+            beside.push,
+          );
+    return page.map((row) => hookEvent.parse(JSON.parse(row.envelope)));
+  }
+
+  /** Whether events this push made are still unsent. */
+  owesEvents(push: string): boolean {
+    return (
+      this.rows(
+        z.object({ event_id: z.string() }),
+        "SELECT event_id FROM outbox JOIN push_events USING (event_id) WHERE emitted = 0 AND push = ? LIMIT 1",
+        push,
+      ).length > 0
+    );
   }
 
   acknowledge(eventId: string): void {
@@ -1191,6 +1277,18 @@ export class BonsaiState {
           event.at,
         );
     return stored;
+  }
+
+  /** The last push taken in for a project, its forks included; 0 before the first. */
+  newestPush(canonical: string): number {
+    const [newest] = this.rows(
+      z.object({ id: z.number().int().nullable() }),
+      `SELECT max(id) AS id FROM events WHERE type = 'push' AND repo IN
+         (SELECT name FROM repos WHERE name = ? OR parent = ?)`,
+      canonical,
+      canonical,
+    );
+    return newest?.id ?? 0;
   }
 
   /**
@@ -1326,13 +1424,14 @@ export class BonsaiState {
 /** Deliver one page with stable IDs; failed delivery stays pending for the next write. */
 export async function drainOutbox(
   bonsai: Readonly<{ state: BonsaiState; events: EventSink }>,
+  beside?: Readonly<{ push: string | null }>,
 ): Promise<
   | { kind: "delivered"; delivered: number }
   | { kind: "deferred"; delivered: number; cause: unknown }
 > {
   let delivered = 0;
   try {
-    for (const event of bonsai.state.pendingEvents()) {
+    for (const event of bonsai.state.pendingEvents(beside)) {
       await bonsai.events.emit(
         event.type,
         {

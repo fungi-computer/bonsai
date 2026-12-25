@@ -100,7 +100,10 @@ export async function loadChangeCopy(
     }),
   });
   if (result.kind !== "ready")
-    throw new AppMethodRefusal("unavailable", "Change copy is rebuilding.");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "This Change is being updated. Try again in a moment.",
+    );
   return result.value;
 }
 

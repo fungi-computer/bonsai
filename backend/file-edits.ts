@@ -47,7 +47,10 @@ import type {
 } from "../shared/contract.js";
 import { mayPush } from "./policy.js";
 import { isBinary } from "./diff.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
+import {
+  AppMethodFault,
+  AppMethodRefusal,
+} from "@fungi.computer/agar/backend-definition";
 import type { Bonsai } from "./service.js";
 
 const storedEdit = fileSaveInput.omit({ revision: true }).extend({
@@ -100,26 +103,26 @@ export class FileEdits {
     owner.sql.exec(`CREATE TABLE IF NOT EXISTS file_edit_migrations (
       name TEXT PRIMARY KEY) STRICT`);
     // Deployed Oysters retain saved edits and in-flight step receipts across releases.
-    owner.transactionSync(() => {
-      if (
-        owner.sql
-          .exec(
-            "SELECT name FROM file_edit_migrations WHERE name=?",
-            "optional-conflict-blob",
-          )
-          .toArray().length !== 0
-      )
-        return;
-      owner.sql.exec(
-        "UPDATE file_edits SET body=json_remove(body,'$.theirs.blob') WHERE json_type(body,'$.theirs.blob')='null'",
-      );
-      owner.sql.exec(
-        "UPDATE receipts SET result=json_remove(result,'$.result.theirs.blob') WHERE key GLOB 'file-edit-step:*' AND json_type(result,'$.result.theirs.blob')='null'",
-      );
-      owner.sql.exec(
-        "INSERT INTO file_edit_migrations (name) VALUES (?)",
-        "optional-conflict-blob",
-      );
+    this.upgradeOnce("optional-conflict-blob", [
+      "UPDATE file_edits SET body=json_remove(body,'$.theirs.blob') WHERE json_type(body,'$.theirs.blob')='null'",
+      "UPDATE receipts SET result=json_remove(result,'$.result.theirs.blob') WHERE key GLOB 'file-edit-step:*' AND json_type(result,'$.result.theirs.blob')='null'",
+    ]);
+    // A save that gave up because other files kept landing was called a conflict
+    // that names nobody's text. It only has to be sent again.
+    this.upgradeOnce("conflict-without-theirs", [
+      "UPDATE file_edits SET body=json_set(body,'$.state','failed','$.failure','sync_failed') WHERE json_extract(body,'$.state')='conflict' AND json_type(body,'$.theirs') IS NULL AND json_type(body,'$.origin') IS NOT NULL",
+    ]);
+  }
+
+  private upgradeOnce(name: string, statements: readonly string[]): void {
+    this.owner.transactionSync(() => {
+      const { sql } = this.owner;
+      const done = sql
+        .exec("SELECT name FROM file_edit_migrations WHERE name=?", name)
+        .toArray();
+      if (done.length !== 0) return;
+      for (const statement of statements) sql.exec(statement);
+      sql.exec("INSERT INTO file_edit_migrations (name) VALUES (?)", name);
     });
   }
 
@@ -219,15 +222,15 @@ export class FileEdits {
     return pending;
   }
 
-  /** Fence replacement once a built write may reach the provider. */
-  markPublishing(edit: StoredEdit): void {
+  /** Fence replacement while a built write may reach the provider. */
+  markPublishing(edit: StoredEdit, publishing: boolean): void {
     const current = this.read(edit.lane, edit);
     if (current?.revision !== edit.revision || current.state !== "pending")
       return;
     const { revision, ...body } = current;
     this.owner.sql.exec(
       "UPDATE file_edits SET body=? WHERE revision=?",
-      JSON.stringify({ ...body, publishing: true }),
+      JSON.stringify({ ...body, publishing: publishing || undefined }),
       revision,
     );
   }
@@ -472,15 +475,28 @@ export const fileEditJobSchema = fileSaveInput
     stage: z.number().int().nonnegative().default(0),
     failures: z.number().int().min(0).max(2).default(0),
     /** How often the branch moved under a finished commit of this save. */
-    moved: z.number().int().min(0).max(2).default(0),
+    moved: z.number().int().nonnegative().optional(),
     step: gitStepSchema.optional(),
   });
+/** Which save a job belongs to, whatever else its version wrote. */
+const savedBy = z.object(
+  fileEditJobSchema.pick({
+    kind: true,
+    repo: true,
+    branch: true,
+    path: true,
+    revision: true,
+    lane: true,
+  }).shape,
+);
 const fileStageReceipt = z.object({
   result: fileSaveResult.optional(),
   next: fileEditJobSchema.optional(),
   cleanup: gitStepSchema.optional(),
   retryable: z.literal(false).optional(),
 });
+/** From here on it is worth knowing that others keep a save from landing. */
+const busyBranchRounds = 10;
 const fileStageKey = (jobId: string) => `file-edit-step:${jobId}`;
 const fileJob = (
   edit: z.output<typeof fileEditJobSchema>,
@@ -490,7 +506,14 @@ const fileJob = (
   jobId,
   queue: `file-edit:${String(edit.revision)}`,
   lane: edit.lane,
-  priority: 0,
+  // A save under way lands before the next one starts. Side by side, each would
+  // build on the same branch head, and the first to land would undo the others'
+  // work. One that failed, or has to look at the branch again, waits its turn,
+  // so it holds up nobody.
+  priority:
+    (edit.probe !== undefined || edit.step !== undefined) && edit.failures === 0
+      ? 1
+      : 0,
   // One fresh frame may recover a vanished claim; exhaustion preserves text as failed.
   recovery: { maxRecoveries: 1 },
   payload: edit,
@@ -532,8 +555,10 @@ function commitFileStage(
           events: [],
         };
       if (receipt.next !== undefined) {
-        if (receipt.next.step !== undefined && "built" in receipt.next.step)
-          bonsai.state.fileEdits.markPublishing(current);
+        const { step } = receipt.next;
+        // Without a step, nothing of this save is on its way to Git any more.
+        if (step === undefined || "built" in step)
+          bonsai.state.fileEdits.markPublishing(current, step !== undefined);
         enqueue(fileJob(receipt.next));
       }
       return { result: receipt, events: [] };
@@ -836,11 +861,16 @@ export async function executeQueuedFileEdit(
         const parts = edit.path.split("/");
         const part = parts.at(probe.index);
         if (part === undefined)
-          throw new AppMethodRefusal("invalid", "Invalid file frontier");
+          throw new AppMethodFault(
+            "invalid",
+            "the file list couldn't be read",
+            "Invalid file frontier",
+          );
         const entries = await bonsai.store.tree(edit.repo, probe.tree);
         if (entries === null)
-          throw new AppMethodRefusal(
+          throw new AppMethodFault(
             "not_found",
+            "the repository couldn't be read",
             "Directory object is missing",
           );
         const entry = entries.find((item) => item.name === part);
@@ -870,7 +900,11 @@ export async function executeQueuedFileEdit(
       } else {
         const bytes = await bonsai.store.blob(edit.repo, probe.blob);
         if (bytes === null)
-          throw new AppMethodRefusal("not_found", "File object is missing");
+          throw new AppMethodFault(
+            "not_found",
+            "the repository couldn't be read",
+            "File object is missing",
+          );
         receipt = await finishProbe(probe.head, probe.blob, bytes);
       }
     } else {
@@ -890,14 +924,28 @@ export async function executeQueuedFileEdit(
         };
       else if ("yield" in outcome)
         receipt = { next: { ...payload, stage: payload.stage + 1 } };
-      else if (outcome.done.kind === "stale" && payload.moved < 2) {
+      else if (outcome.done.kind === "stale") {
         // Someone's other work landed first. Look at the branch again: only a
-        // change to this very file is a conflict.
+        // change to this very file is a conflict. Each round means that another
+        // commit landed, so this needs no limit of its own.
+        const moved = (payload.moved ?? 0) + 1;
+        if (moved === busyBranchRounds)
+          console.warn(
+            JSON.stringify({
+              event: "bonsai_save_waits_for_busy_branch",
+              level: "warn",
+              ...(caller.scope.kind === "team" && {
+                teamId: caller.scope.teamId,
+              }),
+              repo: edit.repo,
+              rounds: moved,
+            }),
+          );
         const next = {
           ...payload,
           stage: payload.stage + 1,
           failures: 0,
-          moved: payload.moved + 1,
+          moved,
         };
         delete next.step;
         delete next.probe;
@@ -909,13 +957,11 @@ export async function executeQueuedFileEdit(
           result:
             done.kind === "committed" || done.kind === "unchanged"
               ? { kind: "synced", revision: edit.revision, commit: done.commit }
-              : done.kind === "stale"
-                ? { kind: "conflict", revision: edit.revision }
-                : {
-                    kind: "failed",
-                    revision: edit.revision,
-                    reason: "sync_failed",
-                  },
+              : {
+                  kind: "failed",
+                  revision: edit.revision,
+                  reason: "sync_failed",
+                },
         };
       }
     }
@@ -971,11 +1017,22 @@ export function projectQueuedFileEdit(
 ): void {
   const settled = transition.settled;
   if (settled === undefined) return;
-  const payload = fileEditJobSchema.safeParse(settled.payload);
-  if (!payload.success) return;
-  const edit = bonsai.state.fileEdits.read(payload.data.lane, payload.data);
-  if (edit?.revision !== payload.data.revision || edit.state !== "pending")
+  const target = savedBy.safeParse(settled.payload);
+  if (!target.success) return;
+  const edit = bonsai.state.fileEdits.read(target.data.lane, target.data);
+  if (edit?.revision !== target.data.revision || edit.state !== "pending")
     return;
+  const payload = fileEditJobSchema.safeParse(settled.payload);
+  if (!payload.success) {
+    // Another version of Bonsai queued it. Nothing will finish this save now,
+    // so its author can send it again.
+    bonsai.state.fileEdits.settle(edit, {
+      kind: "failed",
+      revision: edit.revision,
+      reason: "sync_failed",
+    });
+    return;
+  }
   const recorded = bonsai.state.receipt(
     fileStageKey(settled.jobId),
     JSON.stringify(payload.data),

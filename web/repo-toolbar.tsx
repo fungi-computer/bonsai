@@ -34,7 +34,7 @@ export function useRepositoryFooter(live: LiveState) {
     items.push({
       id: "branch",
       kind: "button",
-      text: statusText(branch || "All lanes"),
+      text: statusText(branch || "All branches"),
       title: "Choose branch",
       opens: "dialog",
       expanded: open,
@@ -77,7 +77,7 @@ export function useRepositoryFooter(live: LiveState) {
                 setOpen(false);
               }}
             >
-              {allLanes ? <option value="">All lanes</option> : null}
+              {allLanes ? <option value="">All branches</option> : null}
               {detail.data.refs
                 .filter((ref) => ref.name.startsWith("refs/heads/"))
                 .map((ref) => (

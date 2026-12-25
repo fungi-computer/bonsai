@@ -1,5 +1,71 @@
 # @fungi.computer/bonsai
 
+## 0.28.0
+
+### Minor Changes
+
+- Changes since 0.27.0:
+
+  - fix(apps): name the true cause in three refusals
+  - fix(apps): say what happened when an App refuses
+  - fix(hub): plain words for failures and styled pages where a person lands
+  - fix(readmes): name the starter Apps instead of counting seven
+  - fix(hub): show the person the words an app method refused with
+  - fix(bonsai): a redrawn list keeps a thrown-away file hidden until Undo
+  - fix(apps): say what a new person reads in plain words
+  - fix: reload, retry, Save All and destructive actions say and do what they
+    mean
+  - fix(bonsai): do not report a conflict check that has not run
+  - fix(caps): send an App opened on somebody's own Oyster to its desktop
+  - fix(bonsai): pack only the source the package ships
+  - fix(caps): show the app's icon and a way to Fungi outside a Team
+  - fix(readmes): commands that work and claims that are true
+  - fix(apps): say where to open grove, trellis and bonsai outside a team
+  - fix(bonsai): keep no save waiting for ever or locked on a busy branch
+  - fix(bonsai): keep no save waiting for ever or locked on a busy branch
+  - fix(bonsai): land all of a person's quick saves
+  - fix(bonsai): land all of a person's quick saves
+  - fix(caps): keep buttons and loading screens the same size while they work
+  - feat(hub): take an app off the bazaar when its project is deleted
+  - feat(apps): let an App create a project beside its other calls
+  - fix(bonsai): build a landed push while its events are still unaccepted
+  - fix(bonsai): send a push's unaccepted events again from that push
+  - feat(apps): let an App take in pushes beside its other calls
+  - fix(apps): use one plain name for things in buttons, menus and hints
+  - fix(workbench): declare bonsai readme dependency
+  - feat(workbench): make readme screenshots repeatable
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.5.2
+  - @fungi.computer/agar@0.52.0
+  - @fungi.computer/braid@0.10.1
+  - @fungi.computer/cairn@0.1.3
+  - @fungi.computer/caps@0.28.0
+  - @fungi.computer/issues@0.4.3
+  - @fungi.computer/nacre@0.21.0
+  - @fungi.computer/oyster@0.96.0
+  - @fungi.computer/puffball@0.29.0
+  - @fungi.computer/sigils@0.5.0
+  - @fungi.computer/stipe@0.1.6
+  - @fungi.computer/trellis@0.43.0
+  - @fungi.computer/watchdog@0.5.1
+  - @fungi.computer/workflows-wire@0.8.1
+
 ## 0.27.0
 
 ### Minor Changes

@@ -79,6 +79,10 @@ export function CodeTab({
   const file = useFile(route.repo, ref, shown);
   const shownText = file.data?.pending?.text ?? file.data?.text ?? null;
   const pending = file.data?.pending;
+  // Bonsai never retries these; only saving the text again sends it.
+  const needsNewSave =
+    pending?.failure === "access_changed" ||
+    pending?.failure === "permanent_material";
   const syncCause =
     pending?.state === "failed"
       ? syncFailureCauses[pending.failure ?? "sync_failed"]
@@ -343,15 +347,16 @@ export function CodeTab({
                       ? "Not saved to the project · your text is kept"
                       : `Not saved to the project · your text is kept · ${editLabel} to compare`
                     : file.data.pending.state === "failed"
-                      ? "Not saved to the project · your text is kept"
+                      ? needsNewSave && editLabel !== null
+                        ? `Not saved to the project · your text is kept · ${editLabel} to save it again`
+                        : "Not saved to the project · your text is kept"
                       : "Saving to the project…"}
                 </span>
                 {file.data.pending.state === "pending" ||
-                file.data.pending.state === "failed" ? (
+                (file.data.pending.state === "failed" && !needsNewSave) ? (
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={syncing}
                     onClick={() => {
                       setSyncing(true);
                       void callMethod("files.sync", {}, fileSyncResult)
@@ -364,8 +369,10 @@ export function CodeTab({
                           setSyncing(false);
                         });
                     }}
+                    loading={syncing}
+                    loadingLabel="Syncing…"
                   >
-                    {syncing ? "Syncing…" : "Sync"}
+                    Sync
                   </Button>
                 ) : null}
               </div>

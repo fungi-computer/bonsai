@@ -54,7 +54,7 @@ function FirstRun({
           new Error(
             outcome === "declined"
               ? "Git access was declined. Bonsai needs Git access to create a repository."
-              : "Open this Oyster's App settings and allow Git for Bonsai.",
+              : "Open Settings, then Apps, and allow Git for Bonsai.",
           ),
         );
     } catch (error) {

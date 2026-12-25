@@ -253,7 +253,7 @@ export async function reportCheck(
     if (attempt === null)
       throw new AppMethodRefusal(
         "invalid",
-        "Checks require an actual Change trigger event identity",
+        "That isn't a check run for this Change. Checks are reported by the run the Change started.",
       );
     const previous = bonsai.state
       .checks(row.repo, row.number)

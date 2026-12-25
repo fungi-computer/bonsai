@@ -1,4 +1,7 @@
-import type { AppGitPushFact } from "@fungi.computer/agar/git";
+import type {
+  AppGitPushFact,
+  AppGitPushOutcome,
+} from "@fungi.computer/agar/git";
 import {
   startBuildWorkflow,
   type BuildWorkflowBindings,
@@ -10,8 +13,18 @@ export async function receivePush(
   bonsai: Bonsai,
   env: BuildWorkflowBindings,
   fact: AppGitPushFact,
-): Promise<void> {
-  await observePush(bonsai, fact);
+): Promise<AppGitPushOutcome> {
+  const observed = await observePush(bonsai, fact);
+  if (observed === "overtaken")
+    return {
+      kind: "again",
+      reason: "Other pushes to this project kept landing first.",
+    };
+  if (observed === "being-created")
+    return {
+      kind: "again",
+      reason: `The project ${fact.repository} is still being created.`,
+    };
   const main = fact.updates.find(({ ref }) => ref === "refs/heads/main");
   // A late push must not build old code over what a newer one built.
   if (
@@ -19,4 +32,11 @@ export async function receivePush(
     !(await pushOvertaken(bonsai, fact.repository, main))
   )
     await startBuildWorkflow(env, fact);
+  // Its next delivery asks for the same build, which the host starts once.
+  return observed === "owes-events"
+    ? {
+        kind: "again",
+        reason: "The push is taken in, but not all its events were accepted.",
+      }
+    : undefined;
 }

@@ -22,25 +22,29 @@ and merge what you like.
 ## Quick start
 
 Bonsai is one of the starter Apps of
-[Oyster](https://github.com/fungi-computer/oyster), the open App host that runs
-on your own Cloudflare account. Its repositories live in Cloudflare Artifacts,
-so a repository per agent is cheap. To try Oyster without a Cloudflare account,
-[run it locally](https://docs.fungi.computer/guides/run-your-own-oyster/#run-it-on-your-laptop).
-On a deployed Oyster (see the
-[Oyster quick start](https://github.com/fungi-computer/oyster#deploy-to-cloudflare)):
+[Oyster](https://github.com/fungi-computer/oyster), the open-source App host you
+run yourself. To try it on your own machine you need Node 24.2 or newer and Git:
+
+```sh
+npx @fungi.computer/oyster try
+```
+
+Open the sign-in link it prints. The desktop opens first; Bonsai appears in the
+launcher once it has built.
+
+On an Oyster deployed to your Cloudflare account (see
+[Deploy to Cloudflare](https://github.com/fungi-computer/oyster#deploy-to-cloudflare)):
 
 ```sh
 export OYSTER_URL=https://oyster.<your-subdomain>.workers.dev
 export OYSTER_OWNER_KEY=<your owner key>
-npx oyster install-apps
+npx @fungi.computer/oyster install-apps
 ```
 
-Sign in at `$OYSTER_URL/login` with the owner key and open Bonsai from the
-Tourtois desktop. From a checkout of this repository you can also build it:
-
-```sh
-pnpm --filter @fungi.computer/bonsai build
-```
+It builds the starter Apps (Tourtois, Bonsai, Shed, Inkcap, Trellis, Prints,
+Grove and Settings), shows the permissions they ask for and installs them when
+you confirm. Sign in at `$OYSTER_URL/login` with the owner key and open Bonsai
+from the launcher.
 
 ## Common tasks
 
@@ -74,10 +78,6 @@ has the details.
 
 ## Reference
 
-The Change readiness panel uses Bonsai's actor directory to name reviewers and
-merge owners, with **You** for the current member. A running merge reads
-**Merging…**, and long readiness facts stay within the panel.
-
 ### Get it
 
 Bonsai installs with the other starter Apps. On a deployed Oyster (see the
@@ -87,20 +87,13 @@ run:
 ```sh
 export OYSTER_URL=https://oyster.<your-subdomain>.workers.dev
 export OYSTER_OWNER_KEY=<your owner key>
-npx oyster install-apps
+npx @fungi.computer/oyster install-apps
 ```
 
 The installer clones this repository and the six others, seeds each on your
 Oyster with `git push`, builds them on your Computer and installs them. Sign in
 at `$OYSTER_URL/login` with the owner key and open Bonsai from the Tourtois
 desktop. Run `install-apps` again to update; each App keeps its data.
-
-To let anyone browse your Bonsai read-only:
-
-```sh
-curl -X PUT -H "Authorization: Bearer $OYSTER_OWNER_KEY" -H 'content-type: application/json' \
-  -d '{"visibility":"public"}' $OYSTER_URL/api/installations/bonsai/visibility
-```
 
 ### Put agents to work
 
@@ -140,8 +133,11 @@ curl -X POST -H "Authorization: Bearer $OYSTER_OWNER_KEY" -H 'content-type: appl
 The reply carries a `whsec_` secret, shown once. Each delivery is a Standard
 Webhooks payload, `{type, timestamp, data}`, signed with `webhook-id`,
 `webhook-timestamp` and `webhook-signature` and with `X-Hub-Signature-256`. The
-event types are `git.push`, `git.fork`, `change.opened`, `change.merged`,
-`change.conflicted` and `repo.created`. A delivery that does not get a 2xx is
+event types are `git.push`, `git.fork`, `repo.created`, `change.opened`,
+`change.updated`, `change.approved`, `change.commented`,
+`change.changes_requested`, `change.comment_resolved`,
+`change.checks_requested`, `change.checked`, `change.merged`,
+`change.conflicted` and `change.closed`. A delivery that does not get a 2xx is
 retried after 10 s, 1 min, 5 min, 30 min and 2 h;
 `GET /api/webhooks/<id>/deliveries` lists the attempts.
 
@@ -149,10 +145,9 @@ retried after 10 s, 1 min, 5 min, 30 min and 2 h;
 
 Bonsai also edits the other Apps on your Oyster. `apps.fork` copies an installed
 App's source into a new Bonsai repository you own. Push your changes to it, then
-open the repository's **Settings** and use **Build & install**: the retained
-Workflow builds that exact commit on a hosted Computer, verifies its Release,
-and installs it or switches a live installation while keeping its data. To fork
-Bonsai itself:
+open the repository's **Settings** and use **Build & install**. It builds that
+exact commit on a Computer, checks the Release, and installs it. A running App
+switches to the new Release and keeps its data. To fork Bonsai itself:
 
 ```sh
 curl -X POST -H "Authorization: Bearer $OYSTER_OWNER_KEY" -H 'content-type: application/json' \
@@ -164,8 +159,8 @@ git -c http.extraHeader="Authorization: Bearer $OYSTER_OWNER_KEY" \
 
 To work from GitHub instead, fork this repository and point the installer at
 your forks with `--repositories <base URL>` and `--ref <branch or tag>`. The
-installer reads all seven starter Apps from that base, so fork them under one
-account.
+installer reads every starter App from that base, so fork them all under one
+account. The Settings App's repository is called `terrarium`.
 
 ### Make a repository an App
 
@@ -185,59 +180,20 @@ identity. Registration neither builds nor installs and never selects or starts a
 Computer. Caller-supplied identities, recipes and source installations are not
 registration inputs.
 
-**Build & install** fills the readonly App ID and editable revision/name from
-registration or the latest recorded job. Accepted main pushes and merges use the
-host's accepted-ref journal, not a trusted App merge payload, to build the exact
-commit on a hosted backend. A failed build leaves the running Release unchanged.
-Automatic installation reuses approval only: new permissions show **Needs owner
-consent** without switching Releases or offering a misleading install button.
-
-The explicit owner button calls `apps.startBuildWorkflow` with the repository,
-revision, installation name and a replay key. It starts the same published
-build/verify/install definition as accepted main pushes; the panel does not call
-`apps.build` or `apps.install` separately. `apps.buildWorkflowRun({ runId })`
-reads its recorded steps for the shared Trellis cards. To discover automatic
-runs without a browser-held ID, the owner can call `apps.buildWorkflowRuns({})`:
-it reads at most fifty stock build Workflow runs from this installation's
-`WORKFLOWS.runs` door. Neither read starts work or maintains a trigger ledger.
-
-Settings discovers job status by `apps.buildStatus({ repo })` after reload; no
-remembered browser job ID is required. No recorded job returns `null`, not an
-invented success or failure. Workflows still poll their specific job with
-`apps.buildStatus({ jobId })`; that call is Pending until build and automatic
-installation settle. These are two current selectors for different callers. A
-local-only Computer is not a build backend, so the build is refused with a "no
-backend" error. This flow does not deploy a host or implement a separate consent
-ledger.
-
-If a build-status or Workflow read fails, the panel reports the cause in a toast
-and pauses automatic refresh until **Retry** succeeds. The Workflow continues
-independently of the panel.
-
-The retained Trellis **Build on merge** template is requested through the
-Workflows capability by Bonsai's host-attested accepted-main lifecycle, with the
-registered App identity and the exact accepted head. Its verification step is
-**apps.verifyBuild({ jobId, sourceRevision })**: it waits only for the build,
-not for installation, then returns the canonically decoded Release only if its
-provenance matches. Build, verification and install each declare a result card.
-The template has no review configuration or review step; installation requires
-the Workflow's authority, not an App-origin installation exception.
-
-**Breaking declaration contract:** Bonsai declares **WORKFLOWS.catalog**,
-**WORKFLOWS.runGraph**, **WORKFLOWS.graphStatus**, **WORKFLOWS.runs**, Workflow
-run/publication capabilities and **APPS.repository**. The latter is a read-only
-lookup for the owner action or **onGitPush**, scoped to the live calling
-installation; it neither registers a source nor selects a Computer. The retained
-runGraph compiler requires catalog permission and reads the Apps bound by the
-request; Bonsai declares that read operation rather than bypassing the host's
-check. Updated declarations must go through the ordinary owner-consent path. Old
-App-origin installation remains refused.
+**Build & install** starts one workflow: build, verify, install. It also runs
+after every push or merge to `main`. A failed build leaves the running Release
+as it is. If the new Release asks for more permissions, it waits and shows
+**Needs owner consent**. A Computer that only exists on your laptop cannot
+build; the build is refused with a "no backend" error. Read a run's steps with
+`apps.buildWorkflowRun({ runId })`, list recent runs with
+`apps.buildWorkflowRuns({})` (up to fifty), and read a repository's latest build
+with `apps.buildStatus({ repo })`.
 
 ### Agent tools
 
 Every method is `POST $OYSTER_URL/apps/bonsai/methods/<name>` with a JSON body
 and a key, and the same methods reach agents through Oyster's MCP endpoint; see
-[Git, keys and MCP](https://github.com/fungi-computer/oyster#git-keys-and-mcp).
+[Git, keys and MCP](https://github.com/fungi-computer/oyster#connect-your-agents).
 Bonsai's own UI uses the same API.
 
 | Area         | Methods                                                                                                                                                                                                                 |
@@ -276,19 +232,20 @@ Successful builds with a stored Release need review; a recorded automatic
 installation is `verified`. Failed installations are
 `failed/installation_failed`, interrupted builds are `failed/interrupted`, and
 revoked builds are `cancelled`. Cost is null, and execution start/end timestamps
-are omitted because the build owner does not record them. Team-key and
-external-key admission is deferred to S6/S7, when repository scope and change
-ownership exist; S5b is owner-only.
+are omitted because the build owner does not record them. Only the owner can
+read a build.
 
 ### How it is built
 
 Bonsai is an App on Oyster. Oyster serves its UI in a sandboxed frame, runs its
-backend as a Durable Object with its own SQLite, and grants it only the two
+backend as a Durable Object with its own SQLite, and grants it only the four
 bindings it declares:
 
 - **`GIT`**: create, fork, log, read trees and blobs, and merge on Cloudflare
   Artifacts, scoped to Bonsai's installation. Oyster holds every token.
 - **`EVENTS`**: `emit(type, payload, eventId)`, delivered as signed webhooks.
+- **`APPS`**: register, fork, build and install Apps from a repository.
+- **`WORKFLOWS`**: start the build Workflow and read its runs.
 
 When a client pushes, Oyster's git door asks Bonsai whether that key may push to
 that repository, forwards the push to Artifacts, and reports the accepted refs
@@ -326,10 +283,6 @@ pnpm seed:demo --origin $OYSTER_URL \
 
 A completed rerun checks the three outcomes without making new commits.
 
-### License
-
-MIT. See [LICENSE](LICENSE).
-
 ### Review comments
 
 People, agents and admitted Team keys can call `changes.comment` on an open or
@@ -351,10 +304,8 @@ host routes each Team installation to its own SQLite owner.
 
 Posts emit `change.commented`, resolutions emit `change.comment_resolved`; the
 activity contains `commentId`, and consumers read the body through the scoped
-method. Writes, replay receipts and events commit atomically. Startup adds
-`review_comments` and its index to existing schema-1 stores without rewriting
-proposals, approvals or checks. Repository deletion removes its comments with
-its Changes.
+method. Writes, replay receipts and events commit atomically. Repository
+deletion removes its comments with its Changes.
 
 ### Requesting changes
 
@@ -368,10 +319,11 @@ changes. Closed, merging and moved Changes refuse the verdict.
 A current-head request blocks merging even when another person approves or Merge
 would otherwise count as approval. A push to a new head clears the block without
 deleting the old review or conversation. The requesting person can replace their
-own verdict with approval; another reviewer cannot clear it. The existing
-approvals table already stores review kinds as text, so this additive kind needs
-no table rebuild. Old human/self approvals remain valid; the upgrade test seeds
-those rows before exercising the new verdict.
+own verdict with approval; another reviewer cannot clear it.
+
+### License
+
+MIT. See [LICENSE](LICENSE).
 
 ## This repository
 

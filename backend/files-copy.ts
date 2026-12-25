@@ -7,7 +7,10 @@ import {
   type Commit,
 } from "@fungi.computer/agar/roles/files";
 import { decodeText, isBinary } from "./diff.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
+import {
+  AppMethodFault,
+  AppMethodRefusal,
+} from "@fungi.computer/agar/backend-definition";
 import { projectionStore } from "./history.js";
 import { readRepositoryRefs } from "./repository-copy.js";
 import type { Bonsai } from "./service.js";
@@ -106,7 +109,7 @@ async function remember(
   if (bonsai.state.repositoryGeneration(request.repo) !== generation)
     throw new AppMethodRefusal(
       "unavailable",
-      "Repository changed during Files key registration.",
+      "The repository changed while we were reading it. Try again.",
     );
   const saved = registry(bonsai, request.repo);
   if (!saved.entries.some((entry) => entry.key === key)) {
@@ -157,7 +160,7 @@ export async function refreshFilesCopy(
       )
         throw new AppMethodRefusal(
           "unavailable",
-          "Files copy changed during rebuild.",
+          "The repository changed while we were reading it. Try again.",
         );
     };
     const store = projectionStore(bonsai);
@@ -275,11 +278,18 @@ async function targetAt(
       throw new AppMethodRefusal("not_found", "Not a repository directory");
     const entries = await store.tree(repo, target.hash);
     if (entries === null)
-      throw new AppMethodRefusal("not_found", "Directory object is missing");
+      throw new AppMethodFault(
+        "not_found",
+        "the repository couldn't be read",
+        "Directory object is missing",
+      );
     const entry = entries.find((item) => item.name === segment);
     if (entry === undefined) return null;
     if (entry.type === "commit")
-      throw new AppMethodRefusal("not_found", "Unsupported repository entry");
+      throw new AppMethodRefusal(
+        "not_found",
+        "This path is inside a submodule, which Bonsai can't open.",
+      );
     target = { hash: entry.hash, type: entry.type };
   }
   return target;
@@ -298,7 +308,10 @@ export async function listFilesCopy(
     saved = copies.read(key);
   }
   if (saved.kind !== "ready")
-    throw new AppMethodRefusal("unavailable", "Files copy is rebuilding.");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "These files are being updated. Try again in a moment.",
+    );
   return saved.value;
 }
 
@@ -315,7 +328,10 @@ export async function listTreeCopy(
     saved = copies.read(key);
   }
   if (saved.kind !== "ready")
-    throw new AppMethodRefusal("unavailable", "Files copy is rebuilding.");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "These files are being updated. Try again in a moment.",
+    );
   return saved.value;
 }
 
@@ -339,7 +355,10 @@ export async function readFileCopy(
     saved = copies.read(key);
   }
   if (saved.kind !== "ready")
-    throw new AppMethodRefusal("unavailable", "File copy is rebuilding.");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "This file is being updated. Try again in a moment.",
+    );
   const value = saved.value;
   const bytes =
     value.blob === null || value.binary || value.size > MAX_VIEW_BYTES
@@ -351,7 +370,10 @@ export async function readFileCopy(
     value.size <= MAX_VIEW_BYTES &&
     bytes === null
   )
-    throw new AppMethodRefusal("unavailable", "File copy is rebuilding.");
+    throw new AppMethodRefusal(
+      "unavailable",
+      "This file is being updated. Try again in a moment.",
+    );
   const decoded = bytes === null ? null : decodeText(bytes);
   return {
     ...value,

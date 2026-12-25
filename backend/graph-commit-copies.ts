@@ -57,7 +57,10 @@ function refHead(bonsai: Bonsai, repo: string, ref: string) {
 function localLanes(bonsai: Bonsai, repo: string): GraphLane[] {
   const summary = known(bonsai, repo);
   if (summary.parent !== null)
-    throw new AppMethodRefusal("invalid", "Graph the canonical repository");
+    throw new AppMethodRefusal(
+      "invalid",
+      "History is drawn from the original project. Open it there.",
+    );
   return [repo, ...summary.forks].flatMap((member) => {
     const owner = known(bonsai, member).owner;
     return localRefs(bonsai, member)
@@ -172,7 +175,7 @@ export async function readCommits(
     if (!oid.test(input.ref) && refHead(bonsai, input.repo, input.ref) !== head)
       throw new AppMethodRefusal(
         "unavailable",
-        "Commit refs changed during rebuild.",
+        "The repository changed while we were reading it. Try again.",
       );
     copy.write(key, head, value);
   }
@@ -204,7 +207,10 @@ export async function readCommitDetail(
 ): Promise<CommitDetail> {
   known(bonsai, input.repo);
   if (!oid.test(input.hash))
-    throw new AppMethodRefusal("invalid", "Expected a commit hash");
+    throw new AppMethodRefusal(
+      "invalid",
+      "That isn't a commit. Pick one from the history.",
+    );
   const copy = details(bonsai),
     key = pageKey(bonsai, input.repo, input.hash);
   const saved = copy.read(key);

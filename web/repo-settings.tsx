@@ -69,8 +69,9 @@ export function RepoSettings({ repo }: { repo: string }) {
           </p>
           {isApp ? (
             <p>
-              This repository is also an App of your Team. If you delete it, an
-              installed App keeps running, but nobody can build it again.
+              This repository is also an App of your Team. If you delete it, the
+              App leaves the Bazaar and its public address closes. Whoever has
+              the App keeps it, but nobody can build it again.
             </p>
           ) : null}
           <ConfirmAction
