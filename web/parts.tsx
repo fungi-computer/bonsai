@@ -386,6 +386,12 @@ export function useReadFailure(
   }, [hasCause, reason, message, retry]);
 }
 
+const gitRetryMs = 10_000;
+const outageSchema = z.object({
+  name: z.literal("AppError"),
+  reason: z.literal("git_unavailable"),
+});
+
 /** Names what failed to load; the toast carries the real cause once. */
 export function Failure({
   what,
@@ -396,12 +402,31 @@ export function Failure({
   error: unknown;
   retry?: () => void;
 }) {
-  useReadFailure(what, error ?? new Error("the server did not answer."));
+  // An outage of the Git storage ends by itself: read again until it does.
+  const again = useRef(retry);
+  again.current = retry;
+  const waiting = retry !== undefined && outageSchema.safeParse(error).success;
+  // The page itself says so meanwhile, not a new toast at every try.
+  useReadFailure(
+    what,
+    waiting ? null : (error ?? new Error("the server did not answer.")),
+  );
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => again.current?.(), gitRetryMs);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [waiting]);
   return (
     <EmptyState
       variant="quiet"
       headingLevel={3}
-      description={null}
+      description={
+        waiting
+          ? "Git can't be reached right now. This page tries again every 10 seconds."
+          : null
+      }
       title={
         error instanceof ApiError && error.status === 404
           ? "Not found"

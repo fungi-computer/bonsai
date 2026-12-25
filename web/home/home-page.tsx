@@ -8,11 +8,11 @@ import {
   agentColors,
   Failure,
   useReadFailure,
-  Loading,
   reportCaughtError,
   unansweredGitAccess,
 } from "../parts.js";
 import { NewRepositoryDialog } from "../new-repository.js";
+import { HomeLoading } from "./home-loading.js";
 import { Queue } from "./queue.js";
 import { Repositories } from "./repositories.js";
 import "./home.css";
@@ -138,7 +138,7 @@ export function HomePage() {
         />
       ) : repos.isPending ? (
         <section className="bonsai-home-frame" aria-label="Repositories">
-          <Loading label="Loading repositories" />
+          <HomeLoading label="Loading repositories" />
         </section>
       ) : repos.isError && repos.data === undefined ? (
         <section className="bonsai-home-frame" aria-label="Repositories">

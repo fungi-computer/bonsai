@@ -21,6 +21,7 @@ import { replayKey } from "@fungi.computer/cairn";
 import {
   appGitPushFactSchema,
   type AppGitPushFact,
+  type GitRefUpdate,
 } from "@fungi.computer/agar/git";
 import { ReadCopyBudgetExceeded } from "@fungi.computer/agar/read-copy";
 import type { EventSink } from "@fungi.computer/oyster/git";
@@ -31,6 +32,7 @@ import type {
   IssueFiles,
   RepoSummary,
   ReadCopyPageInput,
+  Ref,
 } from "../shared/contract.js";
 import type {
   Commit,
@@ -44,13 +46,13 @@ import { commitFiles } from "@fungi.computer/agar/git-commit";
 import { forkOwnerSlug } from "../shared/actors.js";
 import { repoNameProblem } from "../shared/repo-name.js";
 import { changeCopyKey, drainOutbox } from "./state.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import { reconcilePush } from "./changes.js";
 import { refreshChangeCopy } from "./change-copy.js";
 import { refreshRepositoryCopy } from "./repository-copy.js";
 import { reachableCommits, projectionStore } from "./history.js";
 import { changedPaths, decodeText, listPaths } from "./diff.js";
-import { readCopyFrame, type GitStore } from "./git.js";
+import { readCopyFrame, treeAt, type GitStore, type RepoInfo } from "./git.js";
 import {
   listFilesCopy,
   listTreeCopy,
@@ -150,28 +152,6 @@ async function resolve(
   if (commit === null)
     throw new AppMethodRefusal("not_found", `Unknown ref ${ref}`);
   return commit;
-}
-
-type TreeTarget = Readonly<{ hash: string; type: "tree" | "blob" }>;
-
-async function treeAt(
-  store: GitStore,
-  repo: string,
-  commit: Commit,
-  path: string,
-): Promise<TreeTarget | null> {
-  let current: TreeTarget = { hash: commit.treeHash, type: "tree" };
-  for (const segment of path.split("/").filter(Boolean)) {
-    if (current.type !== "tree") return null;
-    const entries = await store.tree(repo, current.hash);
-    const entry = entries?.find((item) => item.name === segment);
-    if (!entry) return null;
-    if (entry.type === "tree") current = { hash: entry.hash, type: "tree" };
-    else if (entry.type === "blob")
-      current = { hash: entry.hash, type: "blob" };
-    else return null;
-  }
-  return current;
 }
 
 export function listRepos(bonsai: Bonsai): RepoSummary[] {
@@ -624,28 +604,113 @@ export async function observePush(
  * default head, not its whole tree; the default branch itself, or a first
  * push, has no base. The head is read once per push, however many branches
  * it creates. */
-function defaultBase(bonsai: Bonsai, repo: string) {
-  let base:
-    | Promise<Readonly<{ branch: string; commit: Commit | null }> | null>
-    | undefined;
-  const read = async () => {
-    const info = await bonsai.store.info(repo);
-    if (info === null) return null;
-    const head = (await bonsai.store.refs(repo)).find(
-      (ref) => ref.name === `refs/heads/${info.defaultBranch}`,
-    )?.hash;
-    return {
-      branch: `refs/heads/${info.defaultBranch}`,
-      commit: head === undefined ? null : await bonsai.store.commit(repo, head),
-    };
-  };
+function defaultBase(
+  bonsai: Bonsai,
+  repo: string,
+  info: RepoInfo,
+  refs: readonly Ref[],
+) {
+  const branch = `refs/heads/${info.defaultBranch}`;
+  const head = refs.find((ref) => ref.name === branch)?.hash;
+  let base: Promise<Commit | null> | undefined;
   return async (ref: string) => {
-    base ??= read();
-    const resolved = await base;
-    return resolved === null || resolved.branch === ref
-      ? null
-      : resolved.commit;
+    if (ref === branch || head === undefined) return null;
+    base ??= bonsai.store.commit(repo, head);
+    return base;
   };
+}
+
+const HEADS_AT_ONCE = 4;
+
+/**
+ * The history of every commit a push left on a ref, each read once. A few at a
+ * time: when the frame's budget ends, the finished ones are kept, so the next
+ * try gets further.
+ */
+async function pushedHeads(
+  bonsai: Bonsai,
+  repo: string,
+  updates: readonly GitRefUpdate[],
+  toCanonical: boolean,
+) {
+  const hashes = [...new Set(updates.map(({ after }) => after))].filter(
+    (hash) => hash !== ZERO,
+  );
+  const targets = new Set(
+    updates
+      .filter(({ ref }) => toCanonical && ref.startsWith("refs/heads/"))
+      .map(({ after }) => after),
+  );
+  const heads = new Map<
+    string,
+    {
+      history: readonly Commit[];
+      reachable: ReadonlySet<string> | undefined;
+    }
+  >();
+  for (let at = 0; at < hashes.length; at += HEADS_AT_ONCE)
+    await Promise.all(
+      hashes.slice(at, at + HEADS_AT_ONCE).map(async (hash) => {
+        const [history, reachable] = await Promise.all([
+          bonsai.store.log(repo, hash, 50),
+          targets.has(hash)
+            ? reachableCommits(bonsai.store, repo, hash)
+            : undefined,
+        ]);
+        heads.set(hash, { history, reachable });
+      }),
+    );
+  return heads;
+}
+
+/** A repository as Git has it now. */
+async function standingOf(bonsai: Bonsai, repo: string) {
+  const [info, refs] = await Promise.all([
+    bonsai.store.info(repo),
+    bonsai.store.refs(repo),
+  ]);
+  return { info, refs };
+}
+
+/**
+ * When the branch moved past this push, or null while nothing newer has been
+ * taken in. A push that keeps failing lets the later ones go first. Only a
+ * commit left on a branch can be old: a tag or a deletion always counts.
+ */
+async function overtaken(
+  bonsai: Bonsai,
+  repo: string,
+  update: GitRefUpdate,
+  standing: ReadonlyMap<string, string>,
+): Promise<number | null> {
+  if (!update.ref.startsWith("refs/heads/") || update.after === ZERO)
+    return null;
+  const stands = standing.get(update.ref) ?? ZERO;
+  if (stands === update.after) return null;
+  const later = bonsai.state.laterPush(repo, update.ref, update.after);
+  if (later === null || later.after === update.after) return null;
+  const passed =
+    later.after === stands ||
+    (later.after !== ZERO &&
+      (await reachableCommits(bonsai.store, repo, later.after)).has(
+        update.after,
+      ));
+  return passed ? later.leftAt : null;
+}
+
+/** Whether a push's branch has moved on in a push Bonsai took in before. */
+export async function pushOvertaken(
+  bonsai: Bonsai,
+  repo: string,
+  update: GitRefUpdate,
+): Promise<boolean> {
+  return readCopyFrame(bonsai.store, async (store) => {
+    const refs = await store.refs(repo);
+    const standing = new Map(refs.map((ref) => [ref.name, ref.hash]));
+    const runtime = { ...bonsai, store };
+    const frame = { ...runtime, store: projectionStore(runtime) };
+    return (await overtaken(frame, repo, update, standing)) !== null;
+  });
 }
 
 async function observePushFrame(
@@ -663,11 +728,33 @@ async function observePushFrame(
   const actor = pushActor(fact.writer);
   const commits: { hash: string; message: string }[] = [];
   const commitsByRef = new Map<string, string[]>();
-  const paths = new Set<string>();
-  const branchBase = defaultBase(bonsai, repo);
+  const pathsByRef = new Map<string, string[]>();
+  const canonical = bonsai.state.canonicalOf(repo);
+  const summary = known(bonsai, canonical);
+  // Every read crosses to the host and back, so those that do not need each
+  // other's answer leave together: one delivery of a push has a short time.
+  const [target, own, urls, heads] = await Promise.all([
+    standingOf(bonsai, canonical),
+    repo === canonical ? null : standingOf(bonsai, repo),
+    Promise.all(
+      [...new Set([repo, canonical, ...summary.forks])].map(
+        async (name) => [name, await bonsai.store.cloneUrl(name)] as const,
+      ),
+    ),
+    pushedHeads(bonsai, repo, fact.updates, repo === canonical),
+  ]);
+  const repoStanding = own ?? target;
+  if (target.info === null)
+    throw new AppMethodRefusal("not_found", "The target repository is missing");
+  if (repoStanding.info === null)
+    throw new AppMethodRefusal("not_found", "Repository storage is missing");
+  const info = target.info;
+  const repoInfo = repoStanding.info;
+  const repoRefs = repoStanding.refs;
+  const branchBase = defaultBase(bonsai, repo, repoInfo, repoRefs);
   for (const update of fact.updates) {
     if (update.after === ZERO) continue;
-    const history = await bonsai.store.log(repo, update.after, 50);
+    const history = heads.get(update.after)?.history ?? [];
     const branchCommits: string[] = [];
     commitsByRef.set(update.ref, branchCommits);
     for (const commit of history) {
@@ -683,45 +770,43 @@ async function observePushFrame(
         ? await branchBase(update.ref)
         : await bonsai.store.commit(repo, update.before);
     const after = history[0];
-    if (after)
-      for (const changed of await changedPaths(
+    if (after) {
+      const changed = await changedPaths(
         bonsai.store,
         repo,
         before?.treeHash ?? null,
         after.treeHash,
-      ))
-        paths.add(changed.path);
-  }
-  const cloneUrl = await bonsai.store.cloneUrl(repo);
-  const canonical = bonsai.state.canonicalOf(repo);
-  const summary = known(bonsai, canonical);
-  const cloneUrls = new Map(
-    await Promise.all(
-      [canonical, ...summary.forks].map(
-        async (name) => [name, await bonsai.store.cloneUrl(name)] as const,
-      ),
-    ),
-  );
-  const targetHistory = new Map<string, ReadonlySet<string>>();
-  if (repo === canonical)
-    for (const update of fact.updates) {
-      if (update.ref.startsWith("refs/heads/") && update.after !== ZERO)
-        targetHistory.set(
-          update.ref,
-          await reachableCommits(bonsai.store, repo, update.after),
-        );
+      );
+      pathsByRef.set(
+        update.ref,
+        changed.map(({ path }) => path),
+      );
     }
-  const info = await bonsai.store.info(canonical);
-  if (info === null)
-    throw new AppMethodRefusal("not_found", "The target repository is missing");
-  const defaultTarget =
-    (await bonsai.store.refs(canonical)).find(
-      (ref) => ref.name === `refs/heads/${info.defaultBranch}`,
-    )?.hash ?? ZERO;
-  const repoInfo = repo === canonical ? info : await bonsai.store.info(repo);
-  if (repoInfo === null)
+  }
+  const cloneUrls = new Map(urls);
+  const cloneUrl = cloneUrls.get(repo);
+  if (cloneUrl === undefined)
     throw new AppMethodRefusal("not_found", "Repository storage is missing");
-  const repoRefs = await bonsai.store.refs(repo);
+  const targetHistory = new Map<string, ReadonlySet<string>>();
+  for (const { ref, after } of fact.updates) {
+    const reachable = heads.get(after)?.reachable;
+    if (ref.startsWith("refs/heads/") && reachable !== undefined)
+      targetHistory.set(ref, reachable);
+  }
+  const defaultTarget =
+    target.refs.find((ref) => ref.name === `refs/heads/${info.defaultBranch}`)
+      ?.hash ?? ZERO;
+  // A push can arrive after a newer one. Only where a branch still is what this
+  // push left does it say where that branch stands now.
+  const standing = new Map(repoRefs.map((ref) => [ref.name, ref.hash]));
+  const current = fact.updates.filter(
+    (update) => (standing.get(update.ref) ?? ZERO) === update.after,
+  );
+  const late: { update: GitRefUpdate; madeBefore: number }[] = [];
+  for (const update of fact.updates) {
+    const madeBefore = await overtaken(bonsai, repo, update, standing);
+    if (madeBefore !== null) late.push({ update, madeBefore });
+  }
   const beforeCopies = new Set(
     bonsai.state.changeIndex(canonical).map(changeCopyKey),
   );
@@ -770,27 +855,40 @@ async function observePushFrame(
           .map((commit) => [commit.hash, commit]),
       ).values(),
     ];
-    const events = activityEvents(
-      bonsai,
-      bonsai.state.record({
-        at: Date.now(),
+    const record = (at: number, updates: readonly GitRefUpdate[]) => {
+      const hashes = new Set(
+        updates.flatMap(({ ref }) => commitsByRef.get(ref) ?? []),
+      );
+      const paths = new Set(
+        updates.flatMap(({ ref }) => pathsByRef.get(ref) ?? []),
+      );
+      return bonsai.state.record({
+        at,
         type: "push",
         repo,
         actor: actor.name,
         data: {
-          updates: [...fact.updates],
-          commits: newCommits,
+          updates: [...updates],
+          commits: newCommits.filter(({ hash }) => hashes.has(hash)),
           paths: [...paths].slice(0, 200),
         },
-      }),
-      cloneUrl,
-    );
+      });
+    };
+    // Activity shows a late push where it was made. It is not announced: a
+    // workflow would run on old code as if it were the newest.
+    for (const { update, madeBefore } of late) record(madeBefore - 1, [update]);
+    const lateUpdates = new Set(late.map(({ update }) => update));
+    const announced = fact.updates.filter((update) => !lateUpdates.has(update));
+    const events =
+      announced.length === 0
+        ? []
+        : activityEvents(bonsai, record(Date.now(), announced), cloneUrl);
     events.push(
       ...reconcilePush(bonsai, {
         repo,
         canonical,
         actor,
-        updates: fact.updates,
+        updates: current,
         newCommits,
         commitsByRef,
         cloneUrls,
@@ -837,10 +935,18 @@ async function observePushFrame(
 }
 
 /** One selected foreground key shares a single frame and resumes after exhaustion. */
-export async function rebuildCopies(bonsai: Bonsai, cursor: string | null) {
-  const repos = bonsai.state
+export async function rebuildCopies(
+  bonsai: Bonsai,
+  cursor: string | null,
+  only?: string,
+) {
+  const projects = bonsai.state
     .repos()
-    .flatMap((repo) => [repo.name, ...repo.forks]);
+    .filter(
+      (repo) =>
+        only === undefined || repo.name === only || repo.forks.includes(only),
+    );
+  const repos = projects.flatMap((repo) => [repo.name, ...repo.forks]);
   const pending = repos.find(
     (repo) =>
       bonsai.state.repositoryRefStatus(repo).pending ||
@@ -857,18 +963,20 @@ export async function rebuildCopies(bonsai: Bonsai, cursor: string | null) {
         return true;
       },
     })),
-    ...bonsai.state.changeIndex(null).map((row) => ({
-      key: `1:change:${row.repo}:${String(row.number).padStart(10, "0")}`,
-      run: async (runtime: Bonsai) => {
-        await refreshChangeCopy(
-          runtime,
-          runtime.state.requireChange(row.repo, row.number),
-        );
-        return true;
-      },
-    })),
+    ...projects
+      .flatMap((repo) => bonsai.state.changeIndex(repo.name))
+      .map((row) => ({
+        key: `1:change:${row.repo}:${String(row.number).padStart(10, "0")}`,
+        run: async (runtime: Bonsai) => {
+          await refreshChangeCopy(
+            runtime,
+            runtime.state.requireChange(row.repo, row.number),
+          );
+          return true;
+        },
+      })),
     ...(pending === undefined
-      ? bonsai.state.repos().flatMap((repo) =>
+      ? projects.flatMap((repo) =>
           graphCommitCopyKeys(bonsai, repo.name).map((key) => ({
             key: `2:graph:${key}`,
             run: (runtime: Bonsai) => rebuildGraphCommitCopy(runtime, key),

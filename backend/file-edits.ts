@@ -37,10 +37,17 @@ import {
   type FileSaveInput,
   type FileSaveResult,
 } from "@fungi.computer/agar/roles/files";
+import type { CommitFilesRequest } from "@fungi.computer/agar/git-commit";
 import { invalidateFilesCopies } from "./files-copy.js";
+import type {
+  unsavedFileInput,
+  unsavedFileResult,
+  unsavedFiles,
+  unsavedFilesInput,
+} from "../shared/contract.js";
 import { mayPush } from "./policy.js";
 import { isBinary } from "./diff.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import type { Bonsai } from "./service.js";
 
 const storedEdit = fileSaveInput.omit({ revision: true }).extend({
@@ -65,6 +72,8 @@ const row = z.strictObject({
 export type EditKey = Pick<FileSaveInput, "repo" | "branch" | "path">;
 // At 64 KiB per row, a member retains at most 8 MiB of saved file text.
 const savedFileRowsPerMember = 128;
+/** One branch shows at most this many refused saves at once. */
+const refusedSavesShown = 50;
 const countRow = z.strictObject({ count: z.number().int().nonnegative() });
 const retryOrderRow = z.strictObject({ next: z.number().int().positive() });
 
@@ -147,6 +156,15 @@ export class FileEdits {
       const { revision, ...inputBody } = input;
       const previous = this.read(lane, input);
       const baseline = this.revision(lane, input);
+      // The answer to this member's own save got lost: the same text on the same
+      // base again is that save, not a second one and not a conflict.
+      if (
+        baseline !== revision &&
+        previous?.text === input.text &&
+        previous.baseBlob === input.baseBlob &&
+        previous.baseCommit === input.baseCommit
+      )
+        return this.result(previous);
       if (baseline !== revision)
         return { kind: "conflict", revision: baseline ?? 0 };
       if (previous?.state === "pending" && previous.publishing === true)
@@ -214,9 +232,16 @@ export class FileEdits {
     );
   }
 
+  /** Two requests may carry one save: once its text is in Git, a late failure changes nothing. */
   settle(edit: StoredEdit, result: FileSaveResult, retryable = true): void {
     this.owner.transactionSync(() => {
-      if (this.read(edit.lane, edit)?.revision !== edit.revision) return;
+      const current = this.read(edit.lane, edit);
+      if (
+        current?.revision !== edit.revision ||
+        current.state === "synced" ||
+        (current.state !== "pending" && result.kind !== "synced")
+      )
+        return;
       const next =
         result.kind === "synced"
           ? { ...edit, state: "synced", commit: result.commit }
@@ -237,10 +262,7 @@ export class FileEdits {
     });
   }
 
-  retryFailed(
-    lane: string,
-    enqueue: WatchdogTransactionalProjection["enqueueAcceptedJob"],
-  ): void {
+  retryFailed(lane: string, enqueue: (edit: StoredEdit) => void): void {
     this.owner.transactionSync(() => {
       const edits = this.owner.sql
         .exec(
@@ -270,9 +292,42 @@ export class FileEdits {
           }),
           revision,
         );
-        enqueue(fileJob(payloadOf(edit)));
+        enqueue(edit);
       }
     });
+  }
+
+  /**
+   * Other members' saves on this branch that ended because their author may no
+   * longer save here. A save still under way, or failed for another reason,
+   * stays its author's own.
+   */
+  refused(
+    lane: string,
+    at: Pick<EditKey, "repo" | "branch"> & { path?: string | undefined },
+  ): StoredEdit[] {
+    return this.owner.sql
+      .exec(
+        `SELECT revision,body FROM file_edits WHERE repo=? AND branch=? AND (? IS NULL OR path=?) AND lane!=?
+          AND json_extract(body,'$.state')='failed' AND json_extract(body,'$.failure')='access_changed'
+          ORDER BY revision LIMIT ?`,
+        at.repo,
+        at.branch,
+        at.path ?? null,
+        at.path ?? null,
+        lane,
+        refusedSavesShown,
+      )
+      .toArray()
+      .map(decodeEdit);
+  }
+
+  /** Forget one refused save of another member, once someone decided about it. */
+  dropRefused(edit: StoredEdit): void {
+    this.owner.sql.exec(
+      "UPDATE file_edits SET body=NULL WHERE revision=?",
+      edit.revision,
+    );
   }
 
   hasPending(lane: string): boolean {
@@ -416,6 +471,8 @@ export const fileEditJobSchema = fileSaveInput
     probe: fileProbe.optional(),
     stage: z.number().int().nonnegative().default(0),
     failures: z.number().int().min(0).max(2).default(0),
+    /** How often the branch moved under a finished commit of this save. */
+    moved: z.number().int().min(0).max(2).default(0),
     step: gitStepSchema.optional(),
   });
 const fileStageReceipt = z.object({
@@ -538,6 +595,114 @@ export async function saveFileEdit(
   );
 }
 
+/** Refused saves of others that this member may read here; text only for one path. */
+export function readUnsavedFiles(
+  bonsai: Bonsai,
+  caller: AppMethodCallContext,
+  at: z.output<typeof unsavedFilesInput>,
+): z.output<typeof unsavedFiles> {
+  assertOrdinaryFileMember(caller);
+  if (bonsai.state.repo(at.repo) === null)
+    throw new AppMethodRefusal("not_found", "Repository not found");
+  return {
+    files: bonsai.state.fileEdits
+      .refused(actorLane(caller.actor), at)
+      .map((edit) => {
+        const file: z.output<typeof unsavedFiles>["files"][number] = {
+          path: edit.path,
+          revision: edit.revision,
+          member: edit.lane.replace(/^member:/u, ""),
+        };
+        if (at.path !== undefined) file.text = edit.text;
+        return file;
+      }),
+  };
+}
+
+/**
+ * Someone who may write decides about a refused save: it becomes a save of
+ * their own, in their own name and on the text it began from, or it goes.
+ */
+export async function settleUnsavedFile(
+  bonsai: Bonsai,
+  caller: AppMethodCallContext,
+  input: z.output<typeof unsavedFileInput>,
+  runtime: ConcurrentWatchdogRuntime | null,
+): Promise<z.output<typeof unsavedFileResult>> {
+  assertOrdinaryFileMember(caller);
+  if (!mayPush(actor(caller), bonsai.state.repo(input.repo)))
+    return { kind: "refused", reason: "not-source-writer" };
+  const edits = bonsai.state.fileEdits;
+  const lane = actorLane(caller.actor);
+  const theirs = edits
+    .refused(lane, input)
+    .find((edit) => edit.revision === input.revision);
+  if (theirs === undefined) return { kind: "not_found" };
+  if (input.action === "discard") {
+    edits.dropRefused(theirs);
+    return { kind: "discarded" };
+  }
+  // This member's own text at the same path is never replaced by someone else's.
+  const own = edits.read(lane, input);
+  if (own !== null && own.state !== "synced")
+    return { kind: "conflict", revision: own.revision };
+  const saved = await saveFileEdit(
+    bonsai,
+    caller,
+    {
+      repo: theirs.repo,
+      branch: theirs.branch,
+      path: theirs.path,
+      baseBlob: theirs.baseBlob,
+      baseCommit: theirs.baseCommit,
+      text: theirs.text,
+      revision: edits.revision(lane, input),
+    },
+    runtime,
+  );
+  if (saved.kind === "saved") edits.dropRefused(theirs);
+  return saved;
+}
+
+/** The text someone else put on the branch since this edit began, or null. */
+function movedOn(
+  edit: StoredEdit,
+  content: Uint8Array,
+  head: string,
+  blob: string | null,
+  bytes: Uint8Array | null,
+): Extract<FileSaveResult, { kind: "conflict" }> | null {
+  if (
+    blob === edit.baseBlob ||
+    (bytes !== null &&
+      bytes.length === content.length &&
+      bytes.every((byte, index) => byte === content[index]))
+  )
+    return null;
+  return {
+    kind: "conflict",
+    revision: edit.revision,
+    theirs: blob === null ? { commit: head } : { blob, commit: head },
+  };
+}
+
+function fileCommit(
+  caller: AppMethodCallContext,
+  edit: StoredEdit,
+  content: Uint8Array,
+  head: string,
+): CommitFilesRequest {
+  const author = actor(caller);
+  return {
+    repository: edit.repo,
+    branch: edit.branch,
+    expectedHead: head,
+    changes: [{ path: edit.path, content }],
+    message: `Edit ${edit.path}`,
+    author: { name: author.name, email: `${author.name}@bonsai.invalid` },
+  };
+}
+
 function publishFileHead(
   bonsai: Bonsai,
   edit: StoredEdit,
@@ -580,7 +745,8 @@ export async function executeQueuedFileEdit(
   const payload = decoded.data;
   if (payload.lane !== actorLane(caller.actor) || job.lane !== payload.lane)
     return { kind: "failed", reason: "access_changed" };
-  if (background === undefined || signal.aborted)
+  signal.throwIfAborted();
+  if (background === undefined)
     return { kind: "failed", reason: "access_changed" };
   let admission;
   try {
@@ -626,38 +792,14 @@ export async function executeQueuedFileEdit(
           retained.state !== "pending"
         )
           return {};
-        if (
-          blob !== edit.baseBlob &&
-          !(
-            bytes !== null &&
-            bytes.length === content.length &&
-            bytes.every((byte, index) => byte === content[index])
-          )
-        )
-          return {
-            result: {
-              kind: "conflict",
-              revision: edit.revision,
-              theirs: blob === null ? { commit: head } : { blob, commit: head },
-            },
-          };
-        const author = actor(caller);
+        const theirs = movedOn(edit, content, head, blob, bytes);
+        if (theirs !== null) return { result: theirs };
         const step = await begin(
           {
             kind: "commit",
             requestKey: payload.operationKey,
             timestamp: payload.timestamp,
-            request: {
-              repository: edit.repo,
-              branch: edit.branch,
-              expectedHead: head,
-              changes: [{ path: edit.path, content }],
-              message: `Edit ${edit.path}`,
-              author: {
-                name: author.name,
-                email: `${author.name}@bonsai.invalid`,
-              },
-            },
+            request: fileCommit(caller, edit, content, head),
           },
           material,
         );
@@ -748,7 +890,19 @@ export async function executeQueuedFileEdit(
         };
       else if ("yield" in outcome)
         receipt = { next: { ...payload, stage: payload.stage + 1 } };
-      else {
+      else if (outcome.done.kind === "stale" && payload.moved < 2) {
+        // Someone's other work landed first. Look at the branch again: only a
+        // change to this very file is a conflict.
+        const next = {
+          ...payload,
+          stage: payload.stage + 1,
+          failures: 0,
+          moved: payload.moved + 1,
+        };
+        delete next.step;
+        delete next.probe;
+        receipt = { cleanup: payload.step, next };
+      } else {
         const done = outcome.done;
         receipt = {
           cleanup: payload.step,
@@ -801,10 +955,9 @@ export function syncFileEdits(
   assertOrdinaryFileMember(caller);
   const lane = actorLane(caller.actor);
   if (mayEnqueueBackground(caller))
-    bonsai.state.fileEdits.retryFailed(
-      lane,
-      runtime.transactional.enqueueAcceptedJob,
-    );
+    bonsai.state.fileEdits.retryFailed(lane, (edit) => {
+      runtime.transactional.enqueueAcceptedJob(fileJob(payloadOf(edit)));
+    });
   return Promise.resolve({
     settled: bonsai.state.fileEdits.settled(lane),
     more: bonsai.state.fileEdits.hasPending(lane),
@@ -864,7 +1017,11 @@ export async function cleanupSettledFileEdit(
     digest,
     fileStageReceipt,
   );
-  if (receipt?.result.next !== undefined) return;
+  if (
+    receipt?.result.next !== undefined &&
+    receipt.result.cleanup === undefined
+  )
+    return;
   const step = receipt?.result.cleanup ?? payload.step;
   if (step !== undefined)
     await dropMaterial(

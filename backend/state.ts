@@ -14,7 +14,7 @@ import {
   type KeyRepositoryScope,
   type PolicyFacts,
 } from "./policy.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import type { EventSink } from "@fungi.computer/oyster/git";
 import type {
   WatchdogSqliteOwner,
@@ -1193,8 +1193,48 @@ export class BonsaiState {
     return stored;
   }
 
+  /**
+   * The newest push to a branch that is in Activity, and when the branch left
+   * `left`: a push of `left` that arrives only now belongs just before that.
+   */
+  laterPush(repo: string, ref: string, left: string) {
+    const pushes = `FROM events, json_each(events.data, '$.updates') AS moved
+       WHERE events.repo = ? AND events.type = 'push'
+         AND json_extract(moved.value, '$.ref') = ?`;
+    const [newest] = this.rows(
+      z.object({ after: z.string(), at: z.number() }),
+      `SELECT json_extract(moved.value, '$.after') AS after, events.at AS at ${pushes}
+       ORDER BY events.at DESC, events.id DESC LIMIT 1`,
+      repo,
+      ref,
+    );
+    if (newest === undefined) return null;
+    const [next] = this.rows(
+      z.object({ at: z.number() }),
+      `SELECT events.at AS at ${pushes} AND json_extract(moved.value, '$.before') = ?
+       ORDER BY events.at DESC, events.id DESC LIMIT 1`,
+      repo,
+      ref,
+      left,
+    );
+    return { after: newest.after, leftAt: next?.at ?? newest.at };
+  }
+
   /** Activity for a repository family (the repo and its forks), newest first. */
   events(repo: string | null, limit: number, after = 0): Activity[] {
+    const page = this.eventsById(repo, limit, after);
+    // A push that arrived late is stored last but belongs where it was made.
+    // A page that asks what is new goes on from the ids instead.
+    return after > 0
+      ? page
+      : page.sort((one, other) => other.at - one.at || other.id - one.id);
+  }
+
+  private eventsById(
+    repo: string | null,
+    limit: number,
+    after: number,
+  ): Activity[] {
     const bounded = Math.max(1, Math.min(200, limit));
     const scope = this.keyScope;
     const source = repo === null ? "events.repo" : "family.name";

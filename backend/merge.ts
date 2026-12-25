@@ -44,7 +44,7 @@ import {
   backgroundOriginSchema,
   type BackgroundBinding,
 } from "@fungi.computer/puffball/background-replay";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 
 const ZERO = "0".repeat(40);
 const leaseAdmission = z.union([

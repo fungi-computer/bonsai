@@ -56,3 +56,23 @@
     align-items: start;
   }
 }
+
+.bonsai-unsaved {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.bonsai-unsaved .bonsai-unsaved-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  height: auto;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.bonsai-unsaved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

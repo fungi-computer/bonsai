@@ -15,7 +15,7 @@ import {
   type Check,
 } from "../shared/contract.js";
 import type { HookEvent } from "../shared/hooks.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import { approvalKind, decide } from "./policy.js";
 import { authorsAtHead } from "./history.js";
 import { recoverExpiredLease } from "./merge.js";

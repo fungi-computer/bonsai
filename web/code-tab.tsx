@@ -21,6 +21,7 @@ import {
   type AgentColors,
 } from "./parts.js";
 import { QuickSetup } from "./quick-setup.js";
+import { UnsavedFiles } from "./unsaved-files.js";
 import { href, Link, useRouter, type Route } from "./router.js";
 import { FileView, Markdown, RepoTree } from "./views.js";
 
@@ -82,12 +83,12 @@ export function CodeTab({
     pending?.state === "failed"
       ? syncFailureCauses[pending.failure ?? "sync_failed"]
       : pending?.state === "conflict"
-        ? "The file changed on the branch; compare it with your saved edit"
+        ? "The file changed on the branch; compare it with your text"
         : null;
   const syncMessage =
     syncCause === null || shown === null
       ? null
-      : `${shown}: ${syncCause}. Saved text retained.`;
+      : `${shown}: ${syncCause}. Your text is kept.`;
   useEffect(() => {
     if (syncMessage !== null && pending && !notifiedSyncEdits.has(pending)) {
       notifiedSyncEdits.add(pending);
@@ -149,6 +150,7 @@ export function CodeTab({
         route.file === null ? "bonsai-code" : "bonsai-code bonsai-code-file"
       }
     >
+      <UnsavedFiles repo={route.repo} branch={ref} />
       {route.file === null && detail.repo.description ? (
         <p className="bonsai-code-description">{detail.repo.description}</p>
       ) : null}
@@ -338,11 +340,11 @@ export function CodeTab({
                 <span>
                   {file.data.pending.state === "conflict"
                     ? editLabel === null
-                      ? "Saved text retained"
-                      : `Saved text retained · ${editLabel} to compare`
+                      ? "Not saved to the project · your text is kept"
+                      : `Not saved to the project · your text is kept · ${editLabel} to compare`
                     : file.data.pending.state === "failed"
-                      ? "Saved text retained"
-                      : "Unsynced edit"}
+                      ? "Not saved to the project · your text is kept"
+                      : "Saving to the project…"}
                 </span>
                 {file.data.pending.state === "pending" ||
                 file.data.pending.state === "failed" ? (

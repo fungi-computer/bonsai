@@ -28,6 +28,7 @@ import {
   type Change,
   type ChangePage,
   checkRequestResult,
+  unsavedFiles,
 } from "../shared/contract.js";
 import {
   fileContent,
@@ -86,6 +87,15 @@ export const useFile = (name: string, ref: string, path: string | null) =>
     enabled: path !== null,
     refetchInterval: (query) =>
       query.state.data?.pending?.state === "pending" ? 1000 : false,
+  });
+
+/** Other members' saves on this branch that did not reach Git. */
+export const useUnsavedFiles = (name: string, ref: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["unsaved", name, ref],
+    queryFn: () =>
+      callMethod("files.unsaved", { repo: name, branch: ref }, unsavedFiles),
+    enabled,
   });
 
 export const useFiles = (name: string, ref: string, enabled = true) =>

@@ -15,11 +15,7 @@ import { DurableObject } from "cloudflare:workers";
 import { gitStore, type GitBinding } from "./git.js";
 import type { BonsaiAppsBinding } from "./methods.js";
 import { scopedAppBackend } from "./scoped-backend.js";
-import {
-  observePush,
-  type EventSink,
-  type Bonsai as BonsaiRuntime,
-} from "./service.js";
+import type { EventSink, Bonsai as BonsaiRuntime } from "./service.js";
 import { ensureBonsaiTables, BonsaiState } from "./state.js";
 import { mayPush } from "./policy.js";
 import type {
@@ -27,10 +23,8 @@ import type {
   BackgroundBinding,
 } from "@fungi.computer/puffball/background-replay";
 import { refuseBackground } from "./background.js";
-import {
-  startBuildWorkflow,
-  type BuildWorkflowBindings,
-} from "./build-workflow.js";
+import type { BuildWorkflowBindings } from "./build-workflow.js";
+import { receivePush } from "./push.js";
 
 /** The bindings the host grants Bonsai (see the Oyster binding proposal). */
 export type BonsaiEnv = BuildWorkflowBindings &
@@ -62,9 +56,8 @@ class BonsaiFacet extends DurableObject<BonsaiEnv> {
     return refuseBackground(this.bonsai, refusal);
   }
 
-  async onGitPush(fact: AppGitPushFact): Promise<void> {
-    await observePush(this.bonsai, fact);
-    await startBuildWorkflow(this.env, fact);
+  onGitPush(fact: AppGitPushFact): Promise<void> {
+    return receivePush(this.bonsai, this.env, fact);
   }
 
   authorizeGitRepository(raw: GitRepositoryQuestion): Promise<boolean> {
