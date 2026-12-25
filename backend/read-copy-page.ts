@@ -1,7 +1,7 @@
 /** App-owned cursors select a page of a saved copy, without provider work. */
 import * as z from "zod";
 import type { JsonValue } from "../shared/contract.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 
 const cursor = z.strictObject({
   version: z.literal(1),

@@ -9,7 +9,12 @@ import {
   gitRepositoryNameSchema as repoName,
   gitSha1Schema as hash,
 } from "@fungi.computer/puffball/git-representation";
-import { commit } from "@fungi.computer/agar/roles/files";
+import {
+  commit,
+  fileDiscardInput,
+  fileDiscardResult,
+  fileSaveResult,
+} from "@fungi.computer/agar/roles/files";
 
 export const productName = "Bonsai";
 
@@ -507,6 +512,16 @@ export const appRegistration = appBuildView.pick({
   sourceRevision: true,
 });
 
+/** Whether a repository is an App here, and the Hub's page that builds it.
+ * An Oyster builds in this window, so it names no page. */
+export const repositoryApp = z.discriminatedUnion("host", [
+  z.strictObject({ host: z.literal("oyster") }),
+  z.strictObject({
+    host: z.literal("hub"),
+    app: z.strictObject({ appId: z.string(), installUrl: z.url() }).nullable(),
+  }),
+]);
+
 export const errorBody = z.strictObject({ error: z.string() });
 
 /** Cursor addresses retained log bytes, with at most 128 KiB returned per read. */
@@ -525,3 +540,26 @@ export const appBuildObservation = z.strictObject({
     .nullable(),
   result: appBuildView,
 });
+
+export const unsavedFilesInput = fileDiscardInput
+  .omit({ revision: true })
+  .partial({ path: true });
+/** Saves whose authors may no longer save here, for everyone who may read them. */
+export const unsavedFiles = z.strictObject({
+  files: z.array(
+    z.strictObject({
+      path: fileDiscardInput.shape.path,
+      revision: z.number().int().positive(),
+      member: z.string(),
+      /** Present when the caller named the path. */
+      text: z.string().optional(),
+    }),
+  ),
+});
+export const unsavedFileInput = fileDiscardInput.extend({
+  action: z.enum(["save", "discard"]),
+});
+export const unsavedFileResult = z.union([
+  ...fileSaveResult.options,
+  fileDiscardResult.options[0],
+]);

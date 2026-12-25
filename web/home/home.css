@@ -11,6 +11,30 @@
   font-size: 12px;
   margin-block: 8px;
 }
+.bonsai-home-loading > .bonsai-home-loading-summary {
+  display: block;
+  width: 9rem;
+  height: 12px;
+  margin-block: 11px;
+}
+.bonsai-home-loading > div {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border-block-end: 1px solid var(--stipe-hairline-quiet);
+}
+.bonsai-home-loading > div > .skeleton {
+  width: 45%;
+  height: 12px;
+}
+.bonsai-home-loading > div:nth-of-type(odd) > .skeleton {
+  width: 60%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bonsai-home-loading .skeleton {
+    animation: none;
+  }
+}
 .bonsai-queue-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

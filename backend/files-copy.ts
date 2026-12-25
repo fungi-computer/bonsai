@@ -7,7 +7,7 @@ import {
   type Commit,
 } from "@fungi.computer/agar/roles/files";
 import { decodeText, isBinary } from "./diff.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import { projectionStore } from "./history.js";
 import { readRepositoryRefs } from "./repository-copy.js";
 import type { Bonsai } from "./service.js";

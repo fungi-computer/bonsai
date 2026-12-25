@@ -169,6 +169,14 @@ account.
 
 ### Make a repository an App
 
+On Fungi Hub, open the repository's **Settings → Make this an App**. The Hub
+issues the App's identity, so `fungi.appId` is not used there, and it reads the
+`fungi.build` recipe from each commit it builds. **Build and install** then
+opens the Hub's **App releases** page, where an owner builds the newest commit
+on main, sees the permissions the App asks for and installs it for the Team.
+`apps.registration({ repo })` reads whether a repository is an App. An Agent
+cannot register one.
+
 On a standalone Oyster, open the repository's **Settings → Make this an App**.
 The owner-only `apps.register({ repo })` call reads the committed main root's
 `package.json` through Oyster's shared manifest reader. The App owns its
@@ -235,7 +243,7 @@ Bonsai's own UI uses the same API.
 | Area         | Methods                                                                                                                                                                                                                 |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repositories | `repos.list`, `repos.get`, `repos.create`, `repos.fork`, `repos.delete`, `branches.options`                                                                                                                             |
-| Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `issues.read`                                                                                                                    |
+| Files        | `files.tree`, `files.list`, `files.read`, `files.save`, `files.sync`, `files.discard`, `files.unsaved`, `files.settleUnsaved`, `issues.read`                                                                            |
 | History      | `commits.list`, `commits.get`, `graph.get`, `activity.list`, `actors.list`                                                                                                                                              |
 | Changes      | `changes.list`, `changes.counts`, `changes.get`, `changes.open`, `changes.approve`, `changes.requestChanges`, `changes.comment`, `changes.comments`, `changes.resolveComment`, `changes.merge`, `changes.close`, `sync` |
 | Checks       | `checks.request`, `checks.report`                                                                                                                                                                                       |

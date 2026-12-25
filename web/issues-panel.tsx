@@ -172,10 +172,10 @@ export function IssuesPanel({
         tone={pending.state === "pending" ? "info" : "warning"}
         label={
           pending.state === "pending"
-            ? "Saved · syncing"
+            ? "Saving to the project…"
             : pending.state === "conflict"
-              ? "Saved · sync conflict"
-              : "Saved · sync failed"
+              ? "Not saved · someone changed this file"
+              : "Not saved to the project"
         }
       />
       {editor.data ? (

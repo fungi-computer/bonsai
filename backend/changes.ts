@@ -22,7 +22,7 @@ import {
   type PolicyDecision,
 } from "../shared/contract.js";
 import { activityEnvelope, type HookEvent } from "../shared/hooks.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import { changeCopyKey, changeObjectsSchema } from "./state.js";
 import { decide, review, mayPush } from "./policy.js";
 import { compareChange, projectionStore } from "./history.js";

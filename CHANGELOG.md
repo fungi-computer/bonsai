@@ -1,5 +1,56 @@
 # @fungi.computer/bonsai
 
+## 0.27.0
+
+### Minor Changes
+
+- Changes since 0.26.0:
+
+  - fix(bonsai): keep one outline until the changes show
+  - fix(bonsai): outline the home while repositories load
+  - fix(deps): update undici, the MCP server, Wrangler, semver and smol-toml
+  - fix(apps): name the wrong field of an App call, and the way out of a rebuild
+  - fix(bonsai): let a push's independent git reads leave together
+  - feat(bonsai): show a project's build on merge
+  - feat(bonsai): read a project's build on merge from the Hub
+  - fix(hub): let a project's App answer reach Bonsai
+  - fix(bonsai): count only a branch's own newer push against a late one
+  - fix(bonsai): leave Zod's language files out of the backend
+  - feat(hub): make a Bonsai project an App of the Team
+  - fix(bonsai): show a late push where it was made and start nothing for it
+  - fix(bonsai): take in a push to main where pushes may not build Apps
+  - fix(bonsai): wait only for the project being read
+  - fix(bonsai): keep a push to main from failing where no App is built
+  - fix(bonsai): say what is known about a refused save
+  - fix(bonsai): save files through jobs only, and show the ones refused
+  - fix(bonsai): one save asked for twice ends as one save
+  - fix(bonsai): a save repeated after a lost answer says it is saved
+  - fix(git): name a Git outage instead of blaming the App host
+  - fix(bonsai): show a saved file on pages that are already open
+  - fix(bonsai): save a project file where no background work runs
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar-browser@0.5.1
+  - @fungi.computer/agar@0.51.0
+  - @fungi.computer/braid@0.10.0
+  - @fungi.computer/nacre@0.20.1
+  - @fungi.computer/oyster@0.95.0
+  - @fungi.computer/puffball@0.28.0
+  - @fungi.computer/trellis@0.42.0
+  - @fungi.computer/watchdog@0.5.0
+  - @fungi.computer/workflows-wire@0.8.0
+  - @fungi.computer/caps@0.27.9
+
 ## 0.26.0
 
 ### Minor Changes

@@ -15,7 +15,7 @@ const saveReasons = {
 } as const;
 
 /** Why a save that did not land did not land, in plain words. */
-function saveRefusal(
+export function saveRefusal(
   result: Exclude<FileSaveResult, { kind: "saved" | "synced" }>,
 ): string {
   return result.kind === "conflict"

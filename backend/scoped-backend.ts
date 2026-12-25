@@ -1,6 +1,6 @@
 /** Apply host-attested repository reach before Bonsai reads local copies or Git. */
 import * as z from "zod";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import {
   defineAppBackend,
   presentMethodName,

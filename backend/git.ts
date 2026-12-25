@@ -121,3 +121,30 @@ export async function readCopyFrame<T>(
     lifetime.abort();
   }
 }
+
+/** `other` is a submodule, or a file standing where the path needs a folder. */
+export type TreeTarget = Readonly<{
+  hash: string;
+  type: "tree" | "blob" | "other";
+}>;
+
+/** What a path names at a commit, or null when nothing is there. */
+export async function treeAt(
+  store: GitStore,
+  repo: string,
+  commit: Commit,
+  path: string,
+): Promise<TreeTarget | null> {
+  let current: TreeTarget = { hash: commit.treeHash, type: "tree" };
+  for (const segment of path.split("/").filter(Boolean)) {
+    if (current.type !== "tree") return { ...current, type: "other" };
+    const entries = await store.tree(repo, current.hash);
+    const entry = entries?.find((item) => item.name === segment);
+    if (!entry) return null;
+    if (entry.type === "tree") current = { hash: entry.hash, type: "tree" };
+    else if (entry.type === "blob")
+      current = { hash: entry.hash, type: "blob" };
+    else return { hash: entry.hash, type: "other" };
+  }
+  return current;
+}

@@ -4,6 +4,7 @@ import {
   appSourceForkRefusals,
 } from "@fungi.computer/puffball/publisher";
 import {
+  hubRepositoryAppReplySchema,
   runReply,
   hostStatusReply,
   runsReplySchema,
@@ -13,6 +14,10 @@ import {
   readBuildWorkflowRuns,
   type BuildWorkflowBindings,
 } from "./build-workflow.js";
+import {
+  buildOnMergeReplySchema,
+  buildOnMergeViewSchema,
+} from "@fungi.computer/agar/build-on-merge";
 import { resultRows } from "@fungi.computer/agar/method-presentation";
 import { openChangesGill, recentCommitsGill } from "./gills.js";
 import {
@@ -21,7 +26,7 @@ import {
 } from "../shared/picker-options.js";
 import { getRepoDetail } from "./repository-copy.js";
 import { ReadCopyBudgetExceeded } from "@fungi.computer/agar/read-copy";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import {
   backgroundRuntime,
   registerBackgroundProjector,
@@ -32,6 +37,8 @@ import {
   saveFileEdit,
   syncFileEdits,
   projectQueuedFileEdit,
+  readUnsavedFiles,
+  settleUnsavedFile,
 } from "./file-edits.js";
 import {
   actorLane,
@@ -64,6 +71,7 @@ import {
   appBuildWorkflowInput,
   appBuildStatusInput,
   appRegistrationInput,
+  repositoryApp,
   appRegistration,
   approvalResult,
   commentInput,
@@ -85,8 +93,13 @@ import {
   repoDetail,
   repoPage,
   repoSummary,
+  unsavedFileInput,
+  unsavedFileResult,
+  unsavedFiles,
+  unsavedFilesInput,
 } from "../shared/contract.js";
 import {
+  copyRebuilding,
   readCopyRebuilding,
   copyRebuildPage,
   commitPage,
@@ -125,6 +138,13 @@ export type BonsaiAppsBinding = Readonly<{
   register(
     input: z.infer<typeof appRegistrationInput>,
   ): Promise<AppsBindingReply>;
+  repository(
+    input: z.infer<typeof appRegistrationInput>,
+  ): Promise<z.core.util.JSONType>;
+  /** Only a host that builds on merge by itself serves it. */
+  buildOnMerge(
+    input: z.infer<typeof appRegistrationInput>,
+  ): Promise<z.core.util.JSONType>;
   fork(input: {
     platformAppId: string;
     name: string;
@@ -188,7 +208,7 @@ function fileBackgroundRuntime(bonsai: Bonsai, caller: AppMethodCallContext) {
 
 async function readCopyResponse<T>(
   read: () => Promise<T>,
-): Promise<T | { kind: "rebuilding" }> {
+): Promise<T | typeof copyRebuilding> {
   try {
     return await read();
   } catch (error) {
@@ -196,7 +216,7 @@ async function readCopyResponse<T>(
       error instanceof ReadCopyBudgetExceeded ||
       (error instanceof AppMethodRefusal && error.code === "unavailable")
     )
-      return { kind: "rebuilding" };
+      return copyRebuilding;
     throw error;
   }
 }
@@ -285,6 +305,57 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         const reply = await context.env.APPS.register(input);
         if (reply.status >= 400) refuseBindingReply(reply);
         return appRegistration.parse(reply.body);
+      },
+    }),
+    "apps.registration": defineAppMethod({
+      description:
+        "Read whether this repository is an App of the Team, and where the Hub builds and installs it.",
+      effect: "read",
+      requires: ["git.repository"],
+      input: appRegistrationInput,
+      output: repositoryApp,
+      handler: async (input, context: BonsaiMethodContext, caller) => {
+        if (caller.scope.kind === "standalone")
+          return { host: "oyster" as const };
+        if (!context.env?.APPS)
+          throw new AppMethodRefusal(
+            "unavailable",
+            "This Hub did not give Bonsai access to its App registry",
+          );
+        const reply = S.decodeUnknownSync(hubRepositoryAppReplySchema)(
+          await context.env.APPS.repository(input),
+        );
+        if (reply !== null && "error" in reply)
+          throw new AppMethodRefusal("unavailable", reply.error);
+        // The Hub also names itself as the caller; only the App is shown.
+        return {
+          host: "hub" as const,
+          app:
+            reply === null
+              ? null
+              : { appId: reply.appId, installUrl: reply.installUrl },
+        };
+      },
+    }),
+    "apps.buildOnMerge": defineAppMethod({
+      description:
+        "Read whether the Hub builds this repository's App on a push to main, and how far the newest version came.",
+      effect: "read",
+      requires: ["git.repository"],
+      input: appRegistrationInput,
+      output: buildOnMergeViewSchema,
+      handler: async (input, context: BonsaiMethodContext, caller) => {
+        if (caller.scope.kind === "standalone" || !context.env?.APPS)
+          throw new AppMethodRefusal(
+            "unavailable",
+            "This host does not run build on merge by itself",
+          );
+        const reply = buildOnMergeReplySchema.parse(
+          await context.env.APPS.buildOnMerge(input),
+        );
+        if ("error" in reply)
+          throw new AppMethodRefusal("unavailable", reply.error);
+        return reply;
       },
     }),
     "apps.startBuildWorkflow": defineAppMethod({
@@ -519,10 +590,14 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       effect: "read",
       // Each page reads Git; the host scopes GIT to methods that declare it.
       requires: ["git.repository"],
-      input: z.strictObject({ cursor: z.string().nullable().default(null) }),
+      input: z.strictObject({
+        cursor: z.string().nullable().default(null),
+        /** Only this project's copies, with its forks and Changes. */
+        repo: repo.optional(),
+      }),
       output: copyRebuildPage,
       handler: (input, context) =>
-        service.rebuildCopies(context.bonsai, input.cursor),
+        service.rebuildCopies(context.bonsai, input.cursor, input.repo),
     }),
     "repos.list": defineAppMethod({
       description:
@@ -760,6 +835,34 @@ const definition = defineAppBackend<BonsaiMethodContext>({
           input,
         );
       },
+    }),
+    "files.unsaved": defineAppMethod({
+      description:
+        "Files on a branch that another member saved but may no longer save here; name a path to read the text.",
+      effect: "read",
+      requires: ["git.repository"],
+      input: unsavedFilesInput,
+      output: unsavedFiles,
+      handler: (input, context, caller) =>
+        readUnsavedFiles(context.bonsai, caller, input),
+    }),
+    "files.settleUnsaved": defineAppMethod({
+      description:
+        "Save another member's refused file as this member's own, or throw it away.",
+      effect: "write",
+      label: "Decide about a file that wasn't saved",
+      requires: ["git.repository"],
+      input: unsavedFileInput,
+      output: unsavedFileResult,
+      handler: async (input, context, caller) =>
+        settleUnsavedFile(
+          context.bonsai,
+          caller,
+          input,
+          mayEnqueueBackground(caller)
+            ? await fileBackgroundRuntime(context.bonsai, caller)
+            : null,
+        ),
     }),
     "issues.read": defineAppMethod({
       description: "Read the Markdown issue files under issues/ at a ref.",

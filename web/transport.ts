@@ -12,6 +12,7 @@ import { errorBody, jsonValue, type JsonValue } from "../shared/contract.js";
 import {
   readCopyRebuilding,
   copyRebuildPage,
+  copyRebuildScope,
   filesNavigateIntent,
   filesRole,
 } from "@fungi.computer/agar/roles/files";
@@ -95,24 +96,27 @@ export async function callMethod<S extends z.ZodType>(
     throw new ApiError(503, "Open Bonsai from an App host such as Oyster");
   // The host applies each method's effect and supplies caller identity.
   const capabilities = connection.capabilities;
-  let result;
-  try {
-    result = await capabilities
-      .require(appMethods)
-      .call(method, JSON.stringify(input));
-  } catch (error) {
-    if (error instanceof AppError && error.code === "CAPABILITY_DENIED")
-      throw new ApiError(403, describeAppError(error).message);
-    throw error;
-  }
-  if (readCopyRebuilding.safeParse(result).success) {
-    let cursor: string | null = null;
-    let page;
-    do {
-      page = await callMethod("rebuildCopies", { cursor }, copyRebuildPage);
-      cursor = page.cursor;
-    } while (!page.done);
-    return callMethod(method, input, schema);
+  const ask = async () => {
+    try {
+      return await capabilities
+        .require(appMethods)
+        .call(method, JSON.stringify(input));
+    } catch (error) {
+      if (error instanceof AppError && error.code === "CAPABILITY_DENIED")
+        throw new ApiError(403, describeAppError(error).message);
+      throw error;
+    }
+  };
+  let result = await ask();
+  let cursor: string | null = null;
+  while (readCopyRebuilding.safeParse(result).success) {
+    ({ cursor } = await callMethod(
+      "rebuildCopies",
+      { ...copyRebuildScope(input), cursor },
+      copyRebuildPage,
+    ));
+    // One page may be all this read waited for.
+    result = await ask();
   }
   const failure = errorBody.safeParse(result);
   if (failure.success) throw new ApiError(400, failure.data.error);

@@ -26,6 +26,7 @@ import {
 import { groupChanges, queueSummary } from "../review-queue.js";
 import { readiness } from "../readiness.js";
 import { href, useRouter } from "../router.js";
+import { HomeLoading } from "./home-loading.js";
 
 const sections = [
   ["needsYou", "Needs you"],
@@ -195,7 +196,7 @@ export function Queue({ colors }: { colors: AgentColors }) {
         />
       ) : null}
       {queue.isPending && queue.data.length === 0 ? (
-        <Loading label="Loading Changes" />
+        <HomeLoading label="Loading Changes" />
       ) : queue.error && queue.data.length === 0 ? null : (
         <>
           <p className="bonsai-home-summary">{queueSummary(queue.data)}</p>

@@ -1,6 +1,6 @@
 /** Saved Change facts and immutable detail objects, independent of lifecycle commands. */
 import type { ChangeRecord } from "../shared/contract.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import { treeDiff } from "./diff.js";
 import {
   changeCopyKey,

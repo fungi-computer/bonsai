@@ -3,7 +3,7 @@ import type { ChangeRecord } from "../shared/contract.js";
 import type { Commit } from "@fungi.computer/agar/roles/files";
 import type { GitStore } from "./git.js";
 import type { Bonsai } from "./service.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import * as z from "zod";
 import {
   commit as commitSchema,

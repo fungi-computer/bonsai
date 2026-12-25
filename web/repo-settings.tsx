@@ -5,7 +5,7 @@ import { ConfirmAction } from "@fungi.computer/caps/components/confirm-action";
 import { repositoryDeletion } from "../shared/repository-deletion.js";
 import { callMethod } from "./transport.js";
 import { useRouter } from "./router.js";
-import { AppBuildPanel } from "./app-build-panel.js";
+import { RepositoryApp, useRepositoryApp } from "./repository-app.js";
 import {
   Failure,
   Loading,
@@ -18,6 +18,8 @@ import "./repo-settings.css";
 export function RepoSettings({ repo }: { repo: string }) {
   const { go } = useRouter();
   const detail = useRepo(repo);
+  const app = useRepositoryApp(repo);
+  const isApp = app.data?.host === "hub" && app.data.app !== null;
   useReadFailure(
     "Repository settings",
     detail.data === undefined ? null : detail.error,
@@ -54,7 +56,7 @@ export function RepoSettings({ repo }: { repo: string }) {
             }}
           />
         ) : null}
-        <AppBuildPanel key={repo} repo={repo} />
+        <RepositoryApp key={repo} repo={repo} />
         <section
           aria-labelledby="repository-delete-title"
           className="bonsai-settings-delete"
@@ -65,6 +67,12 @@ export function RepoSettings({ repo }: { repo: string }) {
             history permanently. Only the owner can delete a repository. Delete
             its forks first.
           </p>
+          {isApp ? (
+            <p>
+              This repository is also an App of your Team. If you delete it, an
+              installed App keeps running, but nobody can build it again.
+            </p>
+          ) : null}
           <ConfirmAction
             mode="type"
             phrase={repo}

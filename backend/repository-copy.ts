@@ -1,6 +1,6 @@
 /** Mutable read copies share one durable repository-ref readiness gate. */
 import { readCopyFrame } from "./git.js";
-import { AppMethodRefusal } from "@fungi.computer/agar/backend";
+import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import type { Bonsai } from "./service.js";
 import type { RepoDetail } from "../shared/contract.js";
 
