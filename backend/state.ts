@@ -8,12 +8,8 @@
 import * as z from "zod";
 import { FileEdits } from "./file-edits.js";
 import { createReadCopies } from "@fungi.computer/agar/read-copy";
-import {
-  mayPush,
-  keyRepositoryReach,
-  type KeyRepositoryScope,
-  type PolicyFacts,
-} from "./policy.js";
+import { mayPush, keyRepositoryReach, type PolicyFacts } from "./policy.js";
+import type { KeyRepositoryScope } from "@fungi.computer/puffball/app-method-runtime";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import type { EventSink } from "@fungi.computer/oyster/git";
 import type {

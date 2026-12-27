@@ -7,7 +7,7 @@ import {
   type AppBackendMethod,
 } from "@fungi.computer/agar/backend-definition";
 import { appBackend } from "./methods.js";
-import { callerRepositoryScope } from "./policy.js";
+import { callerRepositoryScope } from "@fungi.computer/puffball/app-method-runtime";
 
 const coordinates = z.object({
   repo: z.string().nullable().optional(),

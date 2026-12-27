@@ -7,7 +7,10 @@ import type {
   Approval,
   Check,
 } from "../shared/contract.js";
-import type { AppMethodCallContext } from "@fungi.computer/puffball/app-method-runtime";
+import type {
+  AppMethodCallContext,
+  KeyRepositoryScope,
+} from "@fungi.computer/puffball/app-method-runtime";
 import type { BonsaiActor } from "./service.js";
 
 export type PolicyFacts = Readonly<{
@@ -187,32 +190,6 @@ export function callerActor(caller: AppMethodCallContext): BonsaiActor {
     case "team-key":
       return { name: caller.actor.keyId, kind: "key" };
   }
-}
-
-/** The host's repository ceiling, projected to this Bonsai installation. */
-export type KeyRepositoryScope = Readonly<{
-  keyId: string;
-  repositories: readonly string[] | "all";
-}>;
-
-/** A missing installation pin grants no repository, never a global fallback. */
-export function callerRepositoryScope(
-  caller: AppMethodCallContext,
-): KeyRepositoryScope | undefined {
-  if (caller.actor.kind !== "team-key" || caller.repositoryScope === undefined)
-    return undefined;
-  const prefix = `${caller.repositoryInstallationId ?? ""}/`;
-  return {
-    keyId: caller.actor.keyId,
-    repositories:
-      caller.repositoryInstallationId === undefined
-        ? []
-        : caller.repositoryScope.kind === "all"
-          ? "all"
-          : caller.repositoryScope.ids
-              .filter((id) => id.startsWith(prefix))
-              .map((id) => id.slice(prefix.length)),
-  };
 }
 
 /** Scope only narrows reach; mayPush still owns permission to write. */
