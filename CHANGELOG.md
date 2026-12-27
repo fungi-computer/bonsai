@@ -1,5 +1,30 @@
 # @fungi.computer/bonsai
 
+## 0.29.0
+
+### Minor Changes
+
+- Changes since 0.28.8:
+
+  - fix(hub): give a job one holder that settings and calls agree on
+  - feat(apps): ask for the job an App does, not for our App by name
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.56.0
+  - @fungi.computer/nacre@0.22.0
+  - @fungi.computer/oyster@0.101.0
+  - @fungi.computer/puffball@0.30.0
+  - @fungi.computer/trellis@0.44.0
+  - @fungi.computer/agar-browser@0.5.8
+  - @fungi.computer/braid@0.10.7
+  - @fungi.computer/workflows-wire@0.8.7
+
 ## 0.28.8
 
 ### Patch Changes

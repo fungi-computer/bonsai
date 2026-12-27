@@ -36,7 +36,13 @@ const buildStatus = z.union([pendingSchema, appBuildView]).nullable();
 const definition = S.decodeUnknownSync(workflowDefinitionSchema)(
   template.definition,
 );
-const appDisplay = { app_bonsai: { displayName: "Bonsai", icon: "bonsai" } };
+// The build template binds its steps to this App itself.
+const appDisplay = Object.fromEntries(
+  Object.values(definition.apps).map(({ appId }) => [
+    appId,
+    { displayName: "Bonsai", icon: "bonsai" },
+  ]),
+);
 
 // One notice per current failure, retained for this App's query-client lifetime.
 // Navigating away from Settings does not make an old failure a new event.
