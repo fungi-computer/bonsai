@@ -1,5 +1,20 @@
 # @fungi.computer/bonsai
 
+## 0.29.6
+
+### Patch Changes
+
+- Changes since 0.29.5:
+
+  - fix(bonsai): never ask a person to approve an app step an agent cannot
+    finish
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/nacre@0.23.0
+  - @fungi.computer/oyster@0.101.6
+  - @fungi.computer/agar-browser@0.5.12
+
 ## 0.29.5
 
 ### Patch Changes
