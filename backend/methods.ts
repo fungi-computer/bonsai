@@ -52,6 +52,7 @@ import {
  */
 import {
   defineAppBackend,
+  appPrecheckResultSchema,
   defineAppMethod,
   pending,
   type AppBackendMethod,
@@ -59,7 +60,7 @@ import {
 import type { AppMethodCallContext } from "@fungi.computer/puffball/app-method-runtime";
 import * as z from "zod";
 import * as S from "effect/Schema";
-import { releaseSchema } from "@fungi.computer/puffball/effect";
+import { appIdSchema, releaseSchema } from "@fungi.computer/puffball/effect";
 import {
   gitSha1Schema,
   gitRepositoryNameSchema,
@@ -178,6 +179,58 @@ type BonsaiMethodContext = Readonly<{
     }>;
 }>;
 
+/** A Team Git fork is named after the App it already is. */
+const namedAsApp = Schema.is(appIdSchema);
+
+/** The screens where a person makes a repository an App. */
+function registerPath(caller: AppMethodCallContext): string {
+  return caller.scope.kind === "standalone"
+    ? "Bonsai: More, Repository settings, Make this an App"
+    : "Bonsai: More, Repository settings, Make this an App, then Build and install";
+}
+
+/** Why no Agent can make this repository an App, and what to do instead. */
+function agentRegisterRefusal(
+  repo: string,
+  caller: AppMethodCallContext,
+): string {
+  return namedAsApp(repo)
+    ? `${repo} is already an App, so it is never registered. Commit and push it, gitTeam.uploadObject each output, then gitTeam.publish, gitTeam.run and gitTeam.accept.`
+    : `Only a person can make a project an App, and no approval changes that. The Team owner can, in ${registerPath(caller)}. Talking with the owner? Tell them "you can do this in" those screens.`;
+}
+
+/**
+ * The precheck of a write no Agent can ever complete: the Hub asks it before
+ * it shows anyone a card. A person's call never asks it.
+ */
+function agentPrecheck<Input extends z.ZodType>(
+  input: Input,
+  reason: (input: z.output<Input>, caller: AppMethodCallContext) => string,
+) {
+  return defineAppMethod({
+    description: "Say why an Agent cannot do this, before anyone is asked.",
+    effect: "read",
+    hidden: true,
+    requires: ["git.repository"],
+    input,
+    output: appPrecheckResultSchema,
+    handler: (value, _context: BonsaiMethodContext, caller) =>
+      caller.actor.kind === "agent"
+        ? { ok: false as const, reason: reason(value, caller) }
+        : { ok: true as const },
+  });
+}
+
+const appInstallInput = z.strictObject({
+  jobId: z.string().min(1).max(256),
+  installationId: z.string().min(1).max(256),
+  release: z.unknown(),
+});
+const appForkInput = z.strictObject({
+  appId: z.string().min(1).max(256),
+  name: z.string().min(1).max(63),
+});
+
 const bindingErrorBody = z.object({ error: z.string() });
 
 /** Translate a refused owner-route reply into the method's typed refusal. */
@@ -289,9 +342,14 @@ const definition = defineAppBackend<BonsaiMethodContext>({
     },
   },
   methods: {
+    "apps.checkRegister": agentPrecheck(
+      appRegistrationInput,
+      ({ repo }, caller) => agentRegisterRefusal(repo, caller),
+    ),
     "apps.register": defineAppMethod({
+      precheck: "apps.checkRegister",
       description:
-        "Make this repository an App using its main commit's package.json build recipe. Owner only; does not build or install it.",
+        "Make this repository an App using its main commit's package.json build recipe. The owner only, never an Agent; does not build or install it. A gitTeam fork is already an App.",
       effect: "write",
       label: "Make this repository an App",
       requires: ["git.repository"],
@@ -323,6 +381,13 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       handler: async (input, context: BonsaiMethodContext, caller) => {
         if (caller.scope.kind === "standalone")
           return { host: "oyster" as const };
+        if (caller.actor.kind === "agent")
+          throw new AppMethodRefusal(
+            "forbidden",
+            namedAsApp(input.repo)
+              ? agentRegisterRefusal(input.repo, caller)
+              : "An Agent can't read which App a project belongs to. A person sees it in Bonsai: More, Repository settings.",
+          );
         if (!context.env?.APPS)
           throw new AppMethodRefusal(
             "unavailable",
@@ -364,7 +429,13 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         return reply;
       },
     }),
+    "apps.checkStartBuildWorkflow": agentPrecheck(
+      appBuildWorkflowInput,
+      () =>
+        "Only the owner can start this build, never an Agent. For a gitTeam fork, use gitTeam.publish, gitTeam.run and gitTeam.accept. For a project, the owner uses Build and install in its Repository settings.",
+    ),
     "apps.startBuildWorkflow": defineAppMethod({
+      precheck: "apps.checkStartBuildWorkflow",
       description:
         "Build, verify and install this repository through the published Workflow. Owner only.",
       effect: "write",
@@ -585,7 +656,13 @@ const definition = defineAppBackend<BonsaiMethodContext>({
         };
       },
     }),
+    "apps.checkInstall": agentPrecheck(
+      appInstallInput,
+      () =>
+        "Only the owner can install from Bonsai, never an Agent. For a gitTeam fork, use gitTeam.accept.",
+    ),
     "apps.install": defineAppMethod({
+      precheck: "apps.checkInstall",
       description:
         "Install a built Release at an installation id, or switch an already-live one onto it. Owner only.",
       effect: "write",
@@ -593,11 +670,7 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       pending: true,
       // The host grants its APPS operation only under these approvals.
       requires: ["git.repository", "computer.execute"],
-      input: z.strictObject({
-        jobId: z.string().min(1).max(256),
-        installationId: z.string().min(1).max(256),
-        release: z.unknown(),
-      }),
+      input: appInstallInput,
       output: z.unknown(),
       present: {
         rows: resultRows,
@@ -728,17 +801,20 @@ const definition = defineAppBackend<BonsaiMethodContext>({
       handler: (input, context, caller) =>
         service.forkFor(context.bonsai, callerActor(caller), input.repo),
     }),
+    "apps.checkFork": agentPrecheck(
+      appForkInput,
+      () =>
+        "Only the owner can fork from Bonsai, never an Agent. Use gitTeam.fork: the fork it makes is already an App.",
+    ),
     "apps.fork": defineAppMethod({
+      precheck: "apps.checkFork",
       description:
         "Fork an App's published source into its own Team-owned App: a new Bonsai repository the owner edits and merges, registered as that App's build source. Owner only.",
       effect: "write",
       label: "Fork this App",
       // It records the fork as a Bonsai repository in this installation's Git.
       requires: ["git.repository"],
-      input: z.strictObject({
-        appId: z.string().min(1).max(256),
-        name: z.string().min(1).max(63),
-      }),
+      input: appForkInput,
       output: z.strictObject({
         appId: z.string(),
         repository: z.string(),
