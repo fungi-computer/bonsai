@@ -5,6 +5,7 @@
  * holds a credential or a provider remote.
  */
 import * as z from "zod";
+import { backgroundPreemptionLimit } from "@fungi.computer/puffball/background-replay";
 import { countingGit } from "@fungi.computer/agar/read-copy";
 import { ref as refSchema, type Ref } from "../shared/contract.js";
 import {
@@ -104,6 +105,14 @@ export function gitStore(binding: GitBinding): GitStore {
     },
   };
 }
+
+/**
+ * A background frame may vanish with its job claimed. The host cuts one short
+ * this often for saves; one recovery more is left for a frame that really died.
+ */
+export const frameRecovery = {
+  maxRecoveries: backgroundPreemptionLimit + 1,
+};
 
 /** One provider budget and lifetime for an App-owned projection frame. */
 export async function readCopyFrame<T>(

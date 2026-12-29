@@ -52,6 +52,7 @@ import {
   AppMethodRefusal,
 } from "@fungi.computer/agar/backend-definition";
 import type { Bonsai } from "./service.js";
+import { frameRecovery } from "./git.js";
 
 const storedEdit = fileSaveInput.omit({ revision: true }).extend({
   lane: z.string(),
@@ -514,8 +515,8 @@ const fileJob = (
     (edit.probe !== undefined || edit.step !== undefined) && edit.failures === 0
       ? 1
       : 0,
-  // One fresh frame may recover a vanished claim; exhaustion preserves text as failed.
-  recovery: { maxRecoveries: 1 },
+  // A fresh frame recovers a vanished claim; exhaustion preserves text as failed.
+  recovery: frameRecovery,
   payload: edit,
 });
 const payloadOf = (edit: StoredEdit) =>
