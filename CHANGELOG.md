@@ -1,5 +1,30 @@
 # @fungi.computer/bonsai
 
+## 0.29.16
+
+### Patch Changes
+
+- Changes since 0.29.15:
+
+  - fix(hub): tell a job when its Bonsai access has ended
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.59.5
+  - @fungi.computer/braid@0.10.17
+  - @fungi.computer/caps@0.30.2
+  - @fungi.computer/oyster@0.104.0
+  - @fungi.computer/puffball@0.30.4
+  - @fungi.computer/trellis@0.47.0
+  - @fungi.computer/workflows-wire@0.8.17
+  - @fungi.computer/agar-browser@0.6.5
+  - @fungi.computer/nacre@0.25.7
+
 ## 0.29.15
 
 ### Patch Changes
