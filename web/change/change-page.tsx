@@ -239,7 +239,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
             {
               id: "merge-commit",
               label: "View merge commit",
-              variant: "outline",
               run: () => {
                 go(href({ page: "commit", repo, hash: mergeCommit }));
               },
@@ -255,7 +254,6 @@ export function ChangePage({ repo, number }: { repo: string; number: number }) {
                 {
                   id: "approve",
                   label: pending === "approve" ? "Approving…" : "Approve",
-                  variant: "outline",
                   disabled: approveDisabled,
                   run: () => {
                     void perform("approve");
