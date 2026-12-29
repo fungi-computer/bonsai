@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { KeyRound, Plus } from "lucide-react";
 import { useChrome, type ChromeCommand } from "@fungi.computer/agar/react";
 import { EmptyState } from "@fungi.computer/caps/blocks/empty-state";
 import { useAgents, useRepos } from "../api.js";
@@ -63,26 +64,30 @@ function FirstRun({
       setAsking(false);
     }
   }
-  useChrome("first-repository", {
-    primary: needsAccess
-      ? [
-          {
-            id: "approve-git-access",
-            label: asking ? "Waiting for Git access…" : "Approve Git access",
-            variant: "primary",
-            disabled: asking,
-            run: () => {
-              if (!asking) void approve();
-            },
-          },
-        ]
-      : [repositoryCreation(create, creating)],
-  });
   return (
     <div className="bonsai-home-first-run">
       <EmptyState
         variant="list"
         title="No repositories yet"
+        actionList={[
+          needsAccess
+            ? {
+                label: asking
+                  ? "Waiting for Git access…"
+                  : "Approve Git access",
+                icon: <KeyRound />,
+                pending: asking,
+                onSelect: () => {
+                  if (!asking) void approve();
+                },
+              }
+            : {
+                label: "New repository",
+                icon: <Plus />,
+                disabled: creating,
+                onSelect: create,
+              },
+        ]}
         description={
           needsAccess
             ? "Approve Git access first, then create a repository for your agents."

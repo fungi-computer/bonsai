@@ -1,5 +1,30 @@
 # @fungi.computer/bonsai
 
+## 0.29.12
+
+### Patch Changes
+
+- Changes since 0.29.11:
+
+  - fix(agar): keep the last release's header buttons, and move Bonsai's first
+    run
+  - fix(caps): keep title bar text and targets full size, and mark the main
+    command
+  - fix(caps): draw window title bar tabs and commands quiet
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.59.1
+  - @fungi.computer/caps@0.30.1
+  - @fungi.computer/oyster@0.103.1
+  - @fungi.computer/trellis@0.46.0
+  - @fungi.computer/agar-browser@0.6.1
+  - @fungi.computer/braid@0.10.13
+  - @fungi.computer/nacre@0.25.3
+  - @fungi.computer/workflows-wire@0.8.13
+
 ## 0.29.11
 
 ### Patch Changes
