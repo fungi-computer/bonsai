@@ -22,7 +22,7 @@ import {
 import { activityEnvelope, type HookEvent } from "../shared/hooks.js";
 import { changeCopyKey } from "./state.js";
 import { refreshChangeCopy } from "./change-copy.js";
-import { readCopyFrame } from "./git.js";
+import { frameRecovery, readCopyFrame } from "./git.js";
 import { ReadCopyBudgetExceeded } from "@fungi.computer/agar/read-copy";
 import { approvalKind, callerActor, decide } from "./policy.js";
 import { authorsAtHead, reachableCommits } from "./history.js";
@@ -167,7 +167,7 @@ export function queueMergeChange(
       queue: `merge:${leaseId}`,
       lane,
       priority: 0,
-      recovery: { maxRecoveries: 1 },
+      recovery: frameRecovery,
       payload: mergeJobSchema.parse({
         kind: "merge",
         ...input,
@@ -859,7 +859,7 @@ export async function executeQueuedMerge(
         queue: `merge:${payload.leaseId}`,
         lane: payload.lane,
         priority: 0,
-        recovery: { maxRecoveries: 1 },
+        recovery: frameRecovery,
         payload: mergeJobSchema.parse({
           ...payload,
           step: payload.step + 1,
@@ -905,7 +905,7 @@ export async function executeQueuedMerge(
         queue: `merge:${payload.leaseId}`,
         lane: payload.lane,
         priority: 0,
-        recovery: { maxRecoveries: 1 },
+        recovery: frameRecovery,
         payload: mergeJobSchema.parse({
           ...payload,
           step: payload.step + 1,

@@ -1,5 +1,25 @@
 # @fungi.computer/bonsai
 
+## 0.29.14
+
+### Patch Changes
+
+- Changes since 0.29.13:
+
+  - fix(oyster): let a background sync run while a team stays busy
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/oyster@0.103.3
+  - @fungi.computer/puffball@0.30.3
+  - @fungi.computer/trellis@0.46.2
+  - @fungi.computer/agar@0.59.3
+  - @fungi.computer/braid@0.10.15
+  - @fungi.computer/nacre@0.25.5
+  - @fungi.computer/workflows-wire@0.8.15
+  - @fungi.computer/agar-browser@0.6.3
+
 ## 0.29.13
 
 ### Patch Changes
