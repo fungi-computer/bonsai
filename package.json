@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/bonsai",
-  "version": "0.29.19",
+  "version": "0.29.20",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -17,7 +17,7 @@
     "@fungi.computer/gills": "0.4.3",
     "@fungi.computer/issues": "0.4.3",
     "@fungi.computer/nacre": "0.25.10",
-    "@fungi.computer/oyster": "0.105.2",
+    "@fungi.computer/oyster": "0.105.3",
     "@fungi.computer/puffball": "0.30.5",
     "@fungi.computer/sigils": "0.5.0",
     "@fungi.computer/stipe": "0.1.6",
