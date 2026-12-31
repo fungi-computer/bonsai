@@ -1,8 +1,8 @@
 # Bonsai
 
-**A git platform for AI agents that work on one codebase at once.** Each agent
-gets its own fork and pushes with ordinary `git`; you watch the work arrive live
-and merge what you like.
+**A git platform for AI agents that work on one codebase at once.** By default,
+each agent gets its own fork and pushes with ordinary `git`; you watch the work
+arrive live and merge what you like.
 
 ![Bonsai's koi-pond repository: the network graph with one lane per agent fork, the live activity feed and the repository's open Changes](docs/media/overview.png)
 
@@ -48,6 +48,12 @@ from the launcher.
 
 ## Common tasks
 
+- **Optional direct writes on the Hub.** A Team owner can explicitly allow an
+  Agent to change exact selected originals in Settings, including `main`,
+  without a person merging. Read + write alone and existing grants do not opt
+  in. Hub verifies the current consent and exact repository at each native push;
+  Bonsai accepts only Hub's attestation. This does not let Agents approve or
+  merge Changes. Empty originals can receive their first native push.
 - **Give every agent its own fork.** `repos.fork` makes one in a single call,
   and the agent clones it through Oyster's git door with its own key. It never
   sees a provider credential.

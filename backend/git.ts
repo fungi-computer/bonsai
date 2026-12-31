@@ -1,3 +1,6 @@
+import { mayPush } from "./policy.js";
+import type { BonsaiState } from "./state.js";
+import type { GitPushQuestion, GitPushVerdict } from "@fungi.computer/agar/git";
 /**
  * Bonsai's view of git: the host's GIT binding (agar's `GitBinding`, the
  * Artifacts binding surface scoped to this installation) wrapped as a
@@ -156,4 +159,34 @@ export async function treeAt(
     else return { hash: entry.hash, type: "other" };
   }
   return current;
+}
+
+/** The unchanged App write decision, with an actionable native-Git refusal. */
+export function gitPushVerdict(
+  state: Pick<BonsaiState, "repo">,
+  question: GitPushQuestion,
+): GitPushVerdict {
+  const actor = question.writer.actor;
+  const allowed = mayPush(
+    actor.kind === "member"
+      ? { name: actor.memberId, kind: "human" }
+      : {
+          name: actor.kind === "agent" ? actor.agentId : actor.keyId,
+          kind: actor.kind === "agent" ? "agent" : "key",
+        },
+    state.repo(question.repository),
+    question.canonicalWrite === true,
+  );
+  return allowed
+    ? { allowed: true }
+    : {
+        allowed: false,
+        refused: question.updates.map((update) => ({
+          ref: update.ref,
+          message:
+            actor.kind === "agent"
+              ? "Agents push to their own fork; a person merges"
+              : "Writer cannot push to this repository",
+        })),
+      };
 }

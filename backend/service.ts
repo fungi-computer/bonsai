@@ -462,6 +462,11 @@ export async function forkFor(
   const sourceRevision = bonsai.state.repositoryRefStatus(source.name).revision;
   const existing = bonsai.state.repo(forkName);
   if (existing !== null) return existing;
+  if ((await bonsai.store.refs(source.name)).length === 0)
+    throw new AppMethodRefusal(
+      "invalid",
+      "This repository needs a first commit before it can be forked.",
+    );
   // The store returns an existing destination (an earlier attempt may have
   // created it before failing); adopt it only when it is a fork of source.
   const info = await bonsai.store.fork(
