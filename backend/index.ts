@@ -13,12 +13,11 @@ import {
   type AppGitPushOutcome,
 } from "@fungi.computer/agar/git";
 import { DurableObject } from "cloudflare:workers";
-import { gitStore, type GitBinding } from "./git.js";
+import { gitStore, gitPushVerdict, type GitBinding } from "./git.js";
 import type { BonsaiAppsBinding } from "./methods.js";
 import { scopedAppBackend } from "./scoped-backend.js";
 import type { EventSink, Bonsai as BonsaiRuntime } from "./service.js";
 import { ensureBonsaiTables, BonsaiState } from "./state.js";
-import { mayPush } from "./policy.js";
 import type {
   BackgroundSyncRefusal,
   BackgroundBinding,
@@ -71,25 +70,7 @@ class BonsaiFacet extends DurableObject<BonsaiEnv> {
   authorizeGitPush(raw: GitPushQuestion): Promise<GitPushVerdict> {
     return Promise.resolve().then(() => {
       const question = gitPushQuestionSchema.parse(raw);
-      const actor = question.writer.actor;
-      const allowed = mayPush(
-        actor.kind === "member"
-          ? { name: actor.memberId, kind: "human" }
-          : {
-              name: actor.kind === "team-key" ? actor.keyId : actor.agentId,
-              kind: actor.kind === "team-key" ? "key" : "agent",
-            },
-        this.bonsai.state.repo(question.repository),
-      );
-      return allowed
-        ? { allowed: true }
-        : {
-            allowed: false,
-            refused: question.updates.map((update) => ({
-              ref: update.ref,
-              message: "Writer cannot push to this repository",
-            })),
-          };
+      return gitPushVerdict(this.bonsai.state, question);
     });
   }
 }

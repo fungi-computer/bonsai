@@ -1,5 +1,27 @@
 # @fungi.computer/bonsai
 
+## 0.30.0
+
+### Minor Changes
+
+- Changes since 0.29.29:
+
+  - feat(bonsai): allow owner-consented direct Agent pushes
+  - fix(hub): discover selected Bonsai Git repositories
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.66.0
+  - @fungi.computer/nacre@0.28.3
+  - @fungi.computer/oyster@0.109.1
+  - @fungi.computer/trellis@0.47.13
+  - @fungi.computer/agar-browser@0.7.3
+  - @fungi.computer/braid@0.11.11
+  - @fungi.computer/workflows-wire@0.8.29
+
 ## 0.29.29
 
 ### Patch Changes

@@ -170,10 +170,15 @@ export function review(facts: PolicyFacts): Review {
 }
 
 /** Host-issued IDs own forks; display names are never authorization facts. */
-export function mayPush(actor: BonsaiActor, repo: RepoSummary | null): boolean {
+export function mayPush(
+  actor: BonsaiActor,
+  repo: RepoSummary | null,
+  canonicalWrite = false,
+): boolean {
   return (
     repo !== null &&
     (actor.kind === "human" ||
+      (actor.kind === "agent" && repo.parent === null && canonicalWrite) ||
       (repo.parent !== null && repo.owner === actor.name))
   );
 }
