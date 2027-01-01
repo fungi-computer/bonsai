@@ -1,3 +1,4 @@
+import { appGitBlobTooLargeErrorSchema } from "@fungi.computer/agar/git-blob-refusal";
 /** Files projections consume the composer's bounded store; they never open a frame. */
 import * as z from "zod";
 import {
@@ -41,11 +42,13 @@ const registrySchema = z.strictObject({
     .array(z.strictObject({ key: z.string(), request: requestSchema }))
     .max(3000),
 });
-const storedFile = fileContent.omit({
-  text: true,
-  pending: true,
-  version: true,
-});
+const storedFile = fileContent
+  .omit({
+    text: true,
+    pending: true,
+    version: true,
+  })
+  .extend({ bodyRefused: z.boolean() });
 const MAX_VIEW_BYTES = 512_000;
 
 /** One key is one foreground page. Existing views remain discoverable after invalidation. */
@@ -152,6 +155,7 @@ export async function refreshFilesCopy(
     const epoch = registry(bonsai, request.repo).epoch;
     const hash = head(bonsai, request);
     const checkPublication = () => {
+      bonsai.store.signal?.throwIfAborted();
       if (
         bonsai.state.repositoryGeneration(request.repo) !== generation ||
         (!/^[0-9a-f]{40}$/u.test(request.ref) &&
@@ -230,22 +234,41 @@ export async function refreshFilesCopy(
           blob: null,
           size: 0,
           binary: false,
+          bodyRefused: false,
         });
       return;
     }
     if (target.type !== "blob")
       throw new AppMethodRefusal("not_found", "No such file");
-    const bytes = await store.blob(request.repo, target.hash);
-    if (bytes === null) throw new AppMethodRefusal("not_found", "No such file");
-    const decoded = bytes.length > MAX_VIEW_BYTES ? null : decodeText(bytes);
+    let bytes: Uint8Array | null;
+    let bodyRefused = false;
+    let size: number;
+    try {
+      bytes = await store.blob(request.repo, target.hash);
+      if (bytes === null)
+        throw new AppMethodRefusal("not_found", "No such file");
+      size = bytes.byteLength;
+    } catch (cause) {
+      const refusal = appGitBlobTooLargeErrorSchema.safeParse(cause);
+      if (!refusal.success) throw cause;
+      bytes = null;
+      size = refusal.data.byteLength;
+      bodyRefused = true;
+    }
+    const decoded =
+      bytes === null || bytes.length > MAX_VIEW_BYTES
+        ? null
+        : decodeText(bytes);
     checkPublication();
     bonsai.state.copies.open("bonsai-files-file", storedFile).write(key, hash, {
       ref: request.ref,
       path: request.path,
       commit: hash,
       blob: target.hash,
-      size: bytes.length,
-      binary: isBinary(bytes) || decoded?.kind === "invalid-utf8",
+      size,
+      binary:
+        bytes !== null && (isBinary(bytes) || decoded?.kind === "invalid-utf8"),
+      bodyRefused,
     });
   } catch (error) {
     if (error instanceof AppMethodRefusal && error.code === "not_found") {
@@ -346,7 +369,11 @@ export async function readFileCopy(
   if (
     saved.kind !== "ready" ||
     saved.head !== head(bonsai, request) ||
+    // Retry an unavailable body on a new foreground read: a host's refusal
+    // is not a permanent property of this immutable object.
+    (saved.value.bodyRefused && saved.value.size <= MAX_VIEW_BYTES) ||
     (saved.value.blob !== null &&
+      !saved.value.bodyRefused &&
       !saved.value.binary &&
       saved.value.size <= MAX_VIEW_BYTES &&
       bonsai.state.copies.readBlob(saved.value.blob) === null)
@@ -360,13 +387,18 @@ export async function readFileCopy(
       "This file is being updated. Try again in a moment.",
     );
   const value = saved.value;
+  const { bodyRefused, ...file } = value;
   const bytes =
-    value.blob === null || value.binary || value.size > MAX_VIEW_BYTES
+    value.blob === null ||
+    value.binary ||
+    bodyRefused ||
+    value.size > MAX_VIEW_BYTES
       ? null
       : bonsai.state.copies.readBlob(value.blob);
   if (
     value.blob !== null &&
     !value.binary &&
+    !bodyRefused &&
     value.size <= MAX_VIEW_BYTES &&
     bytes === null
   )
@@ -376,7 +408,7 @@ export async function readFileCopy(
     );
   const decoded = bytes === null ? null : decodeText(bytes);
   return {
-    ...value,
+    ...file,
     version: null,
     text: decoded?.kind === "text" ? decoded.text : null,
   };

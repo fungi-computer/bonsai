@@ -72,6 +72,7 @@ export const repoDetail = z.strictObject({
 });
 export type RepoDetail = z.infer<typeof repoDetail>;
 
+/** One file's diff; byte extents accompany files whose contents cannot be shown. */
 const fileDiff = z.strictObject({
   path: z.string(),
   oldPath: z.string().nullable(),
@@ -84,10 +85,16 @@ const fileDiff = z.strictObject({
   /** Both sides in full, for the diff viewer; null when binary or too large. */
   oldText: z.string().nullable(),
   newText: z.string().nullable(),
+  sizes: z
+    .strictObject({
+      before: z.int().nonnegative().nullable(),
+      after: z.int().nonnegative().nullable(),
+    })
+    .optional(),
 });
 export type FileDiff = z.infer<typeof fileDiff>;
 
-const diff = z.strictObject({
+export const diff = z.strictObject({
   files: z.array(fileDiff),
   additions: z.number(),
   deletions: z.number(),

@@ -1,5 +1,26 @@
 # @fungi.computer/bonsai
 
+## 0.31.0
+
+### Minor Changes
+
+- Changes since 0.30.11:
+
+  - fix(bonsai): refuse unavailable immutable trees before diff progress
+  - fix(bonsai)!: preserve the qualified local display candidate
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.69.0
+  - @fungi.computer/oyster@0.112.0
+  - @fungi.computer/trellis@0.47.21
+  - @fungi.computer/agar-browser@0.7.8
+  - @fungi.computer/braid@0.11.16
+  - @fungi.computer/nacre@0.28.8
+  - @fungi.computer/workflows-wire@0.8.34
+
 ## 0.30.11
 
 ### Patch Changes

@@ -1,3 +1,4 @@
+import { refreshRepositoryCopy } from "./repository-copy.js";
 /** Lease admission, source-pinned Git CAS, settlement and recovery. */
 import * as z from "zod";
 import {
@@ -117,9 +118,15 @@ export async function queueMergeChange(
   if (cached !== null) return cached.result;
   const pending = bonsai.state.requireChange(input.repo, input.number);
   try {
-    await readCopyFrame(bonsai.store, (store, signal) =>
-      loadChangeCopy({ ...bonsai, store }, pending, signal),
-    );
+    await readCopyFrame(bonsai.store, async (store, signal) => {
+      const runtime = { ...bonsai, store };
+      if (
+        !bonsai.state.repositoryRefStatus(pending.sourceRepo).pending &&
+        bonsai.state.repositoryCopies.read(pending.sourceRepo).kind !== "ready"
+      )
+        await refreshRepositoryCopy(runtime, pending.sourceRepo, signal);
+      await loadChangeCopy(runtime, pending, signal);
+    });
   } catch (error) {
     if (!(error instanceof ReadCopyBudgetExceeded)) throw error;
     throw new AppMethodRefusal(

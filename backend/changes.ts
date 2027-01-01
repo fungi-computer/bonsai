@@ -1,3 +1,4 @@
+import { displayReply } from "./diff.js";
 /** Stored proposal lifecycle and views; Git, reviews and merges have separate owners. */
 import {
   copyListSnapshot,
@@ -96,7 +97,7 @@ async function describeChange(
   const objects = changeObjectsSchema.parse(
     JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
   );
-  return {
+  return displayReply({
     change: summary,
     actions: {
       approve: decide("approve", facts),
@@ -108,7 +109,7 @@ async function describeChange(
       approvals: bonsai.state.approvals(row.repo, row.number),
       checks: bonsai.state.checks(row.repo, row.number),
     },
-  };
+  });
 }
 
 export function counts(bonsai: Bonsai, repo: string) {

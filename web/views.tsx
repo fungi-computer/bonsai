@@ -15,6 +15,7 @@ import {
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FileDiff } from "../shared/contract.js";
+import { formatBytes } from "./format.js";
 
 const DARK_THEMES = new Set([
   "mocha",
@@ -123,6 +124,16 @@ export function DiffView({
         <p className="bonsai-diff-note">
           {file.binary ? "Binary file" : "Too large to show"}
         </p>
+        {file.sizes === undefined ? null : (
+          <p className="bonsai-diff-note">
+            {file.sizes.before === null ? null : (
+              <>Before: {formatBytes(file.sizes.before)} </>
+            )}
+            {file.sizes.after === null ? null : (
+              <>After: {formatBytes(file.sizes.after)}</>
+            )}
+          </p>
+        )}
       </section>
     );
   return (
