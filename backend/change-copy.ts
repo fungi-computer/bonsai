@@ -107,7 +107,7 @@ export async function loadChangeCopy(
   return result.value;
 }
 
-/** Prepare immutable objects and actor-independent facts in a write/push frame. */
+/** Prepare immutable objects and actor-independent facts in a foreground write frame. */
 export async function refreshChangeCopy(
   bonsai: Bonsai,
   row: ChangeRecord,

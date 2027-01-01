@@ -1,5 +1,16 @@
 # @fungi.computer/bonsai
 
+## 0.30.10
+
+### Patch Changes
+
+- Changes since 0.30.9:
+
+  - fix(bonsai): accept pushes before rendering views
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.111.1
+
 ## 0.30.9
 
 ### Patch Changes

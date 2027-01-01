@@ -22,7 +22,6 @@ import { readRepositoryRefs } from "./repository-copy.js";
 import type { Bonsai } from "./service.js";
 
 const oid = /^[0-9a-f]{40}$/u;
-const COPIES_AT_ONCE = 3;
 const pageKey = (bonsai: Bonsai, repo: string, ref: string) =>
   JSON.stringify([repo, bonsai.state.repositoryGeneration(repo), ref]);
 const graphKey = (bonsai: Bonsai, repo: string) =>
@@ -316,22 +315,4 @@ export async function rebuildGraphCommitCopy(
       return false;
     throw error;
   }
-}
-/** Push composer runs this after Changed-Change refresh, before Files, on the same store. */
-export async function refreshGraphCommitCopies(
-  bonsai: Bonsai,
-  repo: string,
-): Promise<boolean> {
-  const keys = graphCommitCopyKeys(bonsai, repo);
-  // A few at once: each read crosses to the host, and finished ones are kept
-  // when the frame's budget ends the rest.
-  for (let at = 0; at < keys.length; at += COPIES_AT_ONCE) {
-    const rebuilt = await Promise.all(
-      keys
-        .slice(at, at + COPIES_AT_ONCE)
-        .map((key) => rebuildGraphCommitCopy(bonsai, key)),
-    );
-    if (rebuilt.includes(false)) return false;
-  }
-  return true;
 }

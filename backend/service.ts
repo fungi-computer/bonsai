@@ -45,7 +45,7 @@ import { activityEnvelope, type HookEvent } from "../shared/hooks.js";
 import { commitFiles } from "@fungi.computer/agar/git-commit";
 import { forkOwnerSlug } from "../shared/actors.js";
 import { repoNameProblem } from "../shared/repo-name.js";
-import { changeCopyKey, drainOutbox } from "./state.js";
+import { drainOutbox } from "./state.js";
 import {
   AppMethodFault,
   AppMethodRefusal,
@@ -70,7 +70,6 @@ import {
   readCommitDetail,
   invalidateGraphCommitCopies,
   graphCommitCopyKeys,
-  refreshGraphCommitCopies,
   rebuildGraphCommitCopy,
 } from "./graph-commit-copies.js";
 import type { ActorKind, NewActivity, BonsaiState } from "./state.js";
@@ -918,9 +917,6 @@ async function observePushFrame(
     const madeBefore = await overtaken(bonsai, repo, update, standing);
     if (madeBefore !== null) late.push({ update, madeBefore });
   }
-  const beforeCopies = new Set(
-    bonsai.state.changeIndex(canonical).map(changeCopyKey),
-  );
   // Nothing waits between this question and the end of the transaction.
   if (bonsai.state.newestPush(canonical) !== newestPush) return false;
   bonsai.state.transition(key, digest, recordedResult, () => {
@@ -994,39 +990,9 @@ async function observePushFrame(
     bonsai.state.announcedBy(key, events);
     return { result: true, events };
   });
-  const changed = bonsai.state
-    .changeIndex(canonical)
-    .filter((row) => !beforeCopies.has(changeCopyKey(row)))
-    .map((row) => row.number);
-  for (const row of bonsai.state.changesByNumber(canonical, changed)) {
-    try {
-      await refreshChangeCopy(bonsai, row);
-    } catch (error) {
-      if (!(error instanceof ReadCopyBudgetExceeded)) throw error;
-      bonsai.state.changeCopies.stale(changeCopyKey(row));
-    }
-  }
-  if (!bonsai.state.repositoryRefStatus(repo).pending) {
-    try {
-      await refreshGraphCommitCopies(bonsai, repo);
-      for (const request of filesCopyRequests(bonsai, repo)) {
-        try {
-          await refreshFilesCopy(bonsai, request);
-        } catch (error) {
-          if (!(
-            error instanceof AppMethodRefusal && error.code === "not_found"
-          ))
-            throw error;
-        }
-      }
-    } catch (error) {
-      if (
-        !(error instanceof ReadCopyBudgetExceeded) &&
-        !(error instanceof AppMethodRefusal && error.code === "unavailable")
-      )
-        throw error;
-    }
-  }
+  // Intake records the accepted Git fact, refs and events, never a rendered
+  // view. Files, history and diffs rebuild on demand through their existing
+  // foreground copies; one display-only object cannot reject a whole push.
   return true;
 }
 

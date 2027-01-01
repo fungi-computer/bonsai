@@ -21,7 +21,7 @@ import {
 } from "../shared/contract.js";
 import { activityEnvelope, type HookEvent } from "../shared/hooks.js";
 import { changeCopyKey } from "./state.js";
-import { refreshChangeCopy } from "./change-copy.js";
+import { loadChangeCopy, refreshChangeCopy } from "./change-copy.js";
 import { frameRecovery, readCopyFrame } from "./git.js";
 import { ReadCopyBudgetExceeded } from "@fungi.computer/agar/read-copy";
 import { approvalKind, callerActor, decide } from "./policy.js";
@@ -99,12 +99,12 @@ function savedAuthors(bonsai: Bonsai, row: ChangeRecord): readonly string[] {
 }
 
 /** Accept a member's merge intent and its job in the same row transaction. */
-export function queueMergeChange(
+export async function queueMergeChange(
   bonsai: Bonsai,
   caller: AppMethodCallContext,
   input: { repo: string; number: number; head: string },
   runtime: ConcurrentWatchdogRuntime,
-): MergeResult {
+): Promise<MergeResult> {
   if (!mayEnqueueBackground(caller))
     return { kind: "refused", reason: "not-authorized" };
   if (caller.actor.kind !== "member")
@@ -115,8 +115,19 @@ export function queueMergeChange(
   const digest = JSON.stringify({ actor, input });
   const cached = bonsai.state.receipt(key, digest, mergeResult);
   if (cached !== null) return cached.result;
+  const pending = bonsai.state.requireChange(input.repo, input.number);
+  try {
+    await readCopyFrame(bonsai.store, (store, signal) =>
+      loadChangeCopy({ ...bonsai, store }, pending, signal),
+    );
+  } catch (error) {
+    if (!(error instanceof ReadCopyBudgetExceeded)) throw error;
+    throw new AppMethodRefusal(
+      "unavailable",
+      "This Change is being updated. Try again in a moment.",
+    );
+  }
   const initial = bonsai.state.requireChange(input.repo, input.number);
-  const authors = savedAuthors(bonsai, initial);
   const source = bonsai.state.repositoryCopies.read(initial.sourceRepo);
   if (source.kind !== "ready")
     throw new AppMethodRefusal(
@@ -125,6 +136,7 @@ export function queueMergeChange(
     );
   return bonsai.state.transition(key, digest, mergeResult, () => {
     const row = bonsai.state.requireChange(input.repo, input.number);
+    const authors = savedAuthors(bonsai, row);
     if (row.head !== input.head)
       return { result: { kind: "moved", head: row.head }, events: [] };
     const facts = bonsai.state.reviewFacts(actor, row, input.head, authors);
