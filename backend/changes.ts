@@ -145,17 +145,6 @@ export async function changes(
     scope,
     snapshot,
   );
-  if (
-    options.after !== undefined &&
-    selected.items.some(
-      (row) =>
-        bonsai.state.changeCopies.read(changeCopyKey(row)).kind !== "ready",
-    )
-  )
-    throw new AppMethodRefusal(
-      "conflict",
-      "Saved Change page is unavailable; restart from the first page.",
-    );
   return readCopyFrame(bonsai.store, async (store, signal) => {
     const results: Change[] = [];
     for (const row of bonsai.state.changesByNumber(
