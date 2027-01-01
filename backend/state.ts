@@ -7,6 +7,7 @@
  */
 import * as z from "zod";
 import { FileEdits } from "./file-edits.js";
+import { READ_COPY_BYTES } from "./diff.js";
 import { createReadCopies } from "@fungi.computer/agar/read-copy";
 import { mayPush, keyRepositoryReach, type PolicyFacts } from "./policy.js";
 import type { KeyRepositoryScope } from "@fungi.computer/puffball/app-method-runtime";
@@ -249,10 +250,10 @@ export class BonsaiState {
     this.backgroundOwner = { sql, transactionSync: commit };
     this.fileEdits = new FileEdits(this.backgroundOwner);
     this.copies = createReadCopies(sql, {
-      version: 1,
+      version: 2,
       maxRows: 10_000,
-      maxValueBytes: 512_000,
-      maxBlobBytes: 512_000,
+      maxValueBytes: READ_COPY_BYTES,
+      maxBlobBytes: READ_COPY_BYTES,
       maxBlobTotalBytes: 32 * 1024 * 1024,
     });
     this.repositoryCopies = this.copies.open(

@@ -57,21 +57,29 @@ async function buildChangeCopy(
   ]);
   if (head === null)
     throw new AppMethodRefusal("not_found", "The proposed head is missing");
+  const commits = compared.ahead.map((commit) => ({
+    commit,
+    agent: origins.get(commit.hash)?.agent ?? null,
+  }));
+  // Count the enclosing document using the real serializer; replace its null diff.
+  const enclosingBytes =
+    new TextEncoder().encode(JSON.stringify({ commits, diff: null }))
+      .byteLength - 4;
   const objects = changeObjectsSchema.parse({
-    commits: compared.ahead.map((commit) => ({
-      commit,
-      agent: origins.get(commit.hash)?.agent ?? null,
-    })),
+    commits,
     diff: await treeDiff(
       bonsai.store,
       row.sourceRepo,
       base?.treeHash ?? null,
       head.treeHash,
+      bonsai.state,
+      enclosingBytes,
     ),
   });
   const bytes = new TextEncoder().encode(JSON.stringify(objects));
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const detailHash = `sha256:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  bonsai.store.signal?.throwIfAborted();
   bonsai.state.copies.putBlob(detailHash, bytes);
   return changeCopySchema.parse({
     target: row.target,
@@ -96,7 +104,10 @@ export async function loadChangeCopy(
     signal,
     rebuild: async (git) => ({
       head: row.head,
-      value: await buildChangeCopy({ ...bonsai, store: gitStore(git) }, row),
+      value: await buildChangeCopy(
+        { ...bonsai, store: gitStore(git, signal) },
+        row,
+      ),
     }),
   });
   if (result.kind !== "ready")

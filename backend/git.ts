@@ -42,6 +42,8 @@ export type GitStore = Readonly<{
   commit(name: string, hash: string): Promise<Commit | null>;
   tree(name: string, hash: string): Promise<readonly TreeEntry[] | null>;
   blob(name: string, hash: string): Promise<Uint8Array | null>;
+  /** Existing read-copy frame lifetime, absent on the unframed provider store. */
+  signal?: AbortSignal;
   refs(name: string): Promise<readonly Ref[]>;
   exchange(
     name: string,
@@ -63,9 +65,10 @@ const exchangeSchema = z.object({
 });
 
 /** Parse every binding result: the binding is an I/O boundary. */
-export function gitStore(binding: GitBinding): GitStore {
+export function gitStore(binding: GitBinding, signal?: AbortSignal): GitStore {
+  const frame = signal === undefined ? { binding } : { binding, signal };
   return {
-    binding,
+    ...frame,
     async cloneUrl(name) {
       return z.url().parse(await binding.cloneUrl(name));
     },
@@ -128,7 +131,7 @@ export async function readCopyFrame<T>(
       limit: 40,
       signal: lifetime.signal,
     });
-    return await body(gitStore(counted.git), lifetime.signal);
+    return await body(gitStore(counted.git, lifetime.signal), lifetime.signal);
   } finally {
     lifetime.abort();
   }

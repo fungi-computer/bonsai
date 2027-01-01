@@ -15,7 +15,7 @@ import {
   type GraphNode,
 } from "../shared/contract.js";
 import { commitPage, type CommitPage } from "@fungi.computer/agar/roles/files";
-import { treeDiff } from "./diff.js";
+import { treeDiff, displayReply } from "./diff.js";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import { projectionStore } from "./history.js";
 import { readRepositoryRefs } from "./repository-copy.js";
@@ -232,14 +232,18 @@ export async function readCommitDetail(
         input.repo,
         parent?.treeHash ?? null,
         commit.treeHash,
+        bonsai.state,
+        new TextEncoder().encode(
+          JSON.stringify({ commit, agent: null, diff: null }),
+        ).byteLength - 4,
       ),
     };
     copy.write(key, input.hash, value);
   }
-  return {
+  return displayReply({
     ...value,
     agent: bonsai.state.origins([input.hash]).get(input.hash)?.agent ?? null,
-  };
+  });
 }
 
 /** Composer calls synchronously after receipt check and BEFORE any provider await. */
