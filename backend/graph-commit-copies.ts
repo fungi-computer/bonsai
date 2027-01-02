@@ -246,7 +246,7 @@ export async function readCommitDetail(
   });
 }
 
-/** Composer calls synchronously after receipt check and BEFORE any provider await. */
+/** Mark mutable history stale; push intake does this atomically with ref publication. */
 export function invalidateGraphCommitCopies(
   bonsai: Bonsai,
   repo: string,

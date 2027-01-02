@@ -822,9 +822,9 @@ async function observePushFrame(
   const digest = JSON.stringify(fact);
   if (bonsai.state.receipt(key, digest, recordedResult) !== null) return true;
   const repo = known(bonsai, fact.repository).name;
-  const refsRevision = bonsai.state.invalidateRepositoryRefs(repo);
-  invalidateGraphCommitCopies(bonsai, repo);
-  invalidateFilesCopies(bonsai, repo);
+  // Keep the published pages readable while immutable reads advance. Their
+  // invalidation belongs to the same transaction that publishes the new refs.
+  const refsRevision = bonsai.state.repositoryRefStatus(repo).revision;
   const actor = pushActor(fact.writer);
   const commits: { hash: string; message: string }[] = [];
   const commitsByRef = new Map<string, string[]>();
@@ -833,16 +833,27 @@ async function observePushFrame(
   const summary = known(bonsai, canonical);
   // All that follows is worked out from this state of the project.
   const newestPush = bonsai.state.newestPush(canonical);
-  // Every read crosses to the host and back, so those that do not need each
-  // other's answer leave together: one delivery of a push has a short time.
-  const [target, own, urls, heads] = await Promise.all([
+  // Save each prepared URL before asking for the next. Parallel metadata could
+  // exhaust the frame while earlier answers are still in flight. Scope these
+  // mutable locations to this push and each repository's own generation.
+  const preparedUrls = bonsai.state.copies.open("bonsai-push-url", z.url());
+  const urls: [string, string][] = [];
+  for (const name of new Set([repo, canonical, ...summary.forks])) {
+    const urlKey = JSON.stringify([
+      key,
+      name,
+      bonsai.state.repositoryGeneration(name),
+    ]);
+    const saved = preparedUrls.read(urlKey);
+    const url =
+      saved.kind === "ready" ? saved.value : await bonsai.store.cloneUrl(name);
+    if (saved.kind !== "ready") preparedUrls.write(urlKey, null, url);
+    urls.push([name, url]);
+  }
+  // The remaining independent reads can leave together within this frame.
+  const [target, own, heads] = await Promise.all([
     standingOf(bonsai, canonical),
     repo === canonical ? null : standingOf(bonsai, repo),
-    Promise.all(
-      [...new Set([repo, canonical, ...summary.forks])].map(
-        async (name) => [name, await bonsai.store.cloneUrl(name)] as const,
-      ),
-    ),
     pushedHeads(bonsai, repo, fact.updates, repo === canonical),
   ]);
   const repoStanding = own ?? target;
@@ -918,14 +929,20 @@ async function observePushFrame(
     if (madeBefore !== null) late.push({ update, madeBefore });
   }
   // Nothing waits between this question and the end of the transaction.
-  if (bonsai.state.newestPush(canonical) !== newestPush) return false;
+  if (
+    bonsai.state.newestPush(canonical) !== newestPush ||
+    bonsai.state.repositoryRefStatus(repo).revision !== refsRevision
+  )
+    return false;
   bonsai.state.transition(key, digest, recordedResult, () => {
-    // The refs as Git had them when this frame read them. Where a push that began
-    // later has announced newer ones this does nothing: that push, or the next
-    // reader, publishes, and until then the copy counts as being updated.
+    const revision = bonsai.state.invalidateRepositoryRefs(repo);
+    invalidateGraphCommitCopies(bonsai, repo);
+    invalidateFilesCopies(bonsai, repo);
+    // Invalidation and publication are atomic: a yielded or interrupted intake
+    // never replaces a last-known page with an unavailable/rebuilding answer.
     bonsai.state.publishRepositoryRefs(
       repo,
-      refsRevision,
+      revision,
       repoRefs.find(
         (ref) => ref.name === `refs/heads/${repoInfo.defaultBranch}`,
       )?.hash ?? null,

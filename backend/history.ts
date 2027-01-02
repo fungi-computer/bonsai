@@ -3,6 +3,7 @@ import type { ChangeRecord } from "../shared/contract.js";
 import type { Commit } from "@fungi.computer/agar/roles/files";
 import type { GitStore } from "./git.js";
 import type { Bonsai } from "./service.js";
+import { openImmutableCopy } from "./immutable-copy.js";
 import { AppMethodRefusal } from "@fungi.computer/agar/backend-definition";
 import * as z from "zod";
 import {
@@ -16,9 +17,11 @@ const MAX_SIDE_BRANCHES = 24;
 /** Immutable Git objects survive frame boundaries while a bounded rebuild advances. */
 export function projectionStore(bonsai: Bonsai): GitStore {
   const store = bonsai.store;
-  const commits = bonsai.state.copies.open("bonsai-commit", commitSchema);
-  const trees = bonsai.state.copies.open("bonsai-tree", z.array(treeEntry));
-  const logs = bonsai.state.copies.open(
+  const { copies } = bonsai.state;
+  const commits = openImmutableCopy(copies, "bonsai-commit", commitSchema);
+  const trees = openImmutableCopy(copies, "bonsai-tree", z.array(treeEntry));
+  const logs = openImmutableCopy(
+    copies,
     "bonsai-history",
     z.array(commitSchema),
   );
@@ -31,7 +34,7 @@ export function projectionStore(bonsai: Bonsai): GitStore {
         hash,
       ]);
       const saved = commits.read(key);
-      if (saved.kind === "ready") return saved.value;
+      if (saved !== null) return saved;
       const value = await store.commit(repo, hash);
       if (value !== null) commits.write(key, hash, value);
       return value;
@@ -43,17 +46,17 @@ export function projectionStore(bonsai: Bonsai): GitStore {
         hash,
       ]);
       const saved = trees.read(key);
-      if (saved.kind === "ready") return saved.value;
+      if (saved !== null) return saved;
       const value = await store.tree(repo, hash);
       if (value !== null) trees.write(key, hash, [...value]);
       return value;
     },
     async blob(repo, hash) {
-      const saved = bonsai.state.copies.readBlob(hash);
+      const saved = copies.readBlob(hash);
       if (saved !== null) return saved;
       const value = await store.blob(repo, hash);
       if (value !== null && value.byteLength <= 512_000)
-        bonsai.state.copies.putBlob(hash, value);
+        copies.putBlob(hash, value);
       return value;
     },
     async log(repo, ref, limit, offset = 0) {
@@ -67,7 +70,7 @@ export function projectionStore(bonsai: Bonsai): GitStore {
         offset,
       ]);
       const saved = logs.read(key);
-      if (saved.kind === "ready") return saved.value;
+      if (saved !== null) return saved;
       const value = await store.log(repo, ref, limit, offset);
       logs.write(key, ref, [...value]);
       return value;

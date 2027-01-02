@@ -359,7 +359,7 @@ export class BonsaiState {
     return { revision: row?.revision ?? 0, pending: row?.pending === 1 };
   }
 
-  /** A push blocks mutable readers before any provider work can fail. */
+  /** Begin a ref refresh, or invalidate within a push publication transaction. */
   invalidateRepositoryRefs(repo: string): number {
     this.sql.exec(
       "INSERT INTO repository_ref_readiness(repo, revision, pending) VALUES(?,1,1) ON CONFLICT(repo) DO UPDATE SET revision=revision+1,pending=1",

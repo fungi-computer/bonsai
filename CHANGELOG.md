@@ -1,5 +1,18 @@
 # @fungi.computer/bonsai
 
+## 0.31.5
+
+### Patch Changes
+
+- Changes since 0.31.4:
+
+  - fix(bonsai): keep fork preparation across push rounds
+  - fix(bonsai): keep taking a large push in across bounded rounds
+  - fix(bonsai): a push with a very large folder or history keeps its reads
+
+- Updated dependencies
+  - @fungi.computer/oyster@0.113.1
+
 ## 0.31.4
 
 ### Patch Changes

@@ -70,7 +70,7 @@ function registry(bonsai: Bonsai, repo: string) {
   return saved.kind === "ready" ? saved.value : { epoch: 0, entries: [] };
 }
 
-/** Invoke before ANY provider await, including repository/Change preparation. */
+/** Mark mutable files stale; push intake does this atomically with ref publication. */
 export function invalidateFilesCopies(bonsai: Bonsai, repo: string): void {
   const lists = bonsai.state.copies.open("bonsai-files-list", fileList);
   const trees = bonsai.state.copies.open("bonsai-files-tree", treeListing);
