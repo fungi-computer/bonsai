@@ -1,5 +1,24 @@
 # @fungi.computer/bonsai
 
+## 0.31.11
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/braid@0.11.21
+  - @fungi.computer/caps@0.32.0
+  - @fungi.computer/oyster@0.116.0
+  - @fungi.computer/puffball@0.31.3
+  - @fungi.computer/trellis@0.49.0
+  - @fungi.computer/workflows-wire@0.8.39
+  - @fungi.computer/agar-browser@0.7.12
+  - @fungi.computer/nacre@0.28.13
+  - @fungi.computer/agar@0.69.4
+
 ## 0.31.10
 
 ### Patch Changes
